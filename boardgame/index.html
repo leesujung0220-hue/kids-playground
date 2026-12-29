@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F6EEE1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1E1C18" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="초등 놀이터">
+<link rel="manifest" href="../manifest.json">
+<link rel="icon" type="image/png" href="../icons/icon-192.png">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<title>보드게임 놀이터</title>
+<style>
+:root{
+  --bg:#F6EEE1; --bg2:#FBF5EA; --surface:#FFFCF5; --surface2:#F5E8D5;
+  --ink:#2C322C; --muted:#6D7367; --line:#E5D6BD;
+  --wood:#D9B383; --wood2:#C79A62; --wood-line:rgba(96,64,30,.34);
+  --forest:#2F6B4F; --forest-d:#20492F; --forest-l:#8FB79A;
+  --sun:#F0A73C; --sun-l:#FBE3B6;
+  --white-piece:#FFFDF6; --black-piece:#26261F;
+  --ok:#2E7D4F; --ok-bg:#E7F4E9; --no:#B4462F; --no-bg:#FCEAE4;
+  --shadow:0 3px 0 rgba(0,0,0,.10), 0 10px 22px rgba(96,64,30,.12);
+  --radius:20px;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#1E1C18; --bg2:#252320; --surface:#2A2723; --surface2:#332E28;
+    --ink:#F6EEE0; --muted:#BCB2A2; --line:#453D33;
+    --wood:#8A6A42; --wood2:#7A5C38; --wood-line:rgba(255,240,210,.26);
+    --forest:#3E8763; --forest-d:#2E6B4C; --forest-l:#7FA98B;
+    --sun:#E7A244; --sun-l:#4A3A20;
+    --ok:#7ED8A2; --ok-bg:#22392C; --no:#F0A08C; --no-bg:#3E2620;
+    --shadow:0 3px 0 rgba(0,0,0,.35), 0 10px 22px rgba(0,0,0,.35);
+  }
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+/* 문서(document)가 최상위 스크롤러 — 내부 스크롤 컨테이너 금지 (안드로이드 '길게 캡처' 호환)
+   height 고정·overflow-y 숨김 없이 자연스러운 스크롤. 가로 넘침만 clip으로 막는다. */
+html{margin:0;padding:0;height:auto;min-height:100%;overflow-x:clip;overflow-y:visible;
+  background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;padding:0;height:auto;min-height:100vh;overflow-x:clip;overflow-y:visible;
+  background:var(--bg);color:var(--ink);
+  font-family:'Pretendard',-apple-system,BlinkMacSystemFont,'Malgun Gothic',sans-serif}
+body{background-image:radial-gradient(circle at 10% -5%,rgba(255,255,255,.55),transparent 40%),
+  radial-gradient(circle at 95% 105%,rgba(240,167,60,.16),transparent 45%);}
+.stage{max-width:760px;margin:0 auto;padding:max(16px,env(safe-area-inset-top)) 16px max(46px,env(safe-area-inset-bottom));}
+.screen{display:flex;flex-direction:column;gap:12px;min-width:0}
+.screen[hidden]{display:none}
+button{font-family:inherit;color:inherit}
+h1,h2,h3{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;letter-spacing:-.01em}
+[hidden]{display:none !important}
+
+/* ---------- 헤더 ---------- */
+.hero{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hero h1{font-size:clamp(28px,7.6vw,36px);line-height:1.15}
+.hero .sub{margin:6px 0 0;font-size:14px;font-weight:600;color:var(--muted)}
+.star-chip{display:inline-flex;align-items:center;gap:6px;background:var(--surface);border:2px solid var(--line);
+  border-radius:999px;padding:7px 13px;font-family:'Jua',sans-serif;font-size:17px;white-space:nowrap}
+.star-chip b{font-weight:400}
+
+/* ---------- 연령 선택 바 ---------- */
+.agebar{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;min-width:0}
+.agebar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  min-height:62px;padding:8px 4px;border-radius:18px;border:2px solid var(--line);background:var(--surface);
+  box-shadow:var(--shadow);cursor:pointer;font-family:'Jua',sans-serif;font-size:17px;line-height:1.15;
+  transition:transform .12s ease}
+.agebar button:active{transform:scale(.97)}
+.agebar button .age-ic{font-size:20px;line-height:1}
+.agebar button .age-hint{font-family:'Pretendard',sans-serif;font-size:11.5px;font-weight:700;color:var(--muted)}
+.agebar button.on{background:var(--forest);border-color:var(--forest-d);color:#FFFDF6}
+.agebar button.on .age-hint{color:rgba(255,253,246,.85)}
+.agebar.compact button{min-height:54px;font-size:15.5px;box-shadow:none;border-radius:15px;padding:5px 4px}
+.agebar.compact button .age-ic{font-size:17px}
+.agebar.compact button .age-hint{display:none}
+.age-pill{flex:0 0 auto;min-height:46px;padding:0 11px;border-radius:14px;border:2px solid var(--line);
+  background:var(--bg2);font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;font-family:'Jua',sans-serif}
+.age-pill:active{background:var(--surface2)}
+
+/* ---------- 홈 카드 ---------- */
+.cards{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;min-width:0}
+@media(min-width:620px){.cards{grid-template-columns:repeat(4,1fr)}}
+/* 카드 내부는 ①이모지 줄 ②제목 줄 ③설명 ④진행도 순서의 세로 흐름만 쓴다.
+   (보드 칸 표시용 .mark 의 position:absolute 가 카드 이모지에 새지 않도록 .cell .mark 로 한정) */
+.game-card{display:flex;flex-direction:column;align-items:stretch;gap:0;text-align:left;padding:14px 13px 15px;border-radius:var(--radius);
+  border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:pointer;min-height:150px;
+  transition:transform .12s ease}
+.game-card:active{transform:scale(.975)}
+.game-card .mark{position:static;display:block;font-size:26px;line-height:1.25;height:auto;margin:0 0 6px 0;
+  white-space:nowrap;font-weight:400;z-index:auto}
+.game-card .gname{display:block;font-family:'Jua','Pretendard',sans-serif;font-size:16px;font-weight:800;line-height:1.3;margin:0}
+.game-card .gone{display:block;margin:4px 0 0;font-size:12.5px;font-weight:600;color:var(--muted);line-height:1.35}
+.game-card .gp{margin-top:auto;padding-top:8px;display:flex;flex-direction:column;gap:3px;font-size:12px;font-weight:700;color:var(--forest)}
+.game-card .gp .w{color:var(--muted)}
+.game-card .bar{height:7px;border-radius:99px;background:var(--surface2);overflow:hidden;display:flex}
+.game-card .bar i{display:block;height:100%;background:var(--forest)}
+.game-card.tone-go .bar i{background:#3E7FA8}
+.game-card.tone-chess .bar i{background:#8A5A2B}
+.game-card.tone-othello .bar i{background:#5B6E3A}
+.game-card.tone-c4 .bar i{background:#C4533F}
+.game-card.tone-gobblet .bar i{background:#B5762C}
+.game-card.tone-sudoku .bar i{background:#3E7FA8}
+.game-card.tone-tangram .bar i{background:#7FA35A}
+.game-card.tone-crossword .bar i{background:#8A5A2B}
+.game-card.tone-wordchain .bar i{background:#5B6E3A}
+.foot{font-size:12.5px;color:var(--muted);font-weight:600;text-align:center;margin:6px 0 0}
+
+/* ---------- 상단 바 ---------- */
+.topbar{display:flex;align-items:center;gap:8px;min-height:48px}
+.topbar h2{font-size:clamp(20px,5.4vw,26px);flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{flex:0 0 auto;min-width:46px;min-height:46px;padding:0 12px;border-radius:14px;border:2px solid var(--line);
+  background:var(--surface);font-size:17px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.icon-btn:active{background:var(--surface2)}
+.prog-pill{flex:0 0 auto;font-family:'Jua',sans-serif;font-size:15px;color:var(--muted)}
+
+/* ---------- 규칙 카드 ---------- */
+.rules{background:var(--surface);border:2px solid var(--line);border-radius:var(--radius);padding:13px 13px 6px;box-shadow:var(--shadow)}
+.rules h3{font-size:16px;margin-bottom:9px;color:var(--forest)}
+.steps{display:flex;flex-direction:column;gap:9px}
+.step{display:flex;align-items:center;gap:11px;min-width:0}
+.step .dia{flex:0 0 auto;width:60px;height:60px;border-radius:13px;background:var(--bg2);border:1px solid var(--line);overflow:hidden}
+.step .dia svg{display:block;width:100%;height:100%}
+.step .txt{min-width:0;font-size:15px;font-weight:700;line-height:1.35}
+.step .txt b{font-family:'Jua',sans-serif;font-weight:400;font-size:16px;color:var(--forest);margin-right:5px}
+
+/* ---------- 단계 버튼 ---------- */
+.stepbtn{display:flex;flex-direction:column;gap:10px;width:100%;text-align:left;padding:14px;border-radius:var(--radius);
+  border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:pointer}
+.stepbtn:active{transform:scale(.99)}
+.stepbtn .head{display:flex;align-items:center;gap:10px}
+.stepbtn .num{flex:0 0 auto;width:34px;height:34px;border-radius:11px;background:var(--forest);color:#FFFDF6;
+  font-family:'Jua',sans-serif;font-size:19px;display:flex;align-items:center;justify-content:center}
+.stepbtn.s2 .num{background:#3E7FA8}
+.stepbtn.s3 .num{background:var(--sun);color:#3A2A08}
+.stepbtn .t{font-family:'Jua',sans-serif;font-size:19px;flex:1;min-width:0}
+.stepbtn .cnt{font-size:13px;font-weight:800;color:var(--muted);white-space:nowrap}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{min-width:44px;min-height:44px;padding:0 11px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);
+  font-size:14px;font-weight:800;color:var(--ink);display:inline-flex;align-items:center;gap:4px;cursor:pointer}
+.chip.done{border-color:var(--forest-l);background:var(--ok-bg);color:var(--ok)}
+.chip:active{transform:scale(.96)}
+.playrow{display:flex;gap:8px;flex-wrap:wrap}
+.levelbtn{flex:1 1 46%;min-height:46px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);
+  font-size:15px;font-weight:800;cursor:pointer;padding:8px 10px}
+.levelbtn.on{background:var(--sun-l);border-color:var(--sun)}
+.levelbtn:active{transform:scale(.98)}
+.record{font-size:12.5px;font-weight:700;color:var(--muted);text-align:left}
+
+/* ---------- 보드 ---------- */
+.board-wrap{display:flex;justify-content:flex-start;overflow-x:auto;padding:2px 0}
+.board{margin:0 auto;width:100%;max-width:440px;aspect-ratio:1/1;display:grid;grid-auto-rows:1fr;border-radius:16px;overflow:hidden;
+  background:var(--wood);box-shadow:0 6px 18px rgba(70,44,18,.22);touch-action:manipulation}
+.board.discs{background:var(--forest)}
+.board.chess{background:var(--surface2);box-shadow:0 6px 18px rgba(60,50,30,.25)}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;border:0;padding:0;background:transparent;
+  cursor:pointer;min-width:0;min-height:0;overflow:visible}
+.board.stones .cell{border-right:1px solid var(--wood-line);border-bottom:1px solid var(--wood-line)}
+.board.stones .cell.er{border-right:0}
+.board.stones .cell.eb{border-bottom:0}
+.board.discs .cell{border-right:1px solid rgba(255,255,255,.18);border-bottom:1px solid rgba(255,255,255,.18)}
+.board.discs .cell.er{border-right:0}
+.board.discs .cell.eb{border-bottom:0}
+.board.chess .cell.light{background:#F6E7CB}
+.board.chess .cell.dark{background:#C89A63}
+@media (prefers-color-scheme: dark){
+  .board.chess .cell.light{background:#D8C6A6}
+  .board.chess .cell.dark{background:#9A7443}
+}
+.disc{width:82%;aspect-ratio:1/1;height:auto;border-radius:50%;position:relative;z-index:2}
+.disc.b{background:radial-gradient(circle at 35% 30%,#4A4A46,#1E1E1B 68%);box-shadow:inset 0 -2px 3px rgba(0,0,0,.45),0 1px 2px rgba(0,0,0,.25)}
+.disc.w{background:radial-gradient(circle at 35% 30%,#FFFFFF,#E9E3D3 72%);box-shadow:inset 0 -2px 3px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.22)}
+.ow{width:86%;aspect-ratio:1/1;height:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#FFFDF4,#E6DEC8 74%);
+  box-shadow:inset 0 -2px 4px rgba(0,0,0,.14),0 1px 3px rgba(0,0,0,.25);z-index:2}
+.ob{width:86%;aspect-ratio:1/1;height:auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#42403A,#17170F 70%);
+  box-shadow:inset 0 -2px 4px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.3);z-index:2}
+.disc.last-ring,.ob.last-ring,.ow.last-ring{outline:2.5px solid var(--sun);outline-offset:1px}
+.cell.glow::after{content:'';position:absolute;inset:12%;border-radius:50%;border:3px dashed var(--sun);
+  animation:pulse 1.1s ease-in-out infinite;z-index:1}
+@keyframes pulse{0%,100%{transform:scale(.9);opacity:.55}50%{transform:scale(1.06);opacity:1}}
+.cell.dot::before{content:'';position:absolute;width:26%;height:26%;border-radius:50%;background:rgba(47,107,79,.55);z-index:1}
+.board.discs .cell.dot::before{background:rgba(255,255,255,.55)}
+.badge{position:absolute;right:1px;bottom:1px;z-index:4;background:var(--sun);color:#3A2A08;border-radius:9px;
+  min-width:17px;height:17px;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;padding:0 3px;
+  box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.star{position:absolute;z-index:3;font-size:min(15px,3.6vw);line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.35))}
+.piece{position:relative;z-index:2;font-size:min(31px,7.4vw);line-height:1;font-family:'Pretendard','Segoe UI Symbol',serif}
+.piece.w{color:#FFFDF6;-webkit-text-stroke:1.2px #3A342A;text-shadow:0 1px 2px rgba(0,0,0,.28)}
+.piece.b{color:#26261F;-webkit-text-stroke:1.2px #EDE4D2;text-shadow:0 1px 2px rgba(0,0,0,.2)}
+.cell.sel{box-shadow:inset 0 0 0 3px var(--forest)}
+.cell.lastmv{box-shadow:inset 0 0 0 3px rgba(240,167,60,.9)}
+.cell .mark{position:absolute;z-index:4;font-size:min(20px,5vw);font-weight:900;line-height:1}
+.cell .mark.ok{color:#12643E;text-shadow:0 0 3px #FFF}
+.cell .mark.no{color:#B4462F;text-shadow:0 0 3px #FFF}
+
+/* ---------- 사목 ---------- */
+.board.c4{background:#3E7FA8;padding:5px;gap:4px}
+.board.c4 .cell{background:transparent}
+.board.c4 .cell::before{content:'';position:absolute;inset:7%;border-radius:50%;background:rgba(16,36,54,.35);
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+.c4d{position:relative;z-index:2;width:74%;aspect-ratio:1/1;border-radius:50%}
+.c4d.p1{background:radial-gradient(circle at 35% 30%,#FF8A73,#D2452B 70%);box-shadow:inset 0 -2px 3px rgba(0,0,0,.3)}
+.c4d.p2{background:radial-gradient(circle at 35% 30%,#FFE08A,#E0A526 70%);box-shadow:inset 0 -2px 3px rgba(0,0,0,.25)}
+.c4d.win{outline:3px solid #FFFDF6;outline-offset:1px}
+.c4d.last-ring{outline:2.5px solid #FFE9A8;outline-offset:1px}
+.board.c4 .cell.glow::after{border-radius:50%;border-color:#FFFDF6}
+
+/* ---------- 고블렛 ---------- */
+.board.gobblet{background:var(--wood);padding:6px;gap:6px}
+.board.gobblet .cell{background:rgba(255,253,246,.42);border-radius:12px}
+.board.gobblet .cell.glow{box-shadow:inset 0 0 0 3px var(--sun)}
+.board.gobblet .cell.glow::after{display:none}
+.board.gobblet .cell.sel{box-shadow:inset 0 0 0 3px var(--forest)}
+.board.gobblet .cell svg{width:100%;height:100%;display:block}
+.hand{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.cupbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-width:84px;min-height:62px;
+  border-radius:16px;border:2px solid var(--line);background:var(--surface);cursor:pointer;padding:4px 8px;box-shadow:var(--shadow)}
+.cupbtn svg{width:42px;height:42px;display:block}
+.cupbtn small{font-size:11.5px;font-weight:800;color:var(--muted)}
+.cupbtn.on{border-color:var(--forest);background:var(--ok-bg)}
+.cupbtn.zero{opacity:.38}
+.cupbtn:active{transform:scale(.97)}
+
+/* ---------- 스도쿠 ---------- */
+.board.sudoku{background:var(--surface);border:3px solid var(--wood2);box-shadow:0 6px 18px rgba(60,50,30,.2);max-width:400px}
+.board.sudoku .cell{background:var(--surface);border-right:1px solid var(--line);border-bottom:1px solid var(--line);
+  font-family:'Jua',sans-serif;font-size:clamp(18px,5.4vw,30px);color:var(--forest-d)}
+.board.sudoku .cell.bR{border-right:2.5px solid var(--wood2)}
+.board.sudoku .cell.bB{border-bottom:2.5px solid var(--wood2)}
+.board.sudoku .cell.er{border-right:0}
+.board.sudoku .cell.eb{border-bottom:0}
+.board.sudoku .cell.given{background:var(--bg2);color:var(--ink)}
+.board.sudoku .cell.hint{color:#3E7FA8}
+.board.sudoku .cell.sel{box-shadow:inset 0 0 0 3px var(--forest);background:var(--ok-bg)}
+.board.sudoku .cell.bad{background:var(--no-bg);color:var(--no)}
+.board.sudoku .cell.bad::after{content:'';position:absolute;inset:8%;border-radius:8px;border:2px solid var(--no);pointer-events:none}
+.keypad{display:flex;flex-wrap:wrap;gap:7px;justify-content:center}
+.key{min-width:48px;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--surface);
+  font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;padding:0 10px}
+.key:active{background:var(--surface2);transform:scale(.96)}
+
+/* ---------- 탱그램 ---------- */
+.board.tangram{background:var(--bg2);border:2px solid var(--line);padding:4px;gap:2px;box-shadow:none;max-width:420px}
+.board.tangram .cell{background:transparent;border-radius:6px}
+.board.tangram .cell.in{background:var(--surface2);box-shadow:inset 0 0 0 1.5px var(--line)}
+.board.tangram .cell.filled{border-radius:6px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.18)}
+.board.tangram .cell.glow{box-shadow:inset 0 0 0 2.5px var(--sun);border-radius:6px;background:var(--sun-l)}
+.toolrow{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.tool{min-height:48px;padding:0 16px;border-radius:14px;border:2px solid var(--line);background:var(--surface);
+  font-size:15px;font-weight:800;cursor:pointer}
+.tool:active{background:var(--surface2)}
+.tray{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.tray-pc{position:relative;width:58px;height:58px;border-radius:14px;border:2px solid var(--line);background:var(--surface);
+  cursor:pointer;padding:5px;display:flex;align-items:center;justify-content:center}
+.tray-pc svg{width:100%;height:100%;display:block}
+.tray-pc.on{border-color:var(--forest);box-shadow:0 0 0 3px var(--forest-l)}
+.tray-pc.done{opacity:.28}
+.tray-pc:active{transform:scale(.95)}
+
+/* ---------- 가로세로 ---------- */
+.board.crossword{background:var(--surface);border:2px solid var(--line);gap:0;padding:0;box-shadow:0 6px 18px rgba(60,50,30,.15);max-width:480px}
+.board.crossword .cell{border-radius:0;background:var(--surface2)}
+.board.crossword .cell.blk{background:transparent;cursor:default}
+.board.crossword .cell.lt{background:var(--surface);box-shadow:inset 0 0 0 1px var(--line)}
+.board.crossword .cell.lt.inword{background:var(--sun-l)}
+.board.crossword .cell.lt.sel{background:var(--ok-bg);box-shadow:inset 0 0 0 3px var(--forest)}
+.board.crossword .cell.lt.done{color:var(--ok)}
+.board.crossword .cell.lt.bad{background:var(--no-bg);color:var(--no)}
+.board.crossword .cwn{position:absolute;left:2px;top:1px;font-size:9.5px;font-weight:800;color:var(--muted);line-height:1}
+.board.crossword .cwl{font-family:'Jua',sans-serif;font-size:clamp(16px,4.6vw,26px);line-height:1;padding-top:3px}
+.cwbar{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:10px 12px;display:flex;
+  flex-direction:column;gap:8px;box-shadow:var(--shadow)}
+.cwclue{font-size:15px;font-weight:800;line-height:1.35}
+.cwtiles{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.tile{min-width:46px;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--bg2);
+  font-family:'Jua',sans-serif;font-size:22px;cursor:pointer;padding:0 10px}
+.tile:active{transform:scale(.95);background:var(--surface2)}
+.cwinput{flex:1 1 120px;min-width:100px;min-height:46px;border-radius:12px;border:2px solid var(--line);background:var(--surface);
+  font-family:'Jua',sans-serif;font-size:22px;text-align:center;color:var(--ink);padding:0 8px}
+
+/* ---------- 끝말잇기 ---------- */
+.wordwrap{display:flex;flex-direction:column;gap:10px}
+.wc-chain{display:flex;flex-direction:column;gap:8px;max-height:46vh;overflow:auto;padding:2px 2px 6px}
+.wc-row{display:flex;align-items:flex-end;gap:8px}
+.wc-row.p{flex-direction:row-reverse}
+.wc-who{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.wc-bubble{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:9px 13px;
+  font-size:17px;font-weight:800;line-height:1.3;max-width:82%}
+.wc-row.p .wc-bubble{background:var(--ok-bg);border-color:var(--forest-l)}
+.wc-bubble b{font-family:'Jua',sans-serif;font-weight:400;font-size:20px}
+.wc-bubble small{display:block;font-size:12.5px;font-weight:700;color:var(--muted);margin-top:2px}
+.wc-need{background:var(--sun-l);border:2px solid var(--sun);border-radius:16px;padding:9px 13px;font-size:15.5px;
+  font-weight:800;text-align:center;line-height:1.4}
+.wc-inputrow{display:flex;gap:8px}
+.wc-input{flex:1;min-width:0;min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface);
+  font-family:'Jua',sans-serif;font-size:20px;padding:0 14px;color:var(--ink)}
+.wc-send{flex:0 0 auto;min-height:52px;padding:0 18px;border-radius:14px;border:2px solid var(--forest-d);background:var(--forest);
+  color:#FFFDF6;font-size:16px;font-weight:800;cursor:pointer}
+.wc-send:active{transform:scale(.97)}
+.wc-hint{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* ---------- 안내·상태 ---------- */
+.tip{background:var(--surface);border:2px solid var(--line);border-radius:16px;padding:12px 14px;font-size:15.5px;
+  font-weight:700;line-height:1.45}
+.status{min-height:24px;text-align:center;font-size:15px;font-weight:800;color:var(--forest);line-height:1.4}
+.status.bad{color:var(--no)}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.act{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--surface);font-size:14px;
+  font-weight:800;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:4px}
+.act span{font-size:17px;line-height:1}
+.act:active{background:var(--surface2)}
+.act.primary{background:var(--forest);color:#FFFDF6;border-color:var(--forest-d)}
+.infobar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:center}
+.pill{background:var(--surface);border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:800}
+.pill.on{background:var(--forest);color:#FFFDF6;border-color:var(--forest-d)}
+.pill.big{font-family:'Jua',sans-serif;font-size:15px}
+
+/* ---------- 오버레이 ---------- */
+.overlay{position:fixed;inset:0;z-index:50;background:rgba(24,28,22,.55);display:flex;align-items:center;
+  justify-content:center;padding:18px;backdrop-filter:blur(2px)}
+.overlay[hidden]{display:none}
+.sheet{width:100%;max-width:380px;max-height:86vh;overflow:auto;background:var(--surface);border-radius:24px;
+  padding:20px;box-shadow:0 18px 40px rgba(0,0,0,.35);display:flex;flex-direction:column;gap:12px}
+.sheet h3{font-size:23px;text-align:center}
+.sheet p{margin:0;font-size:15px;font-weight:700;line-height:1.5;text-align:center;color:var(--muted)}
+.sheet .big-star{font-size:46px;text-align:center;line-height:1}
+.sheet .row{display:flex;gap:8px}
+.sheet .row button{flex:1;min-height:50px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);
+  font-size:15px;font-weight:800;cursor:pointer}
+.sheet .row button.main{background:var(--forest);color:#FFFDF6;border-color:var(--forest-d)}
+.sheet .pieces{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.sheet .pieces button{min-height:52px;border-radius:14px;border:2px solid var(--line);background:var(--bg2);font-size:26px;cursor:pointer}
+.sheet .agepick{display:flex;flex-direction:column;gap:8px}
+.sheet .agepick button{min-height:58px;border-radius:16px;border:2px solid var(--line);background:var(--bg2);
+  font-family:'Jua',sans-serif;font-size:19px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.sheet .agepick button.on{background:var(--forest);color:#FFFDF6;border-color:var(--forest-d)}
+.sheet .agepick button small{font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:700;opacity:.8}
+.small{font-size:12.5px;color:var(--muted);font-weight:700;text-align:center}
+
+/* ---------- 3차: 홈 카드 색 ---------- */
+.game-card.tone-iq .bar i{background:#7C5CBF}
+.game-card.tone-memory .bar i{background:#D9793E}
+
+/* ---------- 3차: 내부 탭 목록 (IQ 퍼즐·기억력) ---------- */
+.tabpick{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;min-width:0}
+@media(max-width:340px){.tabpick{grid-template-columns:1fr}}
+.tabpick button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:12px 12px 13px;border-radius:18px;
+  border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow);cursor:pointer;min-width:0}
+.tabpick button:active{transform:scale(.975)}
+.tabpick .tic{font-size:24px;line-height:1}
+.tabpick .tnm{font-family:'Jua',sans-serif;font-size:17px;line-height:1.2}
+.tabpick .tds{font-size:12px;font-weight:700;color:var(--muted);line-height:1.35}
+.tabpick .trec{margin-top:auto;font-size:12px;font-weight:800;color:var(--forest)}
+.tabpick button.done{border-color:var(--forest-l);background:var(--ok-bg)}
+.tabnote{font-size:13px;font-weight:700;color:var(--muted);text-align:center;line-height:1.45;margin:0}
+
+/* ---------- 3차: IQ 퍼즐 ---------- */
+.qbar{display:flex;gap:6px;justify-content:center;align-items:center}
+.qdot{width:26px;height:10px;border-radius:99px;background:var(--surface2);border:1px solid var(--line)}
+.qdot.on{background:var(--forest);border-color:var(--forest-d)}
+.qdot.ok{background:var(--ok);border-color:var(--ok)}
+.qdot.no{background:var(--no);border-color:var(--no)}
+.qstage{background:var(--surface);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:10px;
+  display:flex;justify-content:center;align-items:center;min-height:120px;overflow-x:auto}
+.qstage svg{display:block;width:100%;max-width:330px;height:auto}
+.qstage .seqline{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;font-family:'Jua',sans-serif;
+  font-size:clamp(24px,7.4vw,36px);padding:10px 2px;color:var(--forest-d)}
+.qstage .seqnum{min-width:50px;min-height:54px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--bg2);border:2px solid var(--line);border-radius:14px;padding:0 8px}
+.qstage .seqcomma{color:var(--muted)}
+.qstage .seqblank{min-width:50px;min-height:54px;display:inline-flex;align-items:center;justify-content:center;
+  background:var(--sun-l);border:2px dashed var(--sun);border-radius:14px;color:var(--no)}
+.qopts{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;min-width:0}
+.qopts.three{grid-template-columns:repeat(3,1fr)}
+.qopt{min-height:92px;border-radius:18px;border:2px solid var(--line);background:var(--surface);box-shadow:var(--shadow);
+  cursor:pointer;padding:6px;display:flex;align-items:center;justify-content:center;min-width:0;position:relative}
+.qopt:active{transform:scale(.97)}
+.qopt svg{display:block;width:100%;max-width:120px;height:auto}
+.qopt .qnum{font-family:'Jua',sans-serif;font-size:clamp(26px,7vw,34px);color:var(--forest-d)}
+.qopt.right{border-color:var(--ok);background:var(--ok-bg);box-shadow:0 0 0 3px var(--ok)}
+.qopt.wrong{border-color:var(--no);background:var(--no-bg);box-shadow:0 0 0 3px var(--no)}
+.qopt.dim{opacity:.32}
+.qopt .qmark{position:absolute;right:6px;top:4px;font-size:20px;font-weight:900}
+.qopt.right .qmark{color:var(--ok)}
+.qopt.wrong .qmark{color:var(--no)}
+.qfeed{background:var(--surface);border:2px solid var(--line);border-radius:18px;padding:12px 14px;font-size:15px;
+  font-weight:800;line-height:1.45}
+.qfeed.good{border-color:var(--forest-l);background:var(--ok-bg)}
+.qfeed.bad{border-color:var(--no);background:var(--no-bg)}
+.qfeed.hint{background:var(--sun-l);border-color:var(--sun)}
+
+/* ---------- 3차: 기억력 게임 ---------- */
+.actions.c3{grid-template-columns:repeat(3,1fr)}
+.memstage{display:flex;flex-direction:column;align-items:center;gap:10px;min-width:0}
+.memgrid{display:grid;gap:8px;width:100%;min-width:0}
+.mcard{aspect-ratio:3/4;border-radius:14px;border:2px solid var(--wood2);cursor:pointer;padding:0;
+  display:flex;align-items:center;justify-content:center;font-size:clamp(22px,7vw,34px);
+  background:linear-gradient(135deg,var(--wood) 0%,var(--wood2) 100%);box-shadow:var(--shadow);
+  transition:transform .15s ease;min-width:0;overflow:hidden}
+.mcard .back{font-size:22px;opacity:.9}
+.mcard.up{background:var(--surface);border-color:var(--forest-l)}
+.mcard.matched{background:var(--ok-bg);border-color:var(--ok);opacity:.85}
+.mcard.mism{background:var(--no-bg);border-color:var(--no)}
+.mcard.peek{border-color:var(--sun)}
+.mcard:active{transform:scale(.96)}
+.mcard .em{font-size:clamp(24px,7.4vw,36px);line-height:1}
+.simonboard{display:grid;gap:10px;width:100%;max-width:400px;margin:0 auto}
+.spad{aspect-ratio:1/1;border-radius:18px;border:3px solid rgba(0,0,0,.14);cursor:pointer;display:flex;
+  align-items:center;justify-content:center;font-size:clamp(22px,6vw,30px);box-shadow:var(--shadow);
+  opacity:.82;transition:transform .08s ease,opacity .08s ease;min-width:0}
+.spad.lit{opacity:1;transform:scale(1.05);box-shadow:0 0 0 4px #FFFDF6, 0 0 18px rgba(240,167,60,.8)}
+.spad:active{transform:scale(.95)}
+.misstiles{display:grid;gap:10px;justify-content:center;width:100%;min-width:0}
+.misstile{aspect-ratio:1/1;border-radius:16px;border:2px solid var(--line);background:var(--surface);
+  display:flex;align-items:center;justify-content:center;font-size:clamp(26px,8vw,40px);box-shadow:var(--shadow)}
+.misstile.gone{background:var(--bg2);border-style:dashed;border-color:var(--line);box-shadow:none;color:var(--muted);font-size:24px}
+.misstile.reveal{border-color:var(--no);background:var(--no-bg);color:var(--ink)}
+.curtain{width:100%;max-width:420px;min-height:160px;border-radius:18px;background:var(--forest);
+  color:#FFFDF6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;
+  font-family:'Jua',sans-serif;font-size:22px;box-shadow:var(--shadow)}
+.missopts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;width:100%;max-width:420px;min-width:0}
+.mopttile{aspect-ratio:1/1;border-radius:14px;border:2px solid var(--line);background:var(--surface);cursor:pointer;
+  display:flex;align-items:center;justify-content:center;font-size:clamp(24px,7vw,34px);box-shadow:var(--shadow);min-width:0}
+.mopttile:active{transform:scale(.96)}
+.mopttile.picked{border-color:var(--forest);box-shadow:0 0 0 3px var(--forest-l)}
+.mopttile.right{border-color:var(--ok);background:var(--ok-bg)}
+.mopttile.wrong{border-color:var(--no);background:var(--no-bg)}
+.mopttile.dim{opacity:.32}
+
+/* ---------- 3차: 끝말잇기 추천 낱말 칩 ---------- */
+.wc-hint .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;padding:5px 11px;line-height:1.15;min-height:50px}
+.wc-hint .tile small{display:block;font-family:'Pretendard',sans-serif;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.1}
+</style>
+</head>
+<body>
+<div class="stage">
+
+  <!-- 홈 -->
+  <section class="screen" id="scr-home">
+    <div class="hero">
+      <div>
+        <h1>보드게임 놀이터</h1>
+        <p class="sub">하나씩 배우면 금방 늘어요!</p>
+      </div>
+      <div class="star-chip">⭐ <b id="home-stars">0</b></div>
+    </div>
+    <div class="agebar" id="home-age" role="group" aria-label="나이 난이도 고르기"></div>
+    <div class="cards" id="home-cards"></div>
+    <p class="foot">게임을 고르면 규칙부터 차근차근 알려 줘요 😊</p>
+  </section>
+
+  <!-- 게임 안 -->
+  <section class="screen" id="scr-menu" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="home" aria-label="뒤로">←</button>
+      <h2 id="menu-title"></h2>
+      <button class="icon-btn" id="menu-rules-btn" aria-label="규칙 보기">?</button>
+    </div>
+    <div class="agebar compact" id="menu-age" role="group" aria-label="나이 난이도 고르기"></div>
+    <div id="menu-rules"></div>
+    <p class="tabnote" id="menu-note" hidden></p>
+    <div class="tabpick" id="menu-tabs" hidden></div>
+    <button class="stepbtn s1" id="go-missions">
+      <div class="head"><div class="num">1</div><div class="t" id="missions-title">쉽게 배우기</div><div class="cnt" id="cnt-missions"></div></div>
+      <div class="chips" id="chips-missions"></div>
+    </button>
+    <button class="stepbtn s2" id="go-puzzles">
+      <div class="head"><div class="num">2</div><div class="t" id="puzzles-title">퍼즐 퀴즈</div><div class="cnt" id="cnt-puzzles"></div></div>
+      <div class="chips" id="chips-puzzles"></div>
+    </button>
+    <div class="stepbtn s3" id="go-play-box">
+      <div class="head" id="go-play-head"><div class="num">3</div><div class="t" id="play-title">AI 대결</div><div class="cnt" id="cnt-play"></div></div>
+      <div class="playrow" id="play-levels"></div>
+      <div class="record" id="play-record"></div>
+    </div>
+  </section>
+
+  <!-- 미션·퍼즐 -->
+  <section class="screen" id="scr-task" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="menu" aria-label="목록으로">←</button>
+      <h2 id="task-title"></h2>
+      <div class="prog-pill" id="task-prog"></div>
+      <button class="age-pill" id="task-age" aria-label="나이 바꾸기"></button>
+      <button class="icon-btn" id="task-rules-btn" aria-label="규칙 보기">?</button>
+    </div>
+    <div class="tip" id="task-tip"></div>
+    <div class="hand" id="task-hand" hidden></div>
+    <div class="board-wrap"><div class="board" id="task-board"></div></div>
+    <div id="task-extra" hidden></div>
+    <div class="status" id="task-status"></div>
+    <div class="actions">
+      <button class="act" id="task-hint"><span>💡</span>힌트</button>
+      <button class="act" id="task-undo"><span>↩︎</span>무르기</button>
+      <button class="act" id="task-restart"><span>🔄</span>다시</button>
+      <button class="act" id="task-list"><span>☰</span>목록</button>
+    </div>
+  </section>
+
+  <!-- AI 대결 -->
+  <section class="screen" id="scr-play" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="menu" aria-label="목록으로">←</button>
+      <h2 id="play-head"></h2>
+      <div class="prog-pill" id="play-level-pill"></div>
+      <button class="age-pill" id="play-age" aria-label="나이 바꾸기"></button>
+      <button class="icon-btn" id="play-rules-btn" aria-label="규칙 보기">?</button>
+    </div>
+    <div class="infobar" id="play-info"></div>
+    <div id="play-extra" hidden></div>
+    <div class="hand" id="play-hand" hidden></div>
+    <div class="board-wrap" id="play-board-wrap"><div class="board" id="play-board"></div></div>
+    <div class="wordwrap" id="play-word" hidden></div>
+    <div class="status" id="play-status"></div>
+    <div class="actions">
+      <button class="act" id="play-hint"><span>💡</span>힌트</button>
+      <button class="act" id="play-undo"><span>↩︎</span>무르기</button>
+      <button class="act" id="play-restart"><span>🔄</span>다시</button>
+      <button class="act" id="play-list"><span>☰</span>목록</button>
+    </div>
+  </section>
+
+  <!-- 키즈 IQ 퍼즐 -->
+  <section class="screen" id="scr-iq" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="menu" aria-label="목록으로">←</button>
+      <h2 id="iq-title"></h2>
+      <div class="prog-pill" id="iq-prog"></div>
+      <button class="age-pill" id="iq-age" aria-label="나이 바꾸기"></button>
+    </div>
+    <div class="qbar" id="iq-bar"></div>
+    <div class="tip" id="iq-tip"></div>
+    <div class="qstage" id="iq-stage"></div>
+    <div class="qopts" id="iq-opts"></div>
+    <div class="qfeed" id="iq-feed" hidden></div>
+    <div class="actions">
+      <button class="act" id="iq-hint"><span>💡</span>힌트</button>
+      <button class="act" id="iq-next"><span>➡️</span>다음</button>
+      <button class="act" id="iq-restart"><span>🔄</span>새 문제</button>
+      <button class="act" id="iq-list"><span>☰</span>목록</button>
+    </div>
+  </section>
+
+  <!-- 기억력 게임 -->
+  <section class="screen" id="scr-mem" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="menu" aria-label="목록으로">←</button>
+      <h2 id="mem-title"></h2>
+      <div class="prog-pill" id="mem-pill"></div>
+      <button class="age-pill" id="mem-age" aria-label="나이 바꾸기"></button>
+    </div>
+    <div class="tip" id="mem-tip"></div>
+    <div class="infobar" id="mem-info"></div>
+    <div class="memstage" id="mem-stage"></div>
+    <div class="status" id="mem-status"></div>
+    <div class="actions c3">
+      <button class="act" id="mem-hint"><span>💡</span>힌트</button>
+      <button class="act" id="mem-restart"><span>🔄</span>다시</button>
+      <button class="act" id="mem-list"><span>☰</span>목록</button>
+    </div>
+  </section>
+</div>
+
+<div class="overlay" id="overlay" hidden>
+  <div class="sheet" id="sheet"></div>
+</div>
+
+<script src="bg-core.js"></script>
+<script src="bg-tasks.js"></script>
+<script src="bg-data-sudoku.js"></script>
+<script src="bg-data-tangram.js"></script>
+<script src="bg-data-crossword.js"></script>
+<script src="bg-data-wordchain.js"></script>
+<script src="bg-iq.js"></script>
+<script src="bg-memory.js"></script>
+<script src="bg-omok.js"></script>
+<script src="bg-go.js"></script>
+<script src="bg-chess.js"></script>
+<script src="bg-othello.js"></script>
+<script src="bg-c4.js"></script>
+<script src="bg-gobblet.js"></script>
+<script src="bg-sudoku.js"></script>
+<script src="bg-tangram.js"></script>
+<script src="bg-crossword.js"></script>
+<script src="bg-wordchain.js"></script>
+<script src="bg-games.js"></script>
+<script src="bg-ui.js"></script>
+
+<script>
+/* 오프라인·홈 화면 앱(PWA) 지원: 상위 폴더의 서비스 워커 등록 (실패해도 앱 동작에는 영향 없음) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('../sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>

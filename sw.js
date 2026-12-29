@@ -1,0 +1,168 @@
+/*
+  초등 놀이터 서비스 워커 (PWA)
+  - GitHub Pages 프로젝트 하위 경로(/<저장소이름>/)에서도 동작하도록 모든 경로는 상대 경로
+  - 페이지(navigation): 네트워크 우선 → 실패하면 캐시 폴백 (오프라인에서도 열림)
+  - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
+  - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
+*/
+const CACHE_VERSION = 'v1';
+const CACHE_PREFIX = 'playground-';
+const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
+
+/* 미리 받아 둘 파일 목록 (상대 경로 — 서비스 워커 위치 기준) */
+const PRECACHE = [
+  './',
+  './index.html',
+  './manifest.json',
+  './boardgame/',
+  './boardgame/bg-c4.js',
+  './boardgame/bg-chess.js',
+  './boardgame/bg-core.js',
+  './boardgame/bg-crossword.js',
+  './boardgame/bg-data-crossword.js',
+  './boardgame/bg-data-sudoku.js',
+  './boardgame/bg-data-tangram.js',
+  './boardgame/bg-data-wordchain.js',
+  './boardgame/bg-games.js',
+  './boardgame/bg-go.js',
+  './boardgame/bg-gobblet.js',
+  './boardgame/bg-iq.js',
+  './boardgame/bg-memory.js',
+  './boardgame/bg-omok.js',
+  './boardgame/bg-othello.js',
+  './boardgame/bg-sudoku.js',
+  './boardgame/bg-tangram.js',
+  './boardgame/bg-tasks.js',
+  './boardgame/bg-ui.js',
+  './boardgame/bg-wordchain.js',
+  './boardgame/index.html',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png',
+  './icons/icon-192-maskable.png',
+  './icons/icon-192.png',
+  './icons/icon-512-maskable.png',
+  './icons/icon-512.png',
+  './study/',
+  './study/daily-data.js',
+  './study/daily-strokes.js',
+  './study/elem-data.js',
+  './study/game-en.js',
+  './study/game-h5.js',
+  './study/game-h52.js',
+  './study/game-h6.js',
+  './study/game-h62.js',
+  './study/game-h7.js',
+  './study/game-h8.js',
+  './study/game-j7.js',
+  './study/game-ko.js',
+  './study/game-num.js',
+  './study/game-stroke.js',
+  './study/index.html',
+  './study/stroke-data.js'
+];
+
+function scopedUrl(path) {
+  return new URL(path, self.registration.scope).href;
+}
+
+/* 설치: 모든 파일을 개별적으로 받아 캐시 (하나가 실패해도 설치는 계속) */
+self.addEventListener('install', function (event) {
+  event.waitUntil((async function () {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.all(PRECACHE.map(async function (path) {
+      const url = scopedUrl(path);
+      try {
+        const res = await fetch(url, { cache: 'reload' });
+        if (res && res.ok) await cache.put(url, res);
+      } catch (e) { /* 오프라인이거나 실패한 파일은 건너뜀 */ }
+    }));
+    await self.skipWaiting();
+  })());
+});
+
+/* 활성화: 예전 버전 캐시 삭제 + 바로 제어 */
+self.addEventListener('activate', function (event) {
+  event.waitUntil((async function () {
+    const keys = await caches.keys();
+    await Promise.all(keys.map(function (k) {
+      if (k.indexOf(CACHE_PREFIX) === 0 && k !== CACHE_NAME) return caches.delete(k);
+      return Promise.resolve();
+    }));
+    await self.clients.claim();
+  })());
+});
+
+/* 같은 오리진·같은 사이트 범위인지 확인 */
+function inScope(url) {
+  return url.origin === self.location.origin &&
+    url.pathname.indexOf(new URL(self.registration.scope).pathname) === 0;
+}
+
+/* 오프라인 폴백: 요청 URL → 같은 폴더의 index.html 순으로 캐시에서 찾기 */
+async function cachedPage(cache, requestUrl) {
+  const u = new URL(requestUrl);
+  u.search = '';
+  u.hash = '';
+  let hit = await cache.match(u.href, { ignoreSearch: true });
+  if (hit) return hit;
+  if (u.pathname.slice(-1) === '/') {
+    hit = await cache.match(u.href + 'index.html');
+    if (hit) return hit;
+  } else {
+    hit = await cache.match(u.href + '/index.html');
+    if (hit) return hit;
+  }
+  return cache.match(u.href + '/');
+}
+
+self.addEventListener('fetch', function (event) {
+  const req = event.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (!inScope(url)) return;
+
+  /* 페이지 이동: 네트워크 우선, 오프라인이면 캐시 */
+  if (req.mode === 'navigate') {
+    event.respondWith((async function () {
+      const cache = await caches.open(CACHE_NAME);
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.ok) {
+          try { await cache.put(req, fresh.clone()); } catch (e) {}
+        }
+        return fresh;
+      } catch (e) {
+        const hit = await cachedPage(cache, req.url);
+        if (hit) return hit;
+        return Response.error();
+      }
+    })());
+    return;
+  }
+
+  /* 그 밖의 파일: 캐시 우선 + 뒤에서 갱신 */
+  event.respondWith((async function () {
+    const cache = await caches.open(CACHE_NAME);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) {
+      try {
+        event.waitUntil((async function () {
+          try {
+            const fresh = await fetch(req);
+            if (fresh && fresh.ok && fresh.type === 'basic') await cache.put(req, fresh.clone());
+          } catch (e) {}
+        })());
+      } catch (e) { /* waitUntil을 늦게 부를 수 없는 환경이면 갱신만 건너뜀 */ }
+      return hit;
+    }
+    try {
+      const fresh = await fetch(req);
+      if (fresh && fresh.ok && fresh.type === 'basic') {
+        try { await cache.put(req, fresh.clone()); } catch (e) {}
+      }
+      return fresh;
+    } catch (e) {
+      return Response.error();
+    }
+  })());
+});

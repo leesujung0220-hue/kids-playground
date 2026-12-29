@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>초등 놀이터 — 전과목 공부 &amp; 보드게임</title>
+<meta name="description" content="초등 전과목 놀이터(한자·국어·영어·수학·사회·과학·획순 따라쓰기)와 보드게임 놀이터 12종을 한 곳에 모은 무료 웹앱">
+<meta name="theme-color" content="#F4ECE0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#1D1A16" media="(prefers-color-scheme: dark)">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="초등 놀이터">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="./icons/favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+<style>
+:root {
+  --bg: #F4ECE0;
+  --surface: #FFFBF3;
+  --ink: #222624;
+  --muted: #5C635E;
+  --border: #E2D5BF;
+  --guide-shadow: 0 3px 0 rgba(96, 64, 30, .08), 0 12px 24px rgba(96, 64, 30, .08);
+  --focus: #1B3A8C;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1D1A16;
+    --surface: #2A2520;
+    --ink: #FFF8EC;
+    --muted: #C2B8A8;
+    --border: #463D32;
+    --guide-shadow: 0 3px 0 rgba(0, 0, 0, .35), 0 12px 24px rgba(0, 0, 0, .30);
+    --focus: #FFD262;
+  }
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { margin: 0; padding: 0; background: var(--bg); -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(circle at 8% -6%, rgba(255, 255, 255, .70), transparent 42%),
+    radial-gradient(circle at 96% 102%, rgba(240, 167, 60, .22), transparent 46%);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image:
+      radial-gradient(circle at 8% -6%, rgba(255, 220, 150, .08), transparent 42%),
+      radial-gradient(circle at 96% 102%, rgba(240, 167, 60, .10), transparent 46%);
+  }
+}
+.wrap {
+  max-width: 680px;
+  margin: 0 auto;
+  padding: max(26px, env(safe-area-inset-top)) 20px max(36px, env(safe-area-inset-bottom));
+}
+.hero { display: flex; align-items: center; gap: 16px; margin: 6px 0 24px; }
+.logo {
+  width: 76px; height: 76px; border-radius: 22px; flex: 0 0 auto; display: block;
+  box-shadow: 0 4px 0 rgba(120, 74, 14, .25), 0 14px 26px rgba(150, 100, 20, .28);
+}
+.hero h1 {
+  margin: 0; font-size: clamp(1.85rem, 6vw, 2.3rem); font-weight: 900; letter-spacing: -.02em; line-height: 1.15;
+}
+.hero .sub { margin: 5px 0 0; font-size: clamp(.96rem, 3.4vw, 1.08rem); font-weight: 700; color: var(--muted); }
+
+.cards { display: grid; grid-template-columns: 1fr; gap: 18px; }
+@media (min-width: 640px) { .cards { grid-template-columns: 1fr 1fr; gap: 20px; } }
+
+.card {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 22px 22px 20px; border-radius: 30px;
+  text-decoration: none; color: inherit;
+  box-shadow: 0 6px 0 rgba(90, 55, 10, .22), 0 20px 34px rgba(96, 64, 30, .20);
+  transition: transform .14s ease, box-shadow .14s ease;
+  touch-action: manipulation;
+}
+.card::after {
+  content: ""; position: absolute; z-index: -1; width: 210px; height: 210px; border-radius: 50%;
+  right: -70px; top: -80px; background: rgba(255, 255, 255, .17); pointer-events: none;
+}
+.card::before {
+  content: ""; position: absolute; z-index: -1; width: 130px; height: 130px; border-radius: 50%;
+  left: -46px; bottom: -58px; background: rgba(255, 255, 255, .11); pointer-events: none;
+}
+.card:active { transform: translateY(4px); box-shadow: 0 2px 0 rgba(90, 55, 10, .22), 0 8px 16px rgba(96, 64, 30, .20); }
+.card:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; }
+
+.card-study { background: linear-gradient(152deg, #FFD56B 0%, #F3AB3C 55%, #E69429 100%); color: #33240A; }
+.card-board { background: linear-gradient(152deg, #42906B 0%, #2F6B4F 55%, #1F4E39 100%); color: #FFF8EC; }
+
+.badge {
+  width: 70px; height: 70px; border-radius: 22px; display: grid; place-items: center;
+  font-size: 2.25rem; line-height: 1; margin-bottom: 4px;
+  background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .40);
+}
+.card-board .badge { background: rgba(255, 255, 255, .15); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .20); }
+
+.card h2 { margin: 0; font-size: clamp(1.42rem, 5vw, 1.68rem); font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
+.card .desc { margin: 0; font-size: .97rem; line-height: 1.55; font-weight: 650; opacity: .95; word-break: keep-all; }
+.chips { list-style: none; margin: 6px 0 4px; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.chips li {
+  font-size: .83rem; font-weight: 800; padding: 6px 12px; border-radius: 999px;
+  background: rgba(255, 255, 255, .44); color: inherit; white-space: nowrap;
+}
+.card-board .chips li { background: rgba(255, 255, 255, .16); }
+.go {
+  align-self: flex-start; margin-top: 6px; padding: 10px 20px; border-radius: 999px;
+  font-size: 1.04rem; font-weight: 900; letter-spacing: -.01em;
+  background: #33240A; color: #FFE7A8; box-shadow: 0 2px 0 rgba(0, 0, 0, .22);
+}
+.card-board .go { background: #FFF8EC; color: #1F4E39; }
+.go span { display: inline-block; transform: translateY(-1px); }
+
+.guide {
+  margin-top: 24px; padding: 2px 18px 4px;
+  background: var(--surface); border: 1.5px solid var(--border); border-radius: 22px;
+  box-shadow: var(--guide-shadow);
+}
+.guide summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 15px 0; font-size: 1.01rem; font-weight: 800; color: var(--ink); line-height: 1.4;
+}
+.guide summary::-webkit-details-marker { display: none; }
+.guide summary::after {
+  content: "▾"; flex: 0 0 auto; font-size: .95rem; color: var(--muted);
+  transition: transform .15s ease;
+}
+.guide[open] summary::after { transform: rotate(180deg); }
+.guide ul { margin: 0 0 10px; padding-left: 20px; font-size: .94rem; line-height: 1.8; color: var(--ink); }
+.guide ul b { font-weight: 800; }
+.guide .tip { margin: 2px 0 12px; font-size: .87rem; line-height: 1.55; color: var(--muted); word-break: keep-all; }
+.guide summary:focus-visible { outline: 4px solid var(--focus); outline-offset: 3px; border-radius: 14px; }
+
+footer { margin-top: 26px; text-align: center; font-size: .82rem; color: var(--muted); }
+
+@media (prefers-reduced-motion: reduce) {
+  .card, .guide summary::after { transition: none; }
+}
+</style>
+</head>
+<body>
+<main class="wrap">
+  <header class="hero">
+    <img class="logo" src="./icons/icon-192.png" alt="" width="76" height="76">
+    <div>
+      <h1>초등 놀이터</h1>
+      <p class="sub">공부도 게임도, 놀면서 배워요!</p>
+    </div>
+  </header>
+
+  <nav class="cards" aria-label="놀이터 고르기">
+    <a class="card card-study" href="./study/">
+      <span class="badge" aria-hidden="true">📚</span>
+      <h2>초등 전과목 놀이터</h2>
+      <p class="desc">한자 8~5급 + 국어·영어·수학·사회·과학 + 획순 공부&amp;게임</p>
+      <ul class="chips" aria-label="주요 놀이">
+        <li>1일 학습지</li>
+        <li>한자 500자</li>
+        <li>1,680문제</li>
+        <li>획순 따라쓰기</li>
+        <li>오답 모아 풀기</li>
+      </ul>
+      <span class="go">열기 <span aria-hidden="true">→</span></span>
+    </a>
+
+    <a class="card card-board" href="./boardgame/">
+      <span class="badge" aria-hidden="true">♟️</span>
+      <h2>보드게임 놀이터</h2>
+      <p class="desc">오목·바둑·체스·오셀로·사목·고블렛·스도쿠·탱그램·가로세로·끝말잇기·IQ 퍼즐·기억력</p>
+      <ul class="chips" aria-label="주요 놀이">
+        <li>12종</li>
+        <li>혼자서도</li>
+        <li>둘이서도</li>
+      </ul>
+      <span class="go">열기 <span aria-hidden="true">→</span></span>
+    </a>
+  </nav>
+
+  <details class="guide">
+    <summary>📲 폰 홈 화면에 추가하는 법</summary>
+    <ul>
+      <li><b>안드로이드 크롬</b> : 오른쪽 위 <b>⋮</b> → <b>홈 화면에 추가</b> (또는 <b>앱 설치</b>)</li>
+      <li><b>아이폰 사파리</b> : 아래 <b>공유</b> 버튼 → <b>홈 화면에 추가</b></li>
+      <li><b>PC 크롬·엣지</b> : 주소창 오른쪽의 설치 아이콘 클릭</li>
+    </ul>
+    <p class="tip">홈 화면에 추가하면 앱처럼 전체 화면으로 열리고, 한 번 열어 두면 인터넷이 없어도 대부분의 놀이가 열려요.</p>
+  </details>
+
+  <footer>무료 웹앱(PWA) · 즐겁게 배우고 놀아요</footer>
+</main>
+
+<script>
+/* 서비스 워커 등록 — 오프라인 캐시 (실패해도 화면 동작에는 영향 없음) */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+
+</script>
+</body>
+</html>
