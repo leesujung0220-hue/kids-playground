@@ -431,6 +431,51 @@ h1,h2,h3{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;lett
 /* ---------- 3차: 끝말잇기 추천 낱말 칩 ---------- */
 .wc-hint .tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;font-size:18px;padding:5px 11px;line-height:1.15;min-height:50px}
 .wc-hint .tile small{display:block;font-family:'Pretendard',sans-serif;font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.1}
+
+/* ---------- 4차: 홈 카드 색 (숨은 그림 찾기 · 틀린 그림 찾기) ---------- */
+.game-card.tone-hidden .bar i{background:#2E9E8A}
+.game-card.tone-spotdiff .bar i{background:#E0719B}
+
+/* ---------- 4차: 숨은 그림 찾기 ---------- */
+.hidechips{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.hchip{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:4px 12px 4px 9px;border-radius:999px;border:2px solid var(--line);
+  background:var(--surface);font-size:14.5px;font-weight:800;color:var(--ink)}
+.hchip .hic{font-size:20px;line-height:1}
+.hchip .hchk{display:none;color:var(--ok);font-weight:900}
+.hchip.done{border-color:var(--forest-l);background:var(--ok-bg);color:var(--ok)}
+.hchip.done .hchk{display:inline}
+.hidescene{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+  padding:8px;overflow:hidden}
+.hidescene svg{display:block;width:100%;height:auto;border-radius:14px}
+.hidescene.shake{animation:hshake .36s ease}
+@keyframes hshake{0%,100%{transform:translateX(0)}25%{transform:translateX(-5px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.hg-found{fill:none;stroke:#2E7D4F;stroke-width:5;stroke-linecap:round}
+.hg-check{fill:none;stroke:#2E7D4F;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.hg-hint{fill:none;stroke:#F0A73C;stroke-width:5;stroke-dasharray:9 7;pointer-events:none;
+  animation:hpulse 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+@keyframes hpulse{0%,100%{opacity:.35}50%{opacity:1}}
+.hid-hit{cursor:pointer}
+.hg-toast{position:absolute;left:50%;top:14px;transform:translateX(-50%);background:var(--forest);color:#FFFDF6;
+  font-family:'Jua',sans-serif;font-size:17px;padding:8px 16px;border-radius:999px;box-shadow:var(--shadow);
+  pointer-events:none;white-space:nowrap;max-width:90%;overflow:hidden;text-overflow:ellipsis;animation:hpop .25s ease}
+@keyframes hpop{from{transform:translateX(-50%) scale(.85);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+
+/* ---------- 4차: 틀린 그림 찾기 ---------- */
+.sdbar{height:12px;border-radius:99px;background:var(--surface2);overflow:hidden;border:1px solid var(--line)}
+.sdbar i{display:block;height:100%;background:#E0719B;transition:width .2s ease}
+.sdwrap{display:grid;grid-template-columns:1fr;gap:10px;min-width:0}
+@media(min-width:640px){.sdwrap{grid-template-columns:1fr 1fr}}
+.sdpic{position:relative;background:var(--surface);border:2px solid var(--line);border-radius:20px;box-shadow:var(--shadow);
+  padding:6px;min-width:0;cursor:pointer}
+.sdpic svg{display:block;width:100%;height:auto;border-radius:14px}
+.sdpic.shake{animation:hshake .36s ease}
+.sd-tag{position:absolute;left:14px;top:12px;z-index:2;background:rgba(255,253,246,.92);color:#2C322C;font-family:'Jua',sans-serif;
+  font-size:12.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);pointer-events:none}
+.sd-ring{fill:none;stroke:#2E7D4F;stroke-width:5;stroke-linecap:round}
+.sd-check{fill:none;stroke:#2E7D4F;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.sd-hint{fill:none;stroke:#F0A73C;stroke-width:5;stroke-dasharray:9 7;pointer-events:none;
+  animation:hpulse 1s ease-in-out infinite;transform-box:fill-box;transform-origin:center}
+.sd-hit{cursor:pointer}
 </style>
 </head>
 <body>
@@ -542,6 +587,50 @@ h1,h2,h3{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;lett
     </div>
   </section>
 
+  <!-- 숨은 그림 찾기 -->
+  <section class="screen" id="scr-hid" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="menu" aria-label="목록으로">←</button>
+      <h2 id="hid-title"></h2>
+      <div class="prog-pill" id="hid-prog"></div>
+      <button class="age-pill" id="hid-age" aria-label="나이 바꾸기"></button>
+    </div>
+    <div class="tip" id="hid-tip"></div>
+    <div class="hidechips" id="hid-chips"></div>
+    <div class="hidescene" id="hid-wrap">
+      <div id="hid-scene"></div>
+      <div class="hg-toast" id="hid-toast" hidden></div>
+    </div>
+    <div class="status" id="hid-status"></div>
+    <div class="actions c3">
+      <button class="act" id="hid-hint"><span>💡</span>힌트</button>
+      <button class="act" id="hid-restart"><span>🔄</span>다시</button>
+      <button class="act" id="hid-list"><span>☰</span>목록</button>
+    </div>
+  </section>
+
+  <!-- 틀린 그림 찾기 -->
+  <section class="screen" id="scr-sd" hidden>
+    <div class="topbar">
+      <button class="icon-btn" data-nav="menu" aria-label="목록으로">←</button>
+      <h2 id="sd-title"></h2>
+      <div class="prog-pill" id="sd-prog"></div>
+      <button class="age-pill" id="sd-age" aria-label="나이 바꾸기"></button>
+    </div>
+    <div class="tip" id="sd-tip"></div>
+    <div class="sdbar"><i id="sd-fill" style="width:0%"></i></div>
+    <div class="sdwrap">
+      <div class="sdpic" id="sd-top-wrap"><span class="sd-tag">위 그림</span><div class="sd-canvas" id="sd-top"></div></div>
+      <div class="sdpic" id="sd-bottom-wrap"><span class="sd-tag">아래 그림</span><div class="sd-canvas" id="sd-bottom"></div></div>
+    </div>
+    <div class="status" id="sd-status"></div>
+    <div class="actions c3">
+      <button class="act" id="sd-hint"><span>💡</span>힌트</button>
+      <button class="act" id="sd-restart"><span>🔄</span>다시</button>
+      <button class="act" id="sd-list"><span>☰</span>목록</button>
+    </div>
+  </section>
+
   <!-- 기억력 게임 -->
   <section class="screen" id="scr-mem" hidden>
     <div class="topbar">
@@ -574,6 +663,8 @@ h1,h2,h3{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;lett
 <script src="bg-data-wordchain.js"></script>
 <script src="bg-iq.js"></script>
 <script src="bg-memory.js"></script>
+<script src="bg-hidden.js"></script>
+<script src="bg-spotdiff.js"></script>
 <script src="bg-omok.js"></script>
 <script src="bg-go.js"></script>
 <script src="bg-chess.js"></script>
@@ -586,7 +677,6 @@ h1,h2,h3{margin:0;font-family:'Jua','Pretendard',sans-serif;font-weight:400;lett
 <script src="bg-wordchain.js"></script>
 <script src="bg-games.js"></script>
 <script src="bg-ui.js"></script>
-
 <script>
 /* 오프라인·홈 화면 앱(PWA) 지원: 상위 폴더의 서비스 워커 등록 (실패해도 앱 동작에는 영향 없음) */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

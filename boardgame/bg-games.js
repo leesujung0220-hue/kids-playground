@@ -132,6 +132,28 @@ var GAMES = [
       { n: 5, text: '반짝이는 순서를 잘 보고 똑같이 눌러요', mini: { type: 'memory', step: 2 } },
       { n: 5, text: '그림을 외워 두고, 사라진 그림을 찾아요!', mini: { type: 'memory', step: 3 } }
     ]
+  },
+  {
+    id: 'hidden', name: '숨은 그림 찾기', emoji: '🔍', tone: 'tone-hidden', hasPlay: false,
+    tag: '그림 속 숨은 물건을 찾아요',
+    playName: '', levels: [],
+    subs: ['forest', 'sea', 'park', 'room'], progLabel: '장면',
+    rules: [
+      { n: 5, text: '그림 속에 숨어 있는 물건을 찾아요', mini: { type: 'hidden', step: 1 } },
+      { n: 5, text: '찾은 물건을 콕 누르면 동그라미가 그려져요', mini: { type: 'hidden', step: 2 } },
+      { n: 5, text: '모르겠으면 💡 힌트를 눌러 반짝이는 곳을 봐요!', mini: { type: 'hidden', step: 3 } }
+    ]
+  },
+  {
+    id: 'spotdiff', name: '틀린 그림 찾기', emoji: '🖼️', tone: 'tone-spotdiff', hasPlay: false,
+    tag: '두 그림에서 다른 곳을 찾아요',
+    playName: '', levels: [],
+    subs: ['forest', 'sea', 'park', 'room'], progLabel: '그림',
+    rules: [
+      { n: 5, text: '위 그림과 아래 그림을 나란히 놓고 봐요', mini: { type: 'spotdiff', step: 1 } },
+      { n: 5, text: '서로 다른 곳을 찾으면 어느 쪽이든 콕 눌러요', mini: { type: 'spotdiff', step: 2 } },
+      { n: 5, text: '다른 곳을 다 찾으면 별을 받아요!', mini: { type: 'spotdiff', step: 3 } }
+    ]
   }
 ];
 
@@ -152,5 +174,6 @@ function ageDefaults(game, age) {
   if (game === 'c4') return { level: lvl3, cols: age === '5-6' ? 6 : 7, rows: age === '5-6' ? 5 : 6 };
   if (game === 'gobblet') return { level: lvl3 };
   if (game === 'wordchain') return { level: lvl3 };
+  if (game === 'hidden' || game === 'spotdiff') return { level: lvl3, count: age === '5-6' ? 3 : (age === '7-8' ? 5 : 7) };
   return {};
 }

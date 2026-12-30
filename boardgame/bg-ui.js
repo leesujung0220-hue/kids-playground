@@ -2,13 +2,13 @@
 (function () {
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
-  var stage = { screen: 'home', game: null, task: null, play: null, level: 'easy', goMode: 'capture', aiToken: 0, pendingPromo: null, iq: null, mem: null };
+  var stage = { screen: 'home', game: null, task: null, play: null, level: 'easy', goMode: 'capture', aiToken: 0, pendingPromo: null, iq: null, mem: null, hidden: null, sd: null };
   var memToken = 0;
 
   /* ---------------- 공통 ---------------- */
   function show(name) {
     stage.screen = name;
-    var map = { home: 'scr-home', menu: 'scr-menu', task: 'scr-task', play: 'scr-play', iq: 'scr-iq', mem: 'scr-mem' };
+    var map = { home: 'scr-home', menu: 'scr-menu', task: 'scr-task', play: 'scr-play', iq: 'scr-iq', mem: 'scr-mem', hid: 'scr-hid', sd: 'scr-sd' };
     for (var k in map) if (Object.prototype.hasOwnProperty.call(map, k)) $(map[k]).hidden = (k !== name);
     window.scrollTo(0, 0);
   }
@@ -44,6 +44,8 @@
     else if (stage.screen === 'menu') renderMenu();
     else if (stage.screen === 'iq') { agePill($('iq-age')); restartIq(); }
     else if (stage.screen === 'mem') { agePill($('mem-age')); restartMem(); }
+    else if (stage.screen === 'hid') { agePill($('hid-age')); restartHidden(); }
+    else if (stage.screen === 'sd') { agePill($('sd-age')); restartSpotdiff(); }
     else { agePill($('task-age')); agePill($('play-age')); }
   }
   function agePill(el) {
@@ -74,6 +76,12 @@
         } else if (stage.screen === 'mem') {
           agePill($('mem-age'));
           restartMem();
+        } else if (stage.screen === 'hid') {
+          agePill($('hid-age'));
+          restartHidden();
+        } else if (stage.screen === 'sd') {
+          agePill($('sd-age'));
+          restartSpotdiff();
         } else {
           agePill($('task-age'));
           agePill($('play-age'));
@@ -321,6 +329,56 @@
     return out;
   }
 
+  function miniStarPts(cx, cy, R, r) {
+    var pts = [];
+    for (var i = 0; i < 10; i++) {
+      var rad = (i % 2 === 0) ? R : r;
+      var a = (-90 + i * 36) * Math.PI / 180;
+      pts.push((cx + rad * Math.cos(a)).toFixed(1) + ',' + (cy + rad * Math.sin(a)).toFixed(1));
+    }
+    return pts.join(' ');
+  }
+  function miniHidden(m) {
+    var out = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    var st = m.step || 1;
+    out += '<rect x="6" y="12" width="88" height="76" rx="12" fill="#DFF3FA" stroke="#E5D6BD" stroke-width="2"/>';
+    out += '<circle cx="24" cy="30" r="9" fill="#FFE082"/>';
+    out += '<path d="M6 66 Q30 52 52 64 T94 60 L94 88 L6 88 Z" fill="#B4E39C"/>';
+    out += '<rect x="76" y="52" width="5" height="18" fill="#9A6B3F"/><circle cx="78" cy="50" r="10" fill="#58A877"/>';
+    if (st === 1) {
+      out += '<polygon points="' + miniStarPts(56, 48, 8, 3.6) + '" fill="#FFD23F" stroke="#E0A526" stroke-width="1.5"/>';
+      out += '<circle cx="46" cy="46" r="13" fill="none" stroke="#3E7FA8" stroke-width="3"/><line x1="55" y1="55" x2="64" y2="64" stroke="#3E7FA8" stroke-width="3.5" stroke-linecap="round"/>';
+    } else if (st === 2) {
+      out += '<polygon points="' + miniStarPts(56, 48, 8, 3.6) + '" fill="#FFD23F" stroke="#E0A526" stroke-width="1.5"/>';
+      out += '<circle cx="56" cy="48" r="14" fill="none" stroke="#2E7D4F" stroke-width="3.5"/>' +
+        '<path d="M50 48 l4 4 l8 -8" fill="none" stroke="#2E7D4F" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else {
+      out += '<polygon points="' + miniStarPts(56, 48, 8, 3.6) + '" fill="#FFD23F" stroke="#E0A526" stroke-width="1.5"/>';
+      out += '<circle cx="56" cy="48" r="17" fill="none" stroke="#F0A73C" stroke-width="3.5" stroke-dasharray="6 5"/>';
+    }
+    out += '</svg>';
+    return out;
+  }
+  function miniSpotdiff(m) {
+    var out = '<svg viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">';
+    var st = m.step || 1;
+    out += '<rect x="10" y="8" width="80" height="36" rx="8" fill="#DFF3FA" stroke="#E5D6BD" stroke-width="2"/>';
+    out += '<rect x="10" y="54" width="80" height="36" rx="8" fill="#DFF3FA" stroke="#E5D6BD" stroke-width="2"/>';
+    out += '<circle cx="26" cy="24" r="8" fill="#FFE082"/>';
+    out += '<circle cx="26" cy="70" r="8" fill="' + (st === 1 ? '#FFE082' : '#FF9A5C') + '"/>';
+    out += '<rect x="66" y="24" width="4" height="12" fill="#9A6B3F"/><circle cx="68" cy="22" r="8" fill="#58A877"/>';
+    out += '<rect x="66" y="70" width="4" height="12" fill="#9A6B3F"/><circle cx="68" cy="68" r="8" fill="#58A877"/>';
+    if (st === 2) {
+      out += '<circle cx="26" cy="24" r="13" fill="none" stroke="#2E7D4F" stroke-width="3"/><path d="M20 24 l4 4 l8 -8" fill="none" stroke="#2E7D4F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+      out += '<circle cx="26" cy="70" r="13" fill="none" stroke="#2E7D4F" stroke-width="3"/><path d="M20 70 l4 4 l8 -8" fill="none" stroke="#2E7D4F" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    } else if (st === 3) {
+      out += '<circle cx="26" cy="24" r="14" fill="none" stroke="#F0A73C" stroke-width="3" stroke-dasharray="5 4"/>';
+      out += '<circle cx="26" cy="70" r="14" fill="none" stroke="#F0A73C" stroke-width="3" stroke-dasharray="5 4"/>';
+    }
+    out += '</svg>';
+    return out;
+  }
+
   function miniSVG(step) {
     var m = step.mini || {};
     if (m.type === 'c4') return miniC4(m);
@@ -331,6 +389,8 @@
     if (m.type === 'wordchain') return miniWordchain(m);
     if (m.type === 'iq') return miniIq(m);
     if (m.type === 'memory') return miniMemory(m);
+    if (m.type === 'hidden') return miniHidden(m);
+    if (m.type === 'spotdiff') return miniSpotdiff(m);
     return miniLegacy(step);
   }
 
@@ -509,8 +569,12 @@
     note.hidden = false;
     note.textContent = g.id === 'iq'
       ? '※ 공식 IQ 점수 측정이 아니라, 재미있게 푸는 두뇌 퍼즐이에요 😊'
-      : '기억력 게임 3종이에요. 나이를 고르면 판이 커지고 어려워져요!';
-    var tabs = g.id === 'iq' ? IQZ.TABS : MEMG.TABS;
+      : (g.id === 'hidden'
+        ? '그림 속에 숨어 있는 물건을 찾아 콕 눌러요! 나이를 고르면 찾을 개수가 달라져요.'
+        : (g.id === 'spotdiff'
+          ? '두 그림에서 서로 다른 곳을 찾아 어느 쪽이든 콕 눌러요! 나이를 고르면 다른 곳 개수가 달라져요.'
+          : '기억력 게임 3종이에요. 나이를 고르면 판이 커지고 어려워져요!'));
+    var tabs = g.id === 'iq' ? IQZ.TABS : (g.id === 'hidden' ? HIDD.THEMES : (g.id === 'spotdiff' ? SDG.THEMES : MEMG.TABS));
     var age = BG.Age.get();
     var host = $('menu-tabs');
     host.hidden = false;
@@ -523,6 +587,8 @@
       b.setAttribute('data-tab', tb.id);
       var rec = '';
       if (g.id === 'iq') rec = done ? '⭐ 완료!' : '도전해 보세요';
+      else if (g.id === 'hidden') rec = (done ? '⭐ 완료! · ' : '') + '숨은 그림 ' + HIDD.count(age) + '개';
+      else if (g.id === 'spotdiff') rec = (done ? '⭐ 완료! · ' : '') + '다른 곳 ' + SDG.count(age) + '곳';
       else {
         var best = MEMG.bestLabel(tb.id, age);
         rec = (done ? '⭐ 완료 · ' : '') + (best || (done ? '' : '아직 기록 없음'));
@@ -531,7 +597,10 @@
         '<span class="tds">' + tb.desc + '</span><span class="trec">' + rec + '</span>';
       b.onclick = function () {
         BG.Sound.tap();
-        if (g.id === 'iq') openIq(tb.id); else openMem(tb.id);
+        if (g.id === 'iq') openIq(tb.id);
+        else if (g.id === 'hidden') openHidden(tb.id);
+        else if (g.id === 'spotdiff') openSpotdiff(tb.id);
+        else openMem(tb.id);
       };
       host.appendChild(b);
     });
@@ -2206,6 +2275,214 @@
     BG.Sound.tap();
   }
 
+  /* ================= 4차: 숨은 그림 찾기 ================= */
+  function hiddenThemeInfo(id) {
+    for (var i = 0; i < HIDD.THEMES.length; i++) if (HIDD.THEMES[i].id === id) return HIDD.THEMES[i];
+    return HIDD.THEMES[0];
+  }
+  function nextHiddenTheme(cur) {
+    for (var i = 0; i < HIDD.THEMES.length; i++) if (HIDD.THEMES[i].id === cur) return HIDD.THEMES[(i + 1) % HIDD.THEMES.length].id;
+    return HIDD.THEMES[0].id;
+  }
+  function openHidden(themeId) {
+    startHidden(themeId || HIDD.THEMES[0].id);
+    show('hid');
+  }
+  function startHidden(themeId) {
+    var age = BG.Age.get();
+    stage.hidden = { themeId: themeId, s: HIDD.newSession(themeId, age), toast: '', msg: '' };
+    renderHidden(true);
+  }
+  function restartHidden() {
+    if (!stage.hidden) return;
+    startHidden(stage.hidden.themeId);
+  }
+  function renderHidden() {
+    var h = stage.hidden;
+    if (!h || !h.s) return;
+    var s = h.s, sc = s.scene, i;
+    agePill($('hid-age'));
+    $('hid-title').textContent = sc.icon + ' ' + sc.name;
+    var total = sc.targets.length;
+    $('hid-prog').textContent = '찾은 곳 ' + s.foundCount + '/' + total;
+    var age = BG.Age.get();
+    $('hid-tip').textContent = age === '5-6'
+      ? '그림 속에 숨어 있는 물건 ' + total + '개를 찾아 콕 눌러요!'
+      : (age === '7-8' ? '그림 속에 숨어 있는 물건 ' + total + '개를 모두 찾아봐요!' : '작은 물건까지 꼼꼼히 살펴서 ' + total + '개를 찾아요!');
+    var chips = '';
+    for (i = 0; i < total; i++) {
+      var t = sc.targets[i], dn = s.found[i];
+      chips += '<div class="hchip' + (dn ? ' done' : '') + '" data-hchip="' + i + '"><span class="hic">' + t.icon + '</span>' +
+        '<span class="hnm">' + t.name + '</span><span class="hchk">✓</span></div>';
+    }
+    $('hid-chips').innerHTML = chips;
+    $('hid-scene').innerHTML = HIDD.svg(s);
+    var toast = $('hid-toast');
+    if (h.toast) { toast.hidden = false; toast.textContent = h.toast; } else { toast.hidden = true; toast.textContent = ''; }
+    $('hid-status').textContent = s.done ? '다 찾았어요! 참 잘했어요 🎉' : (h.msg || '');
+  }
+  function hidWrongAnim() {
+    var w = $('hid-wrap');
+    if (!w) return;
+    w.className = 'hidescene shake';
+    setTimeout(function () { var x = $('hid-wrap'); if (x) x.className = 'hidescene'; }, 380);
+  }
+  function onHiddenTap(ev) {
+    var h = stage.hidden;
+    if (!h || !h.s) return;
+    var s = h.s;
+    if (s.done) return;
+    var el = ev && ev.target, idx = -1;
+    if (el && el.getAttribute) {
+      var v = el.getAttribute('data-hi');
+      if (v !== null && v !== undefined && v !== '') idx = parseInt(v, 10);
+    }
+    if (idx >= 0 && !isNaN(idx)) {
+      var res = HIDD.tap(s, idx);
+      if (res.already) {
+        h.msg = '이미 찾은 곳이에요 😊 다른 곳을 찾아봐요!';
+        BG.Sound.tap();
+      } else if (res.ok) {
+        h.toast = res.icon + ' ' + res.name + ' 찾았어요! 🎉';
+        h.msg = res.done ? '다 찾았어요! 참 잘했어요 🎉' : '찾았어요! 남은 것 ' + res.left + '개';
+        if (res.done) BG.Sound.win(); else BG.Sound.good();
+        renderHidden();
+        if (res.done) { hidClearSheet(); return; }
+        return;
+      }
+    } else {
+      HIDD.wrong(s);
+      h.msg = '앗, 거긴 없어요. 다시 찾아봐요!';
+      h.toast = '';
+      BG.Sound.bad();
+      hidWrongAnim();
+    }
+    renderHidden();
+  }
+  function hintHidden() {
+    var h = stage.hidden;
+    if (!h || !h.s) return;
+    if (h.s.done) { BG.Sound.tap(); return; }
+    var idx = HIDD.hint(h.s);
+    if (idx < 0) return;
+    h.msg = '💡 반짝이는 곳을 찾아서 콕 눌러 봐요!';
+    BG.Sound.tap();
+    renderHidden();
+  }
+  function hidClearSheet() {
+    var h = stage.hidden;
+    if (!h || !h.s) return;
+    var sc = h.s.scene;
+    var nxt = nextHiddenTheme(h.themeId);
+    sheet('<div class="big-star">⭐</div>' +
+      '<h3>' + sc.icon + ' ' + sc.name + ' 장면을 다 찾았어요!</h3>' +
+      '<p>' + (h.s.cleared ? '별을 하나 받았어요! ' : '') + '⭐ ' + BG.Progress.stars() + '개 모았어요</p>' +
+      '<div class="row"><button id="ov-hid-next" class="main">다음 장면</button>' +
+      '<button id="ov-hid-list">목록으로</button></div>');
+    $('ov-hid-next').onclick = function () { closeSheet(); startHidden(nxt); };
+    $('ov-hid-list').onclick = function () { closeSheet(); renderMenu(); show('menu'); };
+  }
+
+  /* ================= 4차: 틀린 그림 찾기 ================= */
+  function sdThemeInfo(id) {
+    for (var i = 0; i < SDG.THEMES.length; i++) if (SDG.THEMES[i].id === id) return SDG.THEMES[i];
+    return SDG.THEMES[0];
+  }
+  function nextSdTheme(cur) {
+    for (var i = 0; i < SDG.THEMES.length; i++) if (SDG.THEMES[i].id === cur) return SDG.THEMES[(i + 1) % SDG.THEMES.length].id;
+    return SDG.THEMES[0].id;
+  }
+  function openSpotdiff(themeId) {
+    startSpotdiff(themeId || SDG.THEMES[0].id);
+    show('sd');
+  }
+  function startSpotdiff(themeId) {
+    var age = BG.Age.get();
+    stage.sd = { themeId: themeId, s: SDG.newSession(themeId, age), msg: '' };
+    renderSpotdiff();
+  }
+  function restartSpotdiff() {
+    if (!stage.sd) return;
+    startSpotdiff(stage.sd.themeId);
+  }
+  function renderSpotdiff() {
+    var st = stage.sd;
+    if (!st || !st.s) return;
+    var s = st.s, sc = s.scene, out = SDG.svgs(s);
+    agePill($('sd-age'));
+    $('sd-title').textContent = sc.icon + ' ' + sc.name;
+    var total = sc.diffs.length;
+    $('sd-prog').textContent = '찾은 곳 ' + s.foundCount + '/' + total;
+    $('sd-fill').style.width = (total ? Math.round(s.foundCount * 100 / total) : 0) + '%';
+    $('sd-top').innerHTML = out.a;
+    $('sd-bottom').innerHTML = out.b;
+    var age = BG.Age.get();
+    $('sd-tip').textContent = age === '5-6'
+      ? '위 그림과 아래 그림에서 서로 다른 곳 ' + total + '곳을 찾아 콕 눌러요!'
+      : (age === '7-8' ? '두 그림에서 다른 곳 ' + total + '곳을 모두 찾아봐요!' : '작은 변화까지 살펴서 다른 곳 ' + total + '곳을 찾아요!');
+    $('sd-status').textContent = s.done ? '다 찾았어요! 참 잘했어요 🎉' : (st.msg || '');
+  }
+  function sdWrongAnim(side) {
+    var id = side === 'b' ? 'sd-bottom-wrap' : 'sd-top-wrap';
+    var w = $(id);
+    if (!w) return;
+    w.className = 'sdpic shake';
+    setTimeout(function () { var x = $(id); if (x) x.className = 'sdpic'; }, 380);
+  }
+  function onSdTap(ev, side) {
+    var st = stage.sd;
+    if (!st || !st.s) return;
+    var s = st.s;
+    if (s.done) return;
+    var el = ev && ev.target, idx = -1;
+    if (el && el.getAttribute) {
+      var v = el.getAttribute('data-sdi');
+      if (v !== null && v !== undefined && v !== '') idx = parseInt(v, 10);
+    }
+    if (idx >= 0 && !isNaN(idx)) {
+      var res = SDG.tap(s, idx);
+      if (res.already) {
+        st.msg = '이미 찾은 곳이에요 😊 다른 곳을 찾아봐요!';
+        BG.Sound.tap();
+      } else if (res.ok) {
+        st.msg = res.done ? '다 찾았어요! 참 잘했어요 🎉' : '찾았어요! 남은 곳 ' + res.left + '곳';
+        if (res.done) BG.Sound.win(); else BG.Sound.good();
+        renderSpotdiff();
+        if (res.done) { sdClearSheet(); return; }
+        return;
+      }
+    } else {
+      SDG.wrong(s);
+      st.msg = '앗, 여긴 같아요! 다른 곳을 찾아봐요.';
+      BG.Sound.bad();
+      sdWrongAnim(side);
+    }
+    renderSpotdiff();
+  }
+  function hintSpotdiff() {
+    var st = stage.sd;
+    if (!st || !st.s) return;
+    if (st.s.done) { BG.Sound.tap(); return; }
+    var idx = SDG.hint(st.s);
+    if (idx < 0) return;
+    st.msg = '💡 양쪽 그림의 반짝이는 곳을 찾아서 누르면 돼요!';
+    BG.Sound.tap();
+    renderSpotdiff();
+  }
+  function sdClearSheet() {
+    var st = stage.sd;
+    if (!st || !st.s) return;
+    var sc = st.s.scene;
+    var nxt = nextSdTheme(st.themeId);
+    sheet('<div class="big-star">⭐</div>' +
+      '<h3>' + sc.icon + ' ' + sc.name + ' 그림을 다 찾았어요!</h3>' +
+      '<p>' + (st.s.cleared ? '별을 하나 받았어요! ' : '') + '⭐ ' + BG.Progress.stars() + '개 모았어요</p>' +
+      '<div class="row"><button id="ov-sd-next" class="main">다음 그림</button>' +
+      '<button id="ov-sd-list">목록으로</button></div>');
+    $('ov-sd-next').onclick = function () { closeSheet(); startSpotdiff(nxt); };
+    $('ov-sd-list').onclick = function () { closeSheet(); renderMenu(); show('menu'); };
+  }
+
   /* ---------------- 이벤트 연결 ---------------- */
   document.addEventListener('click', function (ev) {
     var el = ev.target;
@@ -2238,6 +2515,18 @@
   $('mem-hint').onclick = hintMem;
   $('mem-restart').onclick = function () { BG.Sound.tap(); restartMem(); };
   $('mem-list').onclick = function () { memToken++; renderMenu(); show('menu'); };
+  /* 4차: 숨은 그림 찾기 · 틀린 그림 찾기 */
+  $('hid-age').onclick = ageSheet;
+  $('sd-age').onclick = ageSheet;
+  $('hid-hint').onclick = hintHidden;
+  $('hid-restart').onclick = function () { BG.Sound.tap(); restartHidden(); };
+  $('hid-list').onclick = function () { renderMenu(); show('menu'); };
+  $('hid-scene').onclick = onHiddenTap;
+  $('sd-hint').onclick = hintSpotdiff;
+  $('sd-restart').onclick = function () { BG.Sound.tap(); restartSpotdiff(); };
+  $('sd-list').onclick = function () { renderMenu(); show('menu'); };
+  $('sd-top').onclick = function (ev) { onSdTap(ev, 'a'); };
+  $('sd-bottom').onclick = function (ev) { onSdTap(ev, 'b'); };
   $('overlay').addEventListener('click', function (ev) {
     if (ev.target === $('overlay')) closeSheet();
   });

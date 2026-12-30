@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -26,10 +26,12 @@ const PRECACHE = [
   './boardgame/bg-games.js',
   './boardgame/bg-go.js',
   './boardgame/bg-gobblet.js',
+  './boardgame/bg-hidden.js',
   './boardgame/bg-iq.js',
   './boardgame/bg-memory.js',
   './boardgame/bg-omok.js',
   './boardgame/bg-othello.js',
+  './boardgame/bg-spotdiff.js',
   './boardgame/bg-sudoku.js',
   './boardgame/bg-tangram.js',
   './boardgame/bg-tasks.js',
