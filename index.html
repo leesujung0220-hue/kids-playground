@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>초등 놀이터 — 전과목 공부 &amp; 보드게임</title>
-<meta name="description" content="초등 전과목 놀이터(한자·국어·영어·수학·사회·과학·획순 따라쓰기)와 보드게임 놀이터 14종을 한 곳에 모은 무료 웹앱">
+<meta name="description" content="초등 전과목 놀이터(한자·국어·영어·수학·사회·과학·획순 따라쓰기), 한자 놀이터(한자 8급~5급 500자), 보드게임 놀이터 14종을 한 곳에 모은 무료 웹앱">
 <meta name="theme-color" content="#F4ECE0" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#1D1A16" media="(prefers-color-scheme: dark)">
 <meta name="mobile-web-app-capable" content="yes">
@@ -103,6 +103,7 @@ body {
 
 .card-study { background: linear-gradient(152deg, #FFD56B 0%, #F3AB3C 55%, #E69429 100%); color: #33240A; }
 .card-board { background: linear-gradient(152deg, #42906B 0%, #2F6B4F 55%, #1F4E39 100%); color: #FFF8EC; }
+.card-hanja { background: linear-gradient(152deg, #3C9180 0%, #256C5E 55%, #17493F 100%); color: #FFF8EC; }
 
 .badge {
   width: 70px; height: 70px; border-radius: 22px; display: grid; place-items: center;
@@ -110,6 +111,7 @@ body {
   background: rgba(255, 255, 255, .34); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .40);
 }
 .card-board .badge { background: rgba(255, 255, 255, .15); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .20); }
+.card-hanja .badge { background: rgba(255, 255, 255, .16); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .22); font-family: 'Hahmlet', 'Batang', serif; font-weight: 700; }
 
 .card h2 { margin: 0; font-size: clamp(1.42rem, 5vw, 1.68rem); font-weight: 900; letter-spacing: -.02em; line-height: 1.2; }
 .card .desc { margin: 0; font-size: .97rem; line-height: 1.55; font-weight: 650; opacity: .95; word-break: keep-all; }
@@ -119,12 +121,14 @@ body {
   background: rgba(255, 255, 255, .44); color: inherit; white-space: nowrap;
 }
 .card-board .chips li { background: rgba(255, 255, 255, .16); }
+.card-hanja .chips li { background: rgba(255, 255, 255, .16); }
 .go {
   align-self: flex-start; margin-top: 6px; padding: 10px 20px; border-radius: 999px;
   font-size: 1.04rem; font-weight: 900; letter-spacing: -.01em;
   background: #33240A; color: #FFE7A8; box-shadow: 0 2px 0 rgba(0, 0, 0, .22);
 }
 .card-board .go { background: #FFF8EC; color: #1F4E39; }
+.card-hanja .go { background: #FFF8EC; color: #17493F; }
 .go span { display: inline-block; transform: translateY(-1px); }
 
 .guide {
@@ -174,6 +178,20 @@ footer { margin-top: 26px; text-align: center; font-size: .82rem; color: var(--m
         <li>한자 500자</li>
         <li>1,680문제</li>
         <li>획순 따라쓰기</li>
+        <li>오답 모아 풀기</li>
+      </ul>
+      <span class="go">열기 <span aria-hidden="true">→</span></span>
+    </a>
+
+    <a class="card card-hanja" href="./hanja/">
+      <span class="badge" aria-hidden="true">漢</span>
+      <h2>한자 놀이터</h2>
+      <p class="desc">한자 8급~5급 500자만 모은 한자 전용 놀이터 — 오늘의 한자, 급수별 한자 놀이, 한자 획순 게임</p>
+      <ul class="chips" aria-label="주요 놀이">
+        <li>오늘의 한자</li>
+        <li>7급수 500자</li>
+        <li>분야별 묶음</li>
+        <li>한자 획순 게임</li>
         <li>오답 모아 풀기</li>
       </ul>
       <span class="go">열기 <span aria-hidden="true">→</span></span>

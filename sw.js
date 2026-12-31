@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-const CACHE_VERSION = 'v2';
+const CACHE_VERSION = 'v3';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -38,6 +38,25 @@ const PRECACHE = [
   './boardgame/bg-ui.js',
   './boardgame/bg-wordchain.js',
   './boardgame/index.html',
+  './hanja/',
+  './hanja/game-h5.js',
+  './hanja/game-h52.js',
+  './hanja/game-h6.js',
+  './hanja/game-h62.js',
+  './hanja/game-h7.js',
+  './hanja/game-h8.js',
+  './hanja/game-j7.js',
+  './hanja/game-stroke.js',
+  './hanja/hanja-data.js',
+  './hanja/icons/apple-touch-icon.png',
+  './hanja/icons/favicon-32.png',
+  './hanja/icons/icon-192-maskable.png',
+  './hanja/icons/icon-192.png',
+  './hanja/icons/icon-512-maskable.png',
+  './hanja/icons/icon-512.png',
+  './hanja/index.html',
+  './hanja/manifest.json',
+  './hanja/stroke-data.js',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',
   './icons/icon-192-maskable.png',
