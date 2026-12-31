@@ -1600,7 +1600,7 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
     return todayDate();
   }
   function ensureStartSaved() {
-    if (!parseYMD(getLS(P + 'start_date'))) setLS(P + 'start_date', todayLogDate());
+    if (!parseYMD(getLS(P + 'start_date'))) setLS(P + 'start_date', ymd(startDate()));
   }
   function missedDates() {
     var sd = startDate(), y = addDays(todayDate(), -1), out = [], d = sd, guard = 0;
@@ -2153,16 +2153,21 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
 
   /* ---------- 오늘의 한자: 날짜마다 5글자 ---------- */
   function utcDayNum(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
+  /* 하루 5글자 — 시작일(첫 기록이 있는 날)을 Day 1로 두고 500자를 차례대로 돈다 (100일이면 한 바퀴) */
+  function todayDayIdx() {
+    var d = diffDays(todayDate(), startDate());
+    return (isFinite(d) && d > 0) ? Math.floor(d) : 0;
+  }
   function todayChars() {
     var n = HANJA_ALL.length, out = [], i;
     if (!n) return out;
-    var u = utcDayNum(todayDate()), base = ((u * 5) % n + n) % n;
+    var base = ((todayDayIdx() * 5) % n + n) % n;
     for (i = 0; i < 5; i++) out.push(HANJA_ALL[(base + i) % n]);
     return out;
   }
   function todayItems() {
-    var u = utcDayNum(todayDate()), cs = todayChars(), out = [], i;
-    for (i = 0; i < cs.length; i++) out.push(hanjaQuestionObj(cs[i], i % 2, (u * 7919 + i * 104729) >>> 0));
+    var di = todayDayIdx(), cs = todayChars(), out = [], i;
+    for (i = 0; i < cs.length; i++) out.push(hanjaQuestionObj(cs[i], i % 2, (di * 7919 + i * 104729 + 17) >>> 0));
     return out;
   }
   function doStampToday() {
