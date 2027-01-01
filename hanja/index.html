@@ -3619,12 +3619,11 @@ html[data-theme="storybook"] { color-scheme: light; }
     h += '</div>';
     var done = wkGradeDone(g), pct = g.days ? Math.round(done / g.days * 100) : 0, next = wkGradeFirstUndone(g), wdone = wkGradeWeeksDone(g), stars = wkGradeStars(g);
 
-    /* 상단 요약 카드 — 급수 · 진행률 · 🌱 한자 첫걸음 */
+    /* 상단 요약 카드 — 급수 · 진행률 */
     h += '<div class="wk-hero">';
     h += '<div class="wk-hero-top"><div><div class="wk-hero-title">' + esc(g.lv) + ' · ' + g.weeks.length + '주 코스</div><div class="wk-hero-sub">한자 ' + g.chars.length + '자 · ' + g.days + '일 그림책 노트</div></div><div class="wk-hero-star">⭐ ' + stars + '</div></div>';
     h += '<div class="wk-progbar"><span style="width:' + pct + '%"></span></div>';
     h += '<div class="wk-hero-meta">' + done + ' / ' + g.days + '일 완료 · ' + wdone + ' / ' + g.weeks.length + '주 완료</div>';
-    h += '<button type="button" class="wk-guide-btn" data-wk-act="open-guide"><span class="wk-guide-ic">🌱</span><span class="wk-guide-tx"><b>한자 첫걸음</b><span>훈·음·부수와 10가지 필순의 법칙</span></span><span class="arrow" aria-hidden="true">→</span></button>';
     h += '</div>';
 
     /* 큰 탭 2개: 📅 1일 학습 · 🗂️ 단원별 학습 */
