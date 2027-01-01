@@ -242,11 +242,14 @@
       'btnRotatePhoto', 'btnChangePhoto', 'btnDeletePhoto',
       'promptBubble', 'promptText', 'legacyBody', 'fieldNote',
       'titleCanvas', 'titleHint', 'titleWrap',
-      'handPanel', 'handWrap',
+      'handPanel', 'handWrap', 'handTools',
+      'guidePeek', 'btnPeekToggle', 'peekBody', 'peekScroll', 'guidePeekCanvas',
       'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips', 'guideAdds', 'btnTitleAdd', 'btnTitleSub',
       'handPalette', 'handPen', 'handEraser', 'handSizeGroup', 'handUndo', 'handClear',
+      'btnPalmBoth', 'btnPalmPen',
       'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readTextDiv', 'btnReadClear',
       'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
+      'stepDock', 'dockEmpty', 'btnDockPick', 'drawHelper',
       'btnDice',
       'btnSave', 'btnPreview', 'btnDelete',
       'btnPvBack', 'printArea', 'diaryCard', 'pvDate', 'pvWeather', 'pvPicWrap', 'pvPic',
@@ -1196,6 +1199,137 @@
     const ef = handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide, ed);
     for (let i = 0; i < ed.handOps.length; i++) drawHandOp(x, ed.handOps[i], ef, HAND_UNIT);
     renderGuideAdds();
+    renderGuidePeek();
+  }
+
+  /* ---------------- 👀 위 글 보며 쓰기 (문장 합치기 쓸 때 언제~느낌을 함께 보는 미니 미리보기) ---------------- */
+  let peekCollapsed = false;
+  let peekRaf = 0;
+
+  function guidePeekCropH(ed) {
+    /* 잘라서 보여 줄 부분 = 언제·어디서·누구와·무엇을·느낌 (문장 합치기 위까지) */
+    const lay = guideLayout(ed.handGrid, ed);
+    return Math.max(1, Math.round(lay.topH));
+  }
+
+  function renderGuidePeek() {
+    const ed = state.editor;
+    if (!ed || !el.guidePeek) return;
+    const show = !!ed.useGuide;
+    el.guidePeek.hidden = !show;
+    if (!show) return;
+    const cropH = guidePeekCropH(ed);
+    el.guidePeek.classList.toggle('is-collapsed', peekCollapsed);
+    el.btnPeekToggle.textContent = peekCollapsed ? '펼치기 ▾' : '접기 ▴';
+    el.btnPeekToggle.setAttribute('aria-expanded', peekCollapsed ? 'false' : 'true');
+    const c = el.guidePeekCanvas;
+    if (c.width !== HAND_W || c.height !== cropH) { c.width = HAND_W; c.height = cropH; }
+    if (!peekCollapsed) {
+      const scroller = el.peekScroll;
+      const avail = Math.max(120, Math.floor(scroller.clientWidth || 320));
+      let maxH = 150;
+      try {
+        const cs = getComputedStyle(scroller).maxHeight;
+        if (cs && cs !== 'none') maxH = parseFloat(cs) || 150;
+      } catch (e) {}
+      /* 높이 제한 안에 쏙 들어가게 줄이고, 너무 작아지면(줄이 많을 때) 최소 너비로 두고 세로 스크롤 */
+      let scale = Math.min(avail / HAND_W, maxH / cropH);
+      const minScale = Math.min(300, avail) / HAND_W;
+      if (scale < minScale) scale = minScale;
+      c.style.width = Math.max(1, Math.round(HAND_W * scale)) + 'px';
+      c.style.height = Math.max(1, Math.round(cropH * scale)) + 'px';
+    }
+    const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, c.width, c.height);
+    const srcH = Math.min(cropH, el.handCanvas.height);
+    if (srcH > 0 && el.handCanvas.width === HAND_W) {
+      x.drawImage(el.handCanvas, 0, 0, HAND_W, srcH, 0, 0, HAND_W, srcH);
+    }
+  }
+
+  function scheduleGuidePeek() {
+    if (peekRaf) return;
+    peekRaf = requestAnimationFrame(function () { peekRaf = 0; renderGuidePeek(); });
+  }
+
+  /* ---------------- 🖊️ 펜만 / 👆 펜+손 (손바닥 잡티 방지 입력 모드) ---------------- */
+  const PALM_MODE_KEY = 'diary_palm_mode';
+  const PEN_SEEN_KEY = 'diary_pen_seen';
+  let palmMode = 'both';   /* 'both' = 펜+손 (기본), 'pen' = 펜만 (touch 완전 무시) */
+  let penSeen = false;     /* 이 기기에서 S펜이 한 번이라도 감지됐는지 (안내 토스트를 한 번만) */
+
+  function palmBlocks(ev) {
+    const pt = ev && ev.pointerType;
+    if (pt === 'pen' || pt === 'mouse') return false;
+    if (palmMode === 'pen') return true; /* 펜만: 손가락·손바닥 터치 완전히 무시 */
+    /* 펜+손: 아주 넓은 손바닥 접촉(면적 큼)만 가볍게 무시 — 글씨·마침표 점은 그대로 남아요 */
+    const w = Number(ev && ev.width) || 0;
+    const h = Number(ev && ev.height) || 0;
+    return (w > 26 || h > 26);
+  }
+
+  function refreshPalmUI() {
+    if (el.btnPalmBoth) {
+      el.btnPalmBoth.classList.toggle('is-on', palmMode === 'both');
+      el.btnPalmBoth.setAttribute('aria-pressed', palmMode === 'both' ? 'true' : 'false');
+    }
+    if (el.btnPalmPen) {
+      el.btnPalmPen.classList.toggle('is-on', palmMode === 'pen');
+      el.btnPalmPen.setAttribute('aria-pressed', palmMode === 'pen' ? 'true' : 'false');
+    }
+  }
+
+  function setPalmMode(mode, silent) {
+    palmMode = (mode === 'pen') ? 'pen' : 'both';
+    try { localStorage.setItem(PALM_MODE_KEY, palmMode); } catch (e) {}
+    refreshPalmUI();
+    if (!silent) toast(palmMode === 'pen' ? '🖊️ 펜만: 펜으로만 써요! 손바닥이 닿아도 점이 안 찍혀요.' : '👆 펜+손: 펜과 손가락 모두로 써요!');
+  }
+
+  function loadPalmPrefs() {
+    try {
+      palmMode = localStorage.getItem(PALM_MODE_KEY) === 'pen' ? 'pen' : 'both';
+      penSeen = localStorage.getItem(PEN_SEEN_KEY) === '1';
+    } catch (e) { palmMode = 'both'; }
+    refreshPalmUI();
+  }
+
+  function notePenPointer(ev) {
+    if (!ev || ev.pointerType !== 'pen' || penSeen) return;
+    penSeen = true;
+    try { localStorage.setItem(PEN_SEEN_KEY, '1'); } catch (e) {}
+    /* 모드를 강제로 바꾸지 않고 가볍게 한 번만 안내해요 */
+    if (palmMode !== 'pen') toast("S펜이 감지됐어요! 잡티가 찍히면 '펜만'을 눌러 보세요");
+  }
+
+  /* 펜만 모드: 캔버스 위에서 두 손가락으로 쓸어 내리면 화면을 스크롤 (한 손가락·손바닥은 아무 일도 없음) */
+  function bindPalmTouchScroll(cv) {
+    if (!cv) return;
+    let anchor = null;
+    function avgY(ts) { let y = 0; for (let i = 0; i < ts.length; i++) y += ts[i].clientY; return y / ts.length; }
+    cv.addEventListener('touchstart', function (ev) {
+      anchor = null;
+      if (palmMode !== 'pen' || !ev.touches || ev.touches.length < 2) return;
+      anchor = { y: avgY(ev.touches), scroll: window.scrollY };
+      try { ev.preventDefault(); } catch (e) {}
+    }, { passive: false });
+    cv.addEventListener('touchmove', function (ev) {
+      if (palmMode !== 'pen' || !anchor || !ev.touches || ev.touches.length < 2) return;
+      try { ev.preventDefault(); } catch (e) {}
+      window.scrollTo(0, Math.max(0, anchor.scroll + (anchor.y - avgY(ev.touches))));
+    }, { passive: false });
+    cv.addEventListener('touchend', function (ev) { if (!ev.touches || ev.touches.length < 2) anchor = null; });
+    cv.addEventListener('touchcancel', function () { anchor = null; });
+  }
+
+  /* 화면 위에 고정된 도구막대 높이를 --ht-tools-h에 반영 (줄바꿈될 때도 자동) */
+  let handToolsRO = null;
+  function syncHandToolsHeight() {
+    if (!el.handTools) return;
+    const h = el.handTools.offsetHeight;
+    if (h > 0) document.documentElement.style.setProperty('--ht-tools-h', h + 'px');
   }
 
   function paintHandIncrement(op, n) {
@@ -1253,6 +1387,7 @@
     }
     pts.push([Math.round((x / S) * 100000) / 100000, Math.round((y / S) * 100000) / 100000]);
     paintHandIncrement(op, pts.length);
+    scheduleGuidePeek();
   }
 
   function updateHandHint() {
@@ -1846,6 +1981,8 @@
     const ed = state.editor;
     if (!ed) return;
     const ids = ed.drawIds || [];
+    if (el.dockEmpty) el.dockEmpty.hidden = ids.length > 0;
+    if (el.stepDock) el.stepDock.classList.toggle('is-empty', ids.length === 0);
     if (!ids.length || !ed.showSteps) { el.stepCards.hidden = true; el.stepCards.innerHTML = ''; return; }
     el.stepCards.hidden = false;
     if (ids.length === 1) {
@@ -1864,9 +2001,11 @@
       return;
     }
     el.stepCards.classList.add('is-scene');
-    let html = '<div class="step-card scene-card"><span class="step-num">🎉 장면 완성!</span>' +
+    /* 장면: 완성 장면 + 각 요소별 4단계를 한 줄 가로 스크롤 띠로 컴팩트하게 (그림판을 가리지 않게) */
+    let html = '<div class="scene-guide">' + esc(drawGuideFor(ids)) + '</div>';
+    html += '<div class="scene-strip">';
+    html += '<div class="step-card scene-card"><span class="step-num">🎉 장면 완성!</span>' +
       '<svg viewBox="0 0 100 75" role="img" aria-label="장면 구성 그림">' + sceneArtSvg(ids, false) + '</svg></div>';
-    html += '<div class="scene-guide">' + esc(drawGuideFor(ids)) + '</div>';
     for (let i = 0; i < ids.length; i++) {
       const e = drawElementById(ids[i]);
       if (!e) continue;
@@ -1879,7 +2018,20 @@
       }
       html += '<div class="scene-el"><span class="scene-el-name">' + e.emoji + ' ' + esc(e.name) + '</span><div class="scene-el-cards">' + cards + '</div></div>';
     }
+    html += '</div>';
     el.stepCards.innerHTML = html;
+  }
+
+  /* 그림 주제를 고르면 힌트 바가 화면에 보이도록 살짝 스크롤해 줘요 */
+  function ensureStepDockVisible() {
+    if (!el.stepDock) return;
+    const r = el.stepDock.getBoundingClientRect();
+    let stickyTop = 58;
+    try { stickyTop = parseFloat(getComputedStyle(el.stepDock).top) || 58; } catch (e) {}
+    if (r.top < stickyTop - 1 || r.bottom > window.innerHeight - 30) {
+      const y = Math.max(0, window.scrollY + r.top - stickyTop - 4);
+      try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
+    }
   }
   function renderGuideLayer() {
     const ed = state.editor;
@@ -1929,6 +2081,7 @@
     renderDrawHelper();
     updateCanvasHint();
     markDirty();
+    if (clean.length) ensureStepDockVisible();
   }
 
   /* ---------------- 🎤 내가 쓴 일기 읽어보기 (손글씨 → 그림 추천) ---------------- */
@@ -3188,6 +3341,7 @@
       if (s) s.hidden = (names[i] !== name);
     }
     window.scrollTo(0, 0);
+    if (name === 'editor') { syncHandToolsHeight(); scheduleGuidePeek(); }
   }
 
   async function applyRoute() {
@@ -3366,6 +3520,7 @@
       const ed = state.editor;
       if (!ed || state.screen !== 'editor') return;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (palmBlocks(ev)) return;
       ev.preventDefault();
       try { el.drawCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
       activePointer = ev.pointerId;
@@ -3467,12 +3622,20 @@
     });
     el.handUndo.addEventListener('click', undoHand);
     el.handClear.addEventListener('click', clearHand);
+    if (el.btnPalmBoth) el.btnPalmBoth.addEventListener('click', function () { if (palmMode !== 'both') setPalmMode('both'); });
+    if (el.btnPalmPen) el.btnPalmPen.addEventListener('click', function () { if (palmMode !== 'pen') setPalmMode('pen'); });
+    /* S펜이 화면 어디에든 닿으면 한 번만 가볍게 안내 (모드는 바꾸지 않아요) */
+    document.addEventListener('pointerdown', function (ev) { notePenPointer(ev); }, true);
+    bindPalmTouchScroll(el.handCanvas);
+    bindPalmTouchScroll(el.titleCanvas);
+    bindPalmTouchScroll(el.drawCanvas);
 
     // 손글씨 캔버스 포인터
     el.handCanvas.addEventListener('pointerdown', function (ev) {
       const ed = state.editor;
       if (!ed || state.screen !== 'editor') return;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (palmBlocks(ev)) return;
       ev.preventDefault();
       try { el.handCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
       if (ed.activeField !== 'body') { ed.activeField = 'body'; refreshActiveFieldUI(); }
@@ -3526,6 +3689,7 @@
       const ed = state.editor;
       if (!ed || state.screen !== 'editor') return;
       if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      if (palmBlocks(ev)) return;
       ev.preventDefault();
       try { el.titleCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
       if (ed.activeField !== 'title') { ed.activeField = 'title'; refreshActiveFieldUI(); }
@@ -3632,6 +3796,16 @@
       ed.topicFilter = el.dhSearch.value || '';
       renderDrawHelper();
     });
+    if (el.btnDockPick) {
+      el.btnDockPick.addEventListener('click', function () {
+        if (!el.drawHelper) return;
+        try { el.drawHelper.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        catch (e) { el.drawHelper.scrollIntoView(); }
+        el.dhTopics.classList.remove('is-flash');
+        void el.dhTopics.offsetWidth;
+        el.dhTopics.classList.add('is-flash');
+      });
+    }
     el.dhTopics.addEventListener('click', function (ev) {
       const btn = ev.target.closest ? ev.target.closest('[data-element]') : null;
       const ed = state.editor;
@@ -3704,6 +3878,13 @@
     });
 
     window.addEventListener('hashchange', function () { applyRoute(); });
+    window.addEventListener('resize', function () { syncHandToolsHeight(); scheduleGuidePeek(); });
+    if (el.btnPeekToggle) {
+      el.btnPeekToggle.addEventListener('click', function () {
+        peekCollapsed = !peekCollapsed;
+        renderGuidePeek();
+      });
+    }
   }
 
   let diceLast = -1;
@@ -3719,7 +3900,12 @@
   async function init() {
     cacheEls();
     buildStaticUI();
+    loadPalmPrefs();
     bindEvents();
+    syncHandToolsHeight();
+    if (window.ResizeObserver && el.handTools) {
+      try { handToolsRO = new ResizeObserver(syncHandToolsHeight); handToolsRO.observe(el.handTools); } catch (e) {}
+    }
     const now = new Date();
     state.calYear = now.getFullYear();
     state.calMonth = now.getMonth();

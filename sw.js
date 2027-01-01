@@ -5,8 +5,8 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-/* v25: 새싹 그림일기 — '문장 합치기' 라벨 + 문장 합치기 칸도 눈금 종이 3종 통일, 제목·항목 ＋줄/−줄(라벨 바로 밑), 제목 칸=본문 칸 크기 연동, 글쓰기 도구줄 캔버스 위 고정(sticky), 기분 여러 개 선택 */
-const CACHE_VERSION = 'v25';
+/* v26: 새싹 그림일기 — 👀 위 글 보며 쓰기(문장 합치기 쓸 때 언제~느낌 실시간 미니 미리보기·접기/펼치기), 손글씨 도구막대 화면 상단 고정(fixed) 플로팅 바, 🖊️ 펜만/👆 펜+손 손바닥 잡티 방지 모드, 💡 그림판 바로 위 고정 4단계 그림 힌트 바(밑그림 포함) */
+const CACHE_VERSION = 'v26';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 

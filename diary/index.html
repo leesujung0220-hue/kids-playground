@@ -53,6 +53,7 @@
   --danger-d: #95332B;
   --f-head: 'JuaDiary', 'Jua', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
   --f-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --ht-tools-h: 47px; /* 손글씨 도구막대(화면 고정) 높이 — JS가 실제 높이로 갱신 */
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { margin: 0; padding: 0; background: #FBF3E2; -webkit-text-size-adjust: 100%; }
@@ -299,9 +300,11 @@ button:disabled { cursor: default; }
 
 /* ---------- 그림일기장 시트 (편집 화면) ---------- */
 .diary-sheet {
-  background: var(--paper); border: 1.5px solid #4A3E35; border-radius: 16px; overflow: hidden;
+  background: var(--paper); border: 1.5px solid #4A3E35; border-radius: 16px; overflow: hidden; overflow: clip;
   box-shadow: 0 4px 0 var(--shadow); display: flex; flex-direction: column; min-width: 0;
 }
+/* 편집 화면: 화면 위에 떠 있는 손글씨 도구막대만큼 위쪽 여유 (← 뒤로가기·날짜는 그 아래에) */
+#screen-editor { padding-top: calc(env(safe-area-inset-top, 0px) + var(--ht-tools-h, 47px) + 24px); }
 .sheet-row { border-top: 1.5px solid #4A3E35; min-width: 0; }
 .diary-sheet > .sheet-row:first-child { border-top: none; }
 .sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; padding: 7px 12px; }
@@ -324,8 +327,28 @@ button:disabled { cursor: default; }
 .write-tab { min-width: 0; min-height: 42px; border-radius: 10px; border: 2px solid transparent; background: transparent; font-family: var(--f-head); font-size: clamp(13.5px, 3.8vw, 16.5px); color: #7A6A57; padding: 3px 4px; white-space: nowrap; }
 .write-tab.is-on { background: var(--paper); border-color: var(--line2); color: #2E261F; box-shadow: 0 2px 0 var(--shadow); }
 .hand-panel, .text-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.hand-tools { position: sticky; top: 8px; z-index: 20; background: #FFF8EA; border: 1.5px solid #D9C8A9; border-radius: 14px; padding: 6px 8px; box-shadow: 0 3px 8px rgba(120,80,30,.14); }
+/* 손글씨 도구막대: 화면 상단에 고정(fixed) — 제목·언제~느낌·문장 합치기 어디로 스크롤해도 항상 따라와요 */
+.tools-cover { position: fixed; top: 0; left: 0; right: 0; height: calc(env(safe-area-inset-top, 0px) + 6px + var(--ht-tools-h, 47px) + 16px); background: linear-gradient(to bottom, #FBF3E2 0%, #FBF3E2 80%, rgba(251,243,226,0) 100%); z-index: 29; pointer-events: none; }
+.hand-tools { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px); left: 50%; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 12px); z-index: 40; background: #FFF8EA; border: 1.5px solid #D9C8A9; border-radius: 14px; padding: 6px 8px; box-shadow: 0 4px 10px rgba(120,80,30,.22); }
+.hand-tools .tool-line { justify-content: center; }
+/* 👀 위 글 보며 쓰기 — 문장 합치기 쓸 때 위(언제~느낌)에 쓴 글씨를 함께 보는 미니 미리보기 (고정 도구막대 바로 아래에 착 붙어요) */
+.guide-peek { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ht-tools-h, 47px) + 8px); z-index: 30; background: #FFF8EA; border: 2px solid #E8923A; border-radius: 14px; padding: 5px 7px 6px; box-shadow: 0 4px 10px rgba(120,80,30,.20); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.guide-peek.is-collapsed { padding-bottom: 5px; }
+.guide-peek.is-collapsed .peek-body { display: none; }
+.peek-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.peek-title { font-family: var(--f-head); font-size: 13.5px; color: #8A4B10; white-space: nowrap; flex: 0 0 auto; }
+.peek-sub { flex: 1 1 auto; min-width: 0; font-size: 11.5px; font-weight: 800; color: #A08F79; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek-toggle { flex: 0 0 auto; min-height: 30px; padding: 2px 10px; border-radius: 999px; border: 2px solid #E8923A; background: #FFF3DE; color: #B85E10; font-family: var(--f-head); font-size: 12.5px; line-height: 1; white-space: nowrap; }
+.peek-toggle:active { transform: scale(.95); }
+.peek-body { min-width: 0; }
+.peek-scroll { width: fit-content; max-width: 100%; margin: 0 auto; max-height: 150px; overflow-y: auto; overflow-x: hidden; border-radius: 10px; border: 1.5px solid #E0CBA8; background: #FFFDF7; display: flex; justify-content: center; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#guidePeekCanvas { display: block; flex: 0 0 auto; pointer-events: none; }
+@media (min-height: 860px) { .peek-scroll { max-height: 184px; } }
 .hand-tools .tool-btn { min-height: 32px; padding: 3px 7px; font-size: 12.5px; border-radius: 10px; }
+/* 🖊️ 펜만 / 👆 펜+손 — 손바닥 잡티 방지 입력 모드 선택 */
+.palm-group { gap: 3px !important; background: #F4EAD8; border-radius: 12px; padding: 2px; }
+.hand-tools .palm-btn { padding: 2px 6px; font-size: 12px; border-width: 1.5px; box-shadow: none; white-space: nowrap; }
+.hand-tools .palm-btn.is-on { background: #DDF3E4; border-color: #2E7D4F; color: #1F5C39; box-shadow: inset 0 0 0 1.5px rgba(46,125,79,.28); }
 .hand-tools .palette { gap: 4px; }
 .hand-tools .color-btn { max-width: 30px; border-width: 2px; }
 .hand-tools .tool-row { gap: 4px; }
@@ -379,9 +402,20 @@ button:disabled { cursor: default; }
 .sheet-mood-row .chips-label { font-family: var(--f-head); font-size: 14.5px; color: #2E261F; white-space: nowrap; flex: 0 0 auto; }
 
 /* ---------- 💡 단계별 그림 도우미 ---------- */
+.draw-stage { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .draw-helper { background: #FAF4E7; border: 1.5px dashed #D9C8A9; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 7px; min-width: 0; }
-.dh-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.dh-head { display: flex; align-items: center; justify-content: space-between; gap: 4px 8px; flex-wrap: wrap; }
 .dh-title { font-family: var(--f-head); font-size: 15.5px; color: #5D4A36; }
+.dh-sub { font-size: 12px; font-weight: 800; color: #8A7A66; }
+/* 💡 그림판 바로 위 고정 힌트 바: 스크롤해도 도구막대 아래에 착 붙어 4단계 힌트·밑그림 버튼이 계속 보여요 */
+.step-dock { position: sticky; top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ht-tools-h, 47px) + 8px); z-index: 30; background: #FFF6E0; border: 2px solid #F0CFA0; border-radius: 14px; padding: 6px 7px 7px; box-shadow: 0 4px 10px rgba(120,80,30,.18); display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.dock-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap; }
+.step-dock.is-empty .dock-head { display: none; }
+.dock-title { font-family: var(--f-head); font-size: 14.5px; color: #8A4B10; white-space: nowrap; }
+.dock-empty { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; background: #FFFDF7; border: 1.5px dashed #E7C9A2; border-radius: 10px; padding: 5px 8px; }
+.dock-empty-txt { font-size: 12.5px; font-weight: 800; color: #7A5A38; line-height: 1.4; word-break: keep-all; flex: 1 1 200px; }
+.dock-empty-txt b { color: #B85E10; }
+.dock-pick { flex: 0 0 auto; min-height: 34px; padding: 4px 12px; font-size: 13px; }
 .dh-toggles { display: flex; gap: 5px; flex-wrap: wrap; }
 .dh-btn { min-height: 38px; font-size: 12.5px; padding: 4px 9px; flex: 0 0 auto; }
 .dh-btn:disabled { opacity: .42; }
@@ -389,6 +423,8 @@ button:disabled { cursor: default; }
 .dh-search::placeholder { color: #B9A88F; font-weight: 600; }
 .dh-topics, .dh-scenes { display: flex; gap: 5px; overflow-x: auto; padding: 2px 1px 4px; align-items: center; scrollbar-width: thin; }
 .dh-topics .chip, .dh-scenes .chip { flex: 0 0 auto; }
+@keyframes dhflash { 0%, 100% { background: transparent; } 50% { background: #FFE7C2; } }
+.dh-topics.is-flash { animation: dhflash .5s ease 2; border-radius: 12px; }
 .dh-sublabel { flex: 0 0 auto; font-family: var(--f-head); font-size: 12.5px; color: #8A7A66; margin-right: 2px; }
 .dh-none { font-size: 12.5px; font-weight: 800; color: #A08F79; padding: 6px 4px; }
 .dh-rec { display: flex; flex-direction: column; gap: 5px; background: #FFF3DE; border: 2px solid #F3CD9E; border-radius: 12px; padding: 7px 8px; }
@@ -399,6 +435,11 @@ button:disabled { cursor: default; }
 .dh-guide { font-size: 12.5px; font-weight: 800; color: #7A4A12; line-height: 1.45; word-break: keep-all; }
 .step-cards { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
 .step-cards.is-scene { display: flex; flex-direction: column; gap: 6px; }
+.scene-strip { display: flex; gap: 6px; overflow-x: auto; padding: 2px 1px 4px; align-items: flex-start; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.scene-strip .scene-card { flex: 0 0 132px; width: 132px; }
+.scene-strip .scene-el { flex: 0 0 auto; }
+.scene-strip .scene-el-cards { display: flex; gap: 5px; }
+.scene-strip .scene-el-cards .step-card { flex: 0 0 106px; width: 106px; }
 .step-card { position: relative; background: #FFFDF7; border: 2px solid var(--line2); border-radius: 12px; padding: 17px 3px 2px; min-width: 0; }
 .step-card svg { display: block; width: 100%; height: auto; }
 .step-num { position: absolute; top: 3px; left: 4px; font-family: var(--f-head); font-size: 11.5px; line-height: 1.5; color: #B85E10; background: #FFF1DC; border: 1.5px solid #F2BE86; border-radius: 999px; padding: 0 6px; white-space: nowrap; }
@@ -577,6 +618,7 @@ button:disabled { cursor: default; }
 
   <!-- ================= ② 일기 작성 · 편집 ================= -->
   <section class="screen" id="screen-editor" data-screen="editor" aria-label="일기 쓰기" hidden>
+    <div class="tools-cover" aria-hidden="true"></div>
     <header class="topbar">
       <button class="back-btn" id="btnEdBack" type="button" aria-label="달력으로 돌아가기">←</button>
       <div class="tb-text">
@@ -630,6 +672,22 @@ button:disabled { cursor: default; }
                 <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
                 <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
               </div>
+              <div class="tool-row tight palm-group" role="group" aria-label="필기 입력 방식">
+                <button class="tool-btn palm-btn is-on" id="btnPalmBoth" type="button" aria-pressed="true" title="펜과 손가락 모두로 써요 (넓은 손바닥은 가볍게 무시)">👆 펜+손</button>
+                <button class="tool-btn palm-btn" id="btnPalmPen" type="button" aria-pressed="false" title="펜으로만 써요 — 손바닥이 닿아도 점이 찍히지 않아요">🖊️ 펜만</button>
+              </div>
+            </div>
+          </div>
+          <div class="guide-peek" id="guidePeek" hidden aria-label="위 글 보며 쓰기 미리보기">
+            <div class="peek-head">
+              <span class="peek-title" aria-hidden="true">👀 위 글 보며 쓰기</span>
+              <span class="peek-sub">언제 · 어디서 · 누구와 · 무엇을 · 느낌</span>
+              <button class="peek-toggle" id="btnPeekToggle" type="button" aria-expanded="true" aria-controls="peekBody">접기 ▴</button>
+            </div>
+            <div class="peek-body" id="peekBody">
+              <div class="peek-scroll" id="peekScroll">
+                <canvas id="guidePeekCanvas" width="1024" height="497" aria-label="언제·어디서·누구와·무엇을·느낌에 쓴 글 미리보기"></canvas>
+              </div>
             </div>
           </div>
           <div class="hand-wrap" id="handWrap">
@@ -677,26 +735,40 @@ button:disabled { cursor: default; }
 
           <!-- 그림판 -->
           <div class="art-panel" id="panelDraw" role="tabpanel" aria-label="그림판">
-            <!-- 💡 단계별 그림 도우미 -->
-            <div class="draw-helper" id="drawHelper">
-              <div class="dh-head">
-                <span class="dh-title">💡 단계별 그림 도우미</span>
-                <div class="dh-toggles">
-                  <button class="tool-btn dh-btn is-on" id="btnShowSteps" type="button" aria-pressed="true">👁️ 단계 힌트</button>
-                  <button class="tool-btn dh-btn" id="btnTrace" type="button" aria-pressed="false" disabled>🫥 밑그림</button>
+            <div class="draw-stage" id="drawStage">
+              <!-- 💡 단계별 그림 도우미 -->
+              <div class="draw-helper" id="drawHelper">
+                <div class="dh-head">
+                  <span class="dh-title">💡 단계별 그림 도우미</span>
+                  <span class="dh-sub">그림 주제를 고르면 4단계 힌트와 밑그림이 나타나요!</span>
                 </div>
+                <div class="dh-rec" id="dhRec" hidden></div>
+                <input class="dh-search" id="dhSearch" type="search" inputmode="none" placeholder="그림 찾기 (예: 하마)" autocomplete="off" aria-label="그림 주제 찾기">
+                <div class="dh-topics" id="dhTopics" role="group" aria-label="그림 주제 고르기"></div>
+                <div class="dh-scenes" id="dhScenes" role="group" aria-label="장면 예시"></div>
               </div>
-              <div class="dh-rec" id="dhRec" hidden></div>
-              <input class="dh-search" id="dhSearch" type="search" inputmode="none" placeholder="그림 찾기 (예: 하마)" autocomplete="off" aria-label="그림 주제 찾기">
-              <div class="dh-topics" id="dhTopics" role="group" aria-label="그림 주제 고르기"></div>
-              <div class="dh-scenes" id="dhScenes" role="group" aria-label="장면 예시"></div>
-              <div class="step-cards" id="stepCards" hidden></div>
-            </div>
 
-            <div class="canvas-wrap" id="canvasWrap">
-              <canvas id="drawCanvas" width="1024" height="768" aria-label="그 그림을 그리는 곳"></canvas>
-              <svg class="guide-layer" id="guideLayer" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true" hidden></svg>
-              <span class="canvas-hint" id="canvasHint">손가락으로 그려 보세요! 🖍️</span>
+              <!-- 💡 그림판 바로 위 고정 힌트 바: 1→2→3→완성! 4단계 + 밑그림 -->
+              <div class="step-dock" id="stepDock">
+                <div class="dock-head">
+                  <span class="dock-title">💡 4단계 그림 힌트</span>
+                  <div class="dh-toggles">
+                    <button class="tool-btn dh-btn is-on" id="btnShowSteps" type="button" aria-pressed="true">👁️ 단계 힌트</button>
+                    <button class="tool-btn dh-btn" id="btnTrace" type="button" aria-pressed="false" disabled>🫥 밑그림</button>
+                  </div>
+                </div>
+                <div class="dock-empty" id="dockEmpty">
+                  <span class="dock-empty-txt">💡 <b>4단계 그림 힌트</b> — 그림 주제를 고르면 <b>1 → 2 → 3 → 완성!</b> 이 여기에 보여요</span>
+                  <button class="btn accent mini dock-pick" id="btnDockPick" type="button">🎨 그림 주제 고르기</button>
+                </div>
+                <div class="step-cards" id="stepCards" hidden></div>
+              </div>
+
+              <div class="canvas-wrap" id="canvasWrap">
+                <canvas id="drawCanvas" width="1024" height="768" aria-label="그 그림을 그리는 곳"></canvas>
+                <svg class="guide-layer" id="guideLayer" viewBox="0 0 100 75" preserveAspectRatio="none" aria-hidden="true" hidden></svg>
+                <span class="canvas-hint" id="canvasHint">손가락으로 그려 보세요! 🖍️</span>
+              </div>
             </div>
 
             <div class="sub-panel compact">
