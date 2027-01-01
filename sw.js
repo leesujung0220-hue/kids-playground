@@ -5,10 +5,13 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-/* v27: 새싹 그림일기 — 💡 그림 도우미: 아빠·엄마·아이 얼굴·레고 블록 4단계 + 🧱 레고 놀이 장면, readText 자연어 일기 추천(장면 카드·요소 칩), 그림 찾기 한글 키보드(inputmode=text)
-   · 💡 4단계 그림 힌트 바: 일반 흐름·컴팩트(129~131px)·접기/펼치기  · ③ 그림 구간에선 손글씨 도구막대를 숨기고 그림 전용 플로팅 막대(크레파스·파스텔·물감·지우개·굵기·실행취소·전체 지우기·펜+손/펜만)가 따라와요
-   · 도구막대 줄바꿈으로 펜+손·펜만까지 100% 표시 */
-const CACHE_VERSION = 'v27';
+/* v28: 새싹 그림일기 — ✍️ 내 일기 글자 획순 연습하기(읽어보기 결과 바로 아래 버튼 → 한글 조합형·쌍자음·겹받침·숫자 획순 자동 생성, 실제 따라쓰기 판정, 👀 시범 보기·↺ 다시 쓰기·이전/다음 글자, 완료 별 축하)
+   · 👀 위 글 보며 쓰기 초슬림 복원: 문장 합치기 칸이 화면에 보일 때만·우측 하단도 아닌 도구막대 바로 아래 아답하게(106~124px)·언제~느낌 전체 한눈에 자동 축소(fitWidth·fitHeight, 내부 스크롤 0)·접기/펼치기·③ 그림 구간과 위쪽 작성 중엔 자동 숨김
+   · diary/hangul-strokes.js 새 파일 추가(study/daily-strokes.js 자모 24자 · study/game-num.js 숫자 0~9 획 좌표를 그대로 옮겨 온 독립 모듈)
+   · 🌈 육하원칙 가이드(useGuide) OFF일 때도 일반 눈금 종이(네모 칸·십자 보조선·줄 노트)에서 ＋줄/−줄로 본문 줄을 3~20줄까지 조절
+   · 🖨️ 인쇄/PDF: 일기 1편 = A4 1장 보장(@page A4 portrait·8mm 여백·190×275mm 안에 비율 유지하며 축소·긴 일기도 1페이지)
+   · 🎤 읽어보기: Android Chrome 누적 transcript 중복 제거(mergeSpeechResults) · 🌞 Android 자동 다크모드 반전 방지(color-scheme only light) */
+const CACHE_VERSION = 'v28';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -46,6 +49,7 @@ const PRECACHE = [
   './diary/apple-touch-icon.png',
   './diary/favicon-32.png',
   './diary/fonts/Jua-subset.woff2',
+  './diary/hangul-strokes.js',
   './diary/icon-192-maskable.png',
   './diary/icon-192.png',
   './diary/icon-512-maskable.png',

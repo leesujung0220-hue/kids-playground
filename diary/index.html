@@ -7,6 +7,7 @@
 <meta name="description" content="매일 쓰는 새싹 그림일기 — 크레파스 그림판·사진·원고지 손글씨·날씨·기분과 함께 이 기기에 자동 저장되고, 백업·복원과 그림일기 카드 저장·인쇄까지 할 수 있는 무료 웹앱">
 <meta name="theme-color" content="#FBF3E2">
 <meta name="color-scheme" content="only light">
+<meta name="supported-color-schemes" content="light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -56,7 +57,7 @@
   --ht-tools-h: 47px; /* 손글씨 도구막대(화면 고정) 높이 — JS가 실제 높이로 갱신 */
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-html { margin: 0; padding: 0; background: #FBF3E2; -webkit-text-size-adjust: 100%; }
+html { margin: 0; padding: 0; background: #FBF3E2; -webkit-text-size-adjust: 100%; color-scheme: only light !important; }
 html, body { overflow-x: clip; }
 body {
   margin: 0; min-height: 100vh; min-height: 100dvh;
@@ -488,6 +489,11 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
 .title-add:active { transform: scale(.94); }
 .title-add:disabled, .title-add.is-dis { opacity: .35; box-shadow: none; }
 .title-add:disabled:active { transform: none; }
+/* 🌈 라벨 OFF 일반 눈금 종이(네모 칸·십자 보조선·줄 노트)에서도 캔버스 아래 ＋줄 / −줄 */
+.plain-rows { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 2px 0 0; }
+.plain-rows-label { font-family: var(--f-head); font-size: 13px; color: #5D4A36; white-space: nowrap; }
+.plain-rows-count { font-family: var(--f-head); font-size: 13px; color: #2E261F; min-width: 36px; text-align: center; white-space: nowrap; }
+.plain-rows .title-add { min-height: 34px; padding: 3px 12px; font-size: 13px; border-radius: 12px; box-shadow: 0 2px 0 #E8923A; }
 .guide-adds { position: absolute; inset: 0; pointer-events: none; }
 .guide-add-pair { position: absolute; display: flex; align-items: center; gap: 2px; transform: translate(-50%, 3px); pointer-events: none; }
 .guide-add { position: static; width: 20px; height: 20px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #E8923A; background: #FFF3DE; color: #B85E10; font-family: var(--f-head); font-size: 12px; line-height: 1; display: grid; place-items: center; pointer-events: auto; box-shadow: 0 1px 0 #E8923A; }
@@ -558,6 +564,58 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
 .confirm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
 .confirm-btns .btn { min-height: 48px; font-size: 17px; }
 
+/* ---------- 👀 위 글 보며 쓰기: 문장 합치기 칸이 화면에 보일 때만, 아주 작게(초슬림) ---------- */
+.guide-peek { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ht-tools-h, 47px) + 6px); left: 0; width: calc(100vw - 16px); z-index: 30; background: #FFF8EA; border: 2px solid #E8923A; border-radius: 14px; padding: 4px 7px; box-shadow: 0 4px 10px rgba(120,80,30,.20); display: flex; flex-direction: column; gap: 3px; min-width: 0; pointer-events: none; }
+.guide-peek.is-collapsed { padding-bottom: 4px; }
+.guide-peek.is-collapsed .peek-body { display: none; }
+.peek-head { display: flex; align-items: center; gap: 6px; min-width: 0; height: 24px; }
+.peek-title { font-family: var(--f-head); font-size: 12.5px; color: #8A4B10; white-space: nowrap; flex: 0 0 auto; }
+.peek-sub { flex: 1 1 auto; min-width: 0; font-size: 11px; font-weight: 800; color: #A08F79; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.peek-toggle { flex: 0 0 auto; min-height: 24px; padding: 1px 9px; border-radius: 999px; border: 2px solid #E8923A; background: #FFF3DE; color: #B85E10; font-family: var(--f-head); font-size: 11.5px; line-height: 1; white-space: nowrap; pointer-events: auto; }
+.peek-toggle:active { transform: scale(.95); }
+.peek-body { min-width: 0; }
+/* 언제~느낌 전체가 내부 스크롤 없이 한눈에 쏙 — fitWidth·fitHeight 자동 배율(JS)로 캔버스 크기를 맞춰요 */
+.peek-scroll { width: fit-content; max-width: 100%; margin: 0 auto; max-height: 80px; overflow: hidden; border-radius: 10px; border: 1.5px solid #E0CBA8; background: #FFFDF7; display: flex; justify-content: center; }
+#guidePeekCanvas { display: block; flex: 0 0 auto; pointer-events: none; }
+
+/* ✍️ 내 일기 글자 획순 연습하기 버튼(읽어보기 결과 바로 아래) */
+.read-stroke-btn { width: 100%; min-height: 46px; font-size: 15.5px; border-radius: 14px; background: #F1F8F2; border-color: #A9D5B8; color: #236B43; box-shadow: 0 3px 0 #BFDCC8; }
+.read-stroke-btn:active { box-shadow: 0 1px 0 #BFDCC8; }
+
+/* ============================================================
+   ✍️ 내 일기 글자 획순 연습하기 — 풀스크린 연습장
+   ============================================================ */
+.stroke-modal { position: fixed; inset: 0; z-index: 75; background: rgba(46,38,31,.62); display: flex; align-items: stretch; justify-content: center; }
+.stroke-panel { position: relative; width: 100%; max-width: 720px; height: 100%; background: #FBF3E2; display: flex; flex-direction: column; gap: 6px; padding: max(8px, env(safe-area-inset-top)) 10px max(10px, env(safe-area-inset-bottom)); overflow-y: auto; }
+@media (min-width: 700px) { .stroke-modal { padding: 18px; align-items: center; } .stroke-panel { border-radius: 22px; border: 2px solid #D9C8A9; box-shadow: 0 16px 40px rgba(40,20,0,.35); height: auto; max-height: 100%; } }
+.stroke-head { display: flex; align-items: center; gap: 8px; }
+.stroke-head-txt { flex: 1; min-width: 0; }
+.stroke-title { font-family: var(--f-head); font-weight: 400; font-size: clamp(18px, 5vw, 23px); color: #33261B; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stroke-sub { font-size: 12.5px; font-weight: 800; color: #7A6A57; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.stroke-close { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper); font-size: 18px; color: #5D4A36; box-shadow: 0 3px 0 var(--shadow); }
+.stroke-input-row { display: flex; gap: 6px; align-items: center; background: #FFF6E0; border: 2px solid #F0CFA0; border-radius: 14px; padding: 7px 8px; }
+.stroke-input { flex: 1; min-width: 0; min-height: 40px; border-radius: 10px; border: 1.5px solid var(--line2); background: var(--paper); padding: 4px 10px; font-family: inherit; font-size: 16px; font-weight: 700; color: #3A2F25; }
+.stroke-input-row .btn.mini { min-height: 40px; font-size: 14px; }
+.stroke-chips { display: flex; gap: 5px; overflow-x: auto; padding: 2px 1px 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; min-height: 46px; }
+.stroke-chip { flex: 0 0 auto; min-width: 42px; min-height: 40px; padding: 4px 10px; border-radius: 12px; border: 2px solid var(--line2); background: var(--paper); font-family: var(--f-head); font-size: 20px; line-height: 1; color: #4A3E35; box-shadow: 0 2px 0 var(--shadow); }
+.stroke-chip.is-current { border-color: #E67E1F; background: #FFF1DC; color: #8A4B10; box-shadow: 0 0 0 2px rgba(230,126,31,.28), 0 2px 0 #F2BE86; transform: translateY(-1px); }
+.stroke-chip.is-done { border-color: #7DBB69; background: #E6F5EB; color: #236B43; box-shadow: 0 2px 0 #BFDCC8; }
+.stroke-chip .chip-check { font-size: 13px; margin-right: 1px; }
+.stroke-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
+.stroke-canvas-wrap { position: relative; width: min(100%, calc(100dvh - 240px), 430px); aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid #4A3E35; background: #FFFDF7; box-shadow: 0 5px 0 var(--shadow); overflow: hidden; }
+#strokeCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+.stroke-msg { min-height: 22px; font-size: 14px; font-weight: 800; color: #6B5B49; text-align: center; word-break: keep-all; }
+.stroke-msg.is-good { color: #236B43; }
+.stroke-msg.is-bad { color: #B8432D; }
+.stroke-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
+.stroke-actions .stroke-btn { min-height: 44px; padding: 4px 4px; font-size: clamp(11.5px, 3.3vw, 14.5px); border-radius: 12px; white-space: nowrap; }
+.stroke-done { position: absolute; inset: 0; z-index: 2; background: rgba(255,250,238,.95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; border-radius: 20px; }
+.stroke-stars { position: relative; width: 100%; height: 110px; pointer-events: none; }
+.stroke-star { position: absolute; font-size: 32px; line-height: 1; animation: starPop 1.1s ease-in-out infinite alternate; }
+@keyframes starPop { 0% { transform: scale(.7) rotate(-14deg); opacity: .55; } 100% { transform: scale(1.25) rotate(12deg); opacity: 1; } }
+.stroke-done-title { font-family: var(--f-head); font-size: clamp(19px, 5.4vw, 24px); color: #23553A; line-height: 1.35; word-break: keep-all; }
+.stroke-done-sub { font-size: 14px; font-weight: 800; color: #4E6B58; word-break: keep-all; }
+
 /* ---------- 토스트 ---------- */
 .toast {
   position: fixed; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 14px)); transform: translate(-50%, 16px); z-index: 80;
@@ -571,18 +629,40 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
    인쇄 / PDF — 그림일기 카드 한 장만 깔끔하게
    ============================================================ */
 @media print {
-  @page { size: A4 portrait; margin: 12mm; }
-  html, body { background: #FFFFFF !important; min-height: 0 !important; }
+  /* 🖨️ 일기 1편 = A4 1장! (8mm 여백 → 안쪽 194×281mm) 카드는 190×275mm 안에 비율을 지키며 쏙 들어가요 */
+  @page { size: A4 portrait; margin: 8mm; }
+  html, body { background: #FFFFFF !important; min-height: 0 !important; height: auto !important; margin: 0 !important; padding: 0 !important; overflow: hidden !important; }
   .no-print { display: none !important; }
-  #toast, #confirmOverlay { display: none !important; }
+  #toast, #confirmOverlay, #guidePeek, #strokeModal, .tools-cover, #handTools, #drawTools { display: none !important; }
   #screen-calendar, #screen-editor, #screen-backup { display: none !important; }
-  #screen-preview { display: block !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  #screen-preview { display: flex !important; flex-direction: column; width: 190mm !important; max-width: 190mm !important; height: 275mm !important; max-height: 275mm !important; padding: 0 !important; margin: 0 auto !important; gap: 0 !important; overflow: hidden !important; }
   #screen-preview[hidden] { display: none !important; }
-  #printArea { padding: 0 !important; margin: 0 !important; }
-  .diary-card { box-shadow: none !important; border-radius: 12px !important; border: 1.5px solid #4A3E35 !important; width: 100% !important; break-inside: avoid; page-break-inside: avoid; }
-  .sc-pic img { max-height: 100mm !important; object-fit: contain !important; }
-  .sc-hand img { max-height: 105mm !important; object-fit: contain !important; }
-  .card-foot { margin-top: 6px !important; }
+  #printArea { flex: 1 1 auto; min-height: 0; width: 100%; padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; overflow: hidden; }
+  .diary-card { flex: 1 1 auto; min-height: 0; width: 190mm !important; max-width: 190mm !important; max-height: 265mm !important; box-shadow: none !important; border-radius: 10px !important; border: 1.5px solid #4A3E35 !important; break-inside: avoid; page-break-inside: avoid; overflow: hidden; display: flex; flex-direction: column; }
+  .diary-card > .sc-row, .diary-card > .sc-grass { flex: 0 0 auto; }
+  /* 그림칸·손글씨칸은 남은 높이에 맞춰 가로·세로 비율을 그대로 지키며 자연스럽게 축소 (찌그러짐 0 · object-fit: contain) */
+  .diary-card > .sc-pic, .diary-card > .sc-hand { flex: 0 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; }
+  .sc-pic img, .sc-hand img { flex: 0 1 auto; min-height: 0; width: auto; max-width: 100%; height: auto; max-height: 100%; object-fit: contain !important; object-position: center; }
+  .sc-pic img { max-height: 116mm; }
+  .sc-hand img { max-height: 142mm; }
+  /* 긴 제목(여러 줄)·긴 글도 비율을 지키며 줄여서 1장 안에 */
+  .sc-title { flex-wrap: nowrap; align-items: center; }
+  .sc-title-img { flex: 0 1 auto; min-height: 0; max-height: 26mm !important; width: auto !important; max-width: 100% !important; object-fit: contain; }
+  .card-title { font-size: 15pt !important; line-height: 1.25 !important; }
+  .sc-body { flex: 0 1 auto; min-height: 0; overflow: hidden; }
+  .card-body { font-size: 11pt !important; line-height: 1.5 !important; }
+  .card-body.is-long { font-size: 9pt !important; line-height: 1.42 !important; }
+  .card-body.is-xlong { font-size: 7.5pt !important; line-height: 1.36 !important; }
+  .card-body.is-xxlong { font-size: 6.3pt !important; line-height: 1.3 !important; }
+  .sc-head, .sc-mood { padding: 2mm 3mm !important; }
+  .sc-title, .sc-body { padding: 2mm 3mm !important; }
+  .sc-pic, .sc-hand { padding: 2mm 3mm !important; }
+  .card-date { font-size: 14pt !important; }
+  .sc-wlabel { font-size: 10pt !important; }
+  .sc-w { font-size: 14pt !important; width: 22px !important; height: 22px !important; }
+  .card-tag { font-size: 9pt !important; padding: 1mm 2.5mm !important; }
+  .sc-grass svg { display: block; width: 100%; height: auto; max-height: 10mm; }
+  .card-foot { margin-top: 1.5mm !important; font-size: 8pt !important; }
   * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -692,10 +772,30 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
               </div>
             </div>
           </div>
+          <!-- 👀 위 글 보며 쓰기: 문장 합치기 칸이 화면에 보일 때만, 아주 작게(초슬림) -->
+          <div class="guide-peek" id="guidePeek" hidden aria-label="위 글 보며 쓰기 미리보기">
+            <div class="peek-head">
+              <span class="peek-title" aria-hidden="true">👀 위 글 보며 쓰기</span>
+              <span class="peek-sub">언제 · 어디서 · 누구와 · 무엇을 · 느낌</span>
+              <button class="peek-toggle" id="btnPeekToggle" type="button" aria-expanded="true" aria-controls="peekBody">접기 ▴</button>
+            </div>
+            <div class="peek-body" id="peekBody">
+              <div class="peek-scroll" id="peekScroll">
+                <canvas id="guidePeekCanvas" width="1024" height="497" aria-label="육하원칙 가이드에 쓴 글 미리보기 (언제·어디서·누구와·무엇을·느낌)"></canvas>
+              </div>
+            </div>
+          </div>
           <div class="hand-wrap" id="handWrap">
             <canvas id="handCanvas" width="1024" height="512" aria-label="손글씨 쓰는 눈금 종이"></canvas>
             <span class="canvas-hint hand-hint" id="handHint">여기에 손가락으로 써 보세요! ✍️</span>
             <div class="guide-adds" id="guideAdds" hidden></div>
+          </div>
+          <!-- 🌈 라벨 OFF(일반 네모 칸·십자 보조선·줄 노트)에서도 줄 늘리기/줄이기 -->
+          <div class="plain-rows" id="plainRowBar" hidden>
+            <span class="plain-rows-label">줄</span>
+            <button class="title-add" id="btnPlainRowSub" type="button" aria-label="본문 줄 줄이기" title="줄 −1">−줄</button>
+            <span class="plain-rows-count" id="plainRowCount">5줄</span>
+            <button class="title-add" id="btnPlainRowAdd" type="button" aria-label="본문 줄 늘리기" title="줄 +1">＋줄</button>
           </div>
           <div class="read-box">
             <button class="btn accent big read-btn" id="btnRead" type="button">🎤 내가 쓴 일기 읽어보기</button>
@@ -705,13 +805,14 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
               <div class="read-bubble-head"><span>🗣️ 아이가 읽은 일기</span><button type="button" class="read-clear" id="btnReadClear" aria-label="읽은 일기 지우기">✕</button></div>
               <div class="read-text" id="readTextDiv"></div>
             </div>
+            <button class="btn soft read-stroke-btn" id="btnStrokePractice" type="button">✍️ 내 일기 글자 획순 연습하기</button>
           </div>
           <div class="legacy-body" id="legacyBody" hidden></div>
           <div class="sub-panel compact">
             <div class="opt-row">
-              <span class="opt-label">라벨</span>
-              <div class="opt-chips" id="useGuideChips" role="group" aria-label="언제·어디서 라벨">
-                <button class="chip guide-chip is-on" id="btnUseGuide" type="button" aria-pressed="true"><span class="chip-emoji" aria-hidden="true">🌈</span>언제·어디서 라벨</button>
+              <span class="opt-label">육하원칙</span>
+              <div class="opt-chips" id="useGuideChips" role="group" aria-label="육하원칙 가이드">
+                <button class="chip guide-chip is-on" id="btnUseGuide" type="button" aria-pressed="true"><span class="chip-emoji" aria-hidden="true">🌈</span>육하원칙 가이드</button>
               </div>
             </div>
             <div class="opt-row">
@@ -920,8 +1021,45 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
   </div>
 </div>
 
+<!-- ✍️ 내 일기 글자 획순 연습하기 (풀스크린 연습장) -->
+<div class="stroke-modal" id="strokeModal" hidden role="dialog" aria-modal="true" aria-labelledby="strokeTitle">
+  <div class="stroke-panel">
+    <header class="stroke-head">
+      <div class="stroke-head-txt">
+        <h2 class="stroke-title" id="strokeTitle">✍️ 내 일기 글자 획순 연습하기</h2>
+        <div class="stroke-sub" id="strokeSub">일기에 쓴 글자를 획순대로 따라 써 보세요!</div>
+      </div>
+      <button class="stroke-close" id="btnStrokeClose" type="button" aria-label="닫기">✕</button>
+    </header>
+    <div class="stroke-input-row" id="strokeInputRow" hidden>
+      <input class="stroke-input" id="strokeInput" type="text" inputmode="text" enterkeyhint="done" placeholder="연습할 낱말 (예: 오후에 21층)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="연습할 낱말">
+      <button class="btn primary mini" id="btnStrokeStart" type="button">연습 시작</button>
+    </div>
+    <div class="stroke-chips" id="strokeChips" role="group" aria-label="연습할 글자 목록"></div>
+    <div class="stroke-stage">
+      <div class="stroke-canvas-wrap">
+        <canvas id="strokeCanvas" width="1000" height="1000" aria-label="획순 따라쓰기 칸"></canvas>
+      </div>
+      <div class="stroke-msg" id="strokeMsg" role="status" aria-live="polite">노란 점선을 따라 손가락으로 그어 보세요!</div>
+    </div>
+    <div class="stroke-actions">
+      <button class="btn soft stroke-btn" id="btnStrokeDemo" type="button">👀 시범 보기</button>
+      <button class="btn soft stroke-btn" id="btnStrokeRedo" type="button">↺ 다시 쓰기</button>
+      <button class="btn soft stroke-btn" id="btnStrokePrev" type="button">← 이전</button>
+      <button class="btn primary stroke-btn" id="btnStrokeNext" type="button">다음 글자 →</button>
+    </div>
+    <div class="stroke-done" id="strokeDone" hidden>
+      <div class="stroke-stars" id="strokeStars" aria-hidden="true"></div>
+      <div class="stroke-done-title" id="strokeDoneTitle">🎉 축하해요! 일기에 쓴 글자를 모두 다 썼어요!</div>
+      <div class="stroke-done-sub" id="strokeDoneSub">획순이 아주 멋져요! ⭐</div>
+      <button class="btn primary" id="btnStrokeAgain" type="button">또 연습하기</button>
+    </div>
+  </div>
+</div>
+
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+<script src="./hangul-strokes.js"></script>
 <script src="./app.js"></script>
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

@@ -104,6 +104,8 @@
   ];
   const DEFAULT_GUIDE_ROWS = { when: 1, where: 1, who: 1, what: 1, feel: 2, sentence: 2 };
   const GUIDE_MAX_ROWS = 8;
+  const PLAIN_MIN_ROWS = 3;    /* 🌈 라벨 OFF 일반 눈금 종이: 최소 3줄 ~ 최대 20줄 */
+  const PLAIN_MAX_ROWS = 20;
   const TITLE_MAX_ROWS = 20;
   const PROMPTS = [
     '오늘 제일 맛있었던 건 뭐였나요?',
@@ -245,9 +247,14 @@
       'titleCanvas', 'titleHint', 'titleWrap',
       'handPanel', 'handWrap', 'handTools',
       'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips', 'guideAdds', 'btnTitleAdd', 'btnTitleSub',
+      'plainRowBar', 'plainRowCount', 'btnPlainRowAdd', 'btnPlainRowSub',
       'handPalette', 'handPen', 'handEraser', 'handSizeGroup', 'handUndo', 'handClear',
       'btnPalmBoth', 'btnPalmPen',
+      'guidePeek', 'btnPeekToggle', 'peekBody', 'peekScroll', 'guidePeekCanvas',
       'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readTextDiv', 'btnReadClear',
+      'btnStrokePractice', 'strokeModal', 'btnStrokeClose', 'strokeSub', 'strokeInputRow', 'strokeInput', 'btnStrokeStart',
+      'strokeChips', 'strokeCanvas', 'strokeMsg', 'btnStrokeDemo', 'btnStrokeRedo', 'btnStrokePrev', 'btnStrokeNext',
+      'strokeDone', 'strokeStars', 'strokeDoneTitle', 'strokeDoneSub', 'btnStrokeAgain',
       'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
       'stepDock', 'dockEmpty', 'btnDockPick', 'drawHelper', 'dockBody', 'btnDockToggle', 'drawStage',
       'btnDice',
@@ -526,6 +533,7 @@
     }
     /* 언제·어디서 라벨 줄 수 */
     entry.guideRows = cleanGuideRows(raw.guideRows);
+    entry.plainRows = (Number(raw.plainRows) > 0) ? Math.max(PLAIN_MIN_ROWS, Math.min(PLAIN_MAX_ROWS, Math.round(Number(raw.plainRows)))) : 0;
     /* 손글씨 읽어보기 글 */
     entry.readText = str(raw.readText).slice(0, 600);
     /* 단계별 그림 도우미에서 고른 그림 */
@@ -1038,10 +1046,17 @@
     return { cell: cell, secs: secs, topH: secs[4].bottom, totalH: totalH };
   }
 
+  function plainRowCount(ed) {
+    const g = handGridById(ed && ed.handGrid) || HAND_GRIDS[2];
+    const v = Number(ed && ed.plainRows) || 0;
+    if (!v) return g.rows;
+    return Math.max(PLAIN_MIN_ROWS, Math.min(PLAIN_MAX_ROWS, Math.round(v)));
+  }
+
   function handCanvasHeight(gridId, useGuide, ed) {
     const g = handGridById(gridId) || HAND_GRIDS[2];
     if (useGuide) return guideLayout(g.id, ed).totalH;
-    return Math.round(g.rows * (HAND_W / g.cols));
+    return Math.round(plainRowCount(ed) * (HAND_W / g.cols));
   }
 
   function syncHandCanvasSize(ed) {
@@ -1107,9 +1122,10 @@
   function handLayer(paper, gridId, useGuide, ed) {
     const g = handGridById(gridId) || HAND_GRIDS[2];
     const lay = useGuide ? guideLayout(g.id, ed) : null;
-    const key = paper + '|' + g.id + (lay ? '|g' + lay.secs.map(function (sec) { return sec.rows; }).join('-') : '');
+    const pRows = useGuide ? 0 : plainRowCount(ed);
+    const key = paper + '|' + g.id + (lay ? '|g' + lay.secs.map(function (sec) { return sec.rows; }).join('-') : '|p' + pRows);
     if (handLayerCache[key]) return handLayerCache[key];
-    const h = lay ? lay.totalH : Math.round(g.rows * (HAND_W / g.cols));
+    const h = lay ? lay.totalH : Math.round(pRows * (HAND_W / g.cols));
     const c = document.createElement('canvas');
     c.width = HAND_W; c.height = h;
     const x = c.getContext('2d');
@@ -1122,7 +1138,7 @@
       drawPaperGrid(x, paper, gx, 0, gw, lay.totalH, g.cols, totalRows);
       drawGuideLabelColumn(x, paper, lay);
     } else {
-      drawPaperGrid(x, paper, 0, 0, HAND_W, h, g.cols, g.rows);
+      drawPaperGrid(x, paper, 0, 0, HAND_W, h, g.cols, pRows);
     }
     handLayerCache[key] = c;
     return c;
@@ -1130,11 +1146,74 @@
 
   function handEraserFill(x, paper, gridId, useGuide, ed) {
     const g = handGridById(gridId) || HAND_GRIDS[2];
-    const key = paper + '|' + g.id + (useGuide ? '|g' + handRowsSig(g.id, ed) : '');
+    const key = paper + '|' + g.id + (useGuide ? '|g' + handRowsSig(g.id, ed) : '|p' + plainRowCount(ed));
     if (handPatCache.ctx === x && handPatCache.key === key && handPatCache.pat) return handPatCache.pat;
     const pat = x.createPattern(handLayer(paper, gridId, useGuide, ed), 'no-repeat') || '#FFFDF7';
     handPatCache = { ctx: x, key: key, pat: pat };
     return pat;
+  }
+
+  /* 직선(라벨 OFF) 눈금 종이의 ＋줄 / −줄 버튼 — useGuide=false일 때만 캔버스 아래에 보여요 */
+  function refreshPlainRowUI() {
+    const ed = state.editor;
+    if (!el.plainRowBar) return;
+    const plain = !!(ed && !ed.useGuide);
+    el.plainRowBar.hidden = !plain;
+    if (!plain) return;
+    const n = plainRowCount(ed);
+    el.plainRowCount.textContent = n + '줄';
+    const disAdd = n >= PLAIN_MAX_ROWS;
+    const disSub = n <= PLAIN_MIN_ROWS;
+    [el.btnPlainRowAdd, el.btnPlainRowAdd].forEach(function (b) { if (b) { b.disabled = disAdd; b.classList.toggle('is-dis', disAdd); } });
+    [el.btnPlainRowSub, el.btnPlainRowSub].forEach(function (b) { if (b) { b.disabled = disSub; b.classList.toggle('is-dis', disSub); } });
+  }
+
+  function addPlainRow() {
+    const ed = state.editor;
+    if (!ed || ed.useGuide) return;
+    const cur = plainRowCount(ed);
+    if (cur >= PLAIN_MAX_ROWS) { toast('더 이상 줄을 늘릴 수 없어요. (최대 ' + PLAIN_MAX_ROWS + '줄)'); return; }
+    const g = handGridById(ed.handGrid) || HAND_GRIDS[2];
+    const cell = HAND_W / g.cols;
+    ed.plainRows = cur + 1;
+    renderHandCanvas();
+    updateHandHint();
+    refreshPlainRowUI();
+    refreshHandToolsVisibility();
+    markDirty();
+  }
+
+  async function removePlainRow() {
+    const ed = state.editor;
+    if (!ed || ed.useGuide) return;
+    const cur = plainRowCount(ed);
+    if (cur <= PLAIN_MIN_ROWS) { toast('더 이상 줄을 줄일 수 없어요. (최소 ' + PLAIN_MIN_ROWS + '줄)'); return; }
+    const g = handGridById(ed.handGrid) || HAND_GRIDS[2];
+    const cell = HAND_W / g.cols;
+    const rowTop = (cur - 1) * cell - 1;
+    let hit = 0;
+    for (let i = 0; i < ed.handOps.length; i++) {
+      const op = ed.handOps[i];
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { const py = op.points[k][1] * HAND_UNIT; if (py < minY) minY = py; }
+      if (minY >= rowTop) hit++;
+    }
+    if (hit) {
+      const ok = await askConfirm({ emoji: '➖', title: '이 줄에 쓴 글씨도 사라져요', msg: '맨 아래 줄에 쓴 글씨 ' + hit + '개가 줄과 함께 지워져요. 줄을 없앨까요?', okLabel: '줄 없애기', okClass: 'danger' });
+      if (!ok || state.editor !== ed) return;
+    }
+    ed.handOps = ed.handOps.filter(function (op) {
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { const py = op.points[k][1] * HAND_UNIT; if (py < minY) minY = py; }
+      return minY < rowTop;
+    });
+    if (ed.handCur && ed.handOps.indexOf(ed.handCur) < 0) ed.handCur = null;
+    ed.plainRows = cur - 1;
+    renderHandCanvas();
+    updateHandHint();
+    refreshPlainRowUI();
+    refreshHandToolsVisibility();
+    markDirty();
   }
 
   /* 🌈 항목별 ＋/−줄 버튼 (캔버스 위 라벨 칸 모서리에 겹쳐 놓아요) */
@@ -1278,6 +1357,104 @@
     const ef = handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide, ed);
     for (let i = 0; i < ed.handOps.length; i++) drawHandOp(x, ed.handOps[i], ef, HAND_UNIT);
     renderGuideAdds();
+    renderGuidePeek();
+  }
+
+  /* ---------------- 👀 위 글 보며 쓰기 (문장 합치기 칸이 화면에 보일 때만 · 초슬림 전체 축소) ---------------- */
+  let peekCollapsed = false;
+  let peekRaf = 0;
+  let peekShown = false;   /* 지금 화면에 떠 있는지 — 경계에서 깜빡이지 않게 판단 기준을 조금 달리해요 */
+
+  function guidePeekCropH(ed) {
+    /* 미리보기로 보여 줄 부분 = 언제·어디서·누구와·무엇을·느낌 (문장 합치기 위까지) */
+    const lay = guideLayout(ed.handGrid, ed);
+    return Math.max(1, Math.round(lay.topH));
+  }
+
+  /* 지금 스크롤 위치에서 '문장 합치기' 칸이 화면에 보이는지 — handCanvas 안 문장 합치기 섹션의 y범위와 화면을 비교해요 */
+  function guidePeekInView(ed) {
+    const c = el.handCanvas;
+    if (!c || !c.height || !c.getBoundingClientRect) return false;
+    const r = c.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return false;
+    const lay = guideLayout(ed.handGrid, ed);
+    const sec = lay.secs[5];
+    const k = r.height / c.height;
+    const secTop = r.top + sec.top * k;
+    const secBottom = r.top + sec.bottom * k;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (vh <= 0) return false;
+    /* 문장 합치기 윗선이 화면 위쪽 60% 선까지 올라오면 보이고(이미 떠 있으면 66%까지 버팀),
+       문장 합치기 칸이 도구막대 위로 완전히 지나가면 숨겨요. 제목·언제~느낌(위쪽)과 ③ 그림 그리기(아래쪽)에서는 자동 숨김! */
+    const line = vh * (peekShown ? 0.66 : 0.60);
+    let topLine = 60;
+    if (el.handTools) {
+      const t = el.handTools.getBoundingClientRect();
+      if (t.height > 0) topLine = t.bottom + 4;
+    }
+    return secTop <= line && secBottom > topLine;
+  }
+
+  /* 미리보기 상자를 손글씨 칸과 같은 너비·가로 위치로 맞춰요 — 켜고 꺼도 글씨 칸이 밀리지 않아요 */
+  function syncGuidePeekBox() {
+    const g = el.guidePeek, w = el.handWrap;
+    if (!g || !w) return;
+    const r = w.getBoundingClientRect();
+    if (r.width > 0) {
+      g.style.left = r.left.toFixed(2) + 'px';
+      g.style.width = r.width.toFixed(2) + 'px';
+    }
+  }
+
+  function renderGuidePeek() {
+    const ed = state.editor;
+    if (!el.guidePeek) return;
+    if (!ed || state.screen !== 'editor') {
+      peekShown = false;
+      el.guidePeek.hidden = true;
+      return;
+    }
+    /* 위 글 보며 쓰기는 문장 합치기 칸이 화면에 보일 때만! (라벨 OFF·③ 그림 구간이면 숨김) */
+    const show = !!ed.useGuide && !htHidden && guidePeekInView(ed);
+    peekShown = show;
+    el.guidePeek.hidden = !show;
+    if (!show) return;
+    syncGuidePeekBox();
+    const cropH = guidePeekCropH(ed);
+    el.guidePeek.classList.toggle('is-collapsed', peekCollapsed);
+    el.btnPeekToggle.textContent = peekCollapsed ? '펼치기 ▾' : '접기 ▴';
+    el.btnPeekToggle.setAttribute('aria-expanded', peekCollapsed ? 'false' : 'true');
+    const c = el.guidePeekCanvas;
+    if (c.width !== HAND_W || c.height !== cropH) { c.width = HAND_W; c.height = cropH; }
+    if (!peekCollapsed) {
+      const scroller = el.peekScroll;
+      const body = el.peekBody || scroller;
+      const availW = Math.max(80, Math.floor(body.clientWidth || 300));
+      let availH = 65;
+      try {
+        const cs = getComputedStyle(scroller);
+        const mh = parseFloat(cs.maxHeight);
+        const bw = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        if (mh > 0) availH = Math.max(40, Math.floor(mh - bw));
+      } catch (e) {}
+      /* 가로(fitWidth)·세로(fitHeight)를 모두 만족하는 배율 — 언제~느낌 전체가 내부 스크롤 없이 한눈에 쏙 들어가요 */
+      const scale = Math.min(availW / HAND_W, availH / cropH);
+      c.style.width = Math.max(1, Math.round(HAND_W * scale)) + 'px';
+      c.style.height = Math.max(1, Math.round(cropH * scale)) + 'px';
+    }
+    const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, c.width, c.height);
+    const srcH = Math.min(cropH, el.handCanvas.height);
+    if (srcH > 0 && el.handCanvas.width === HAND_W) {
+      x.drawImage(el.handCanvas, 0, 0, HAND_W, srcH, 0, 0, HAND_W, srcH);
+    }
+  }
+
+  function scheduleGuidePeek() {
+    if (peekRaf) return;
+    peekRaf = requestAnimationFrame(function () { peekRaf = 0; renderGuidePeek(); });
   }
 
   /* ---------------- 🧰 화면 위 플로팅 막대 (손글씨 구간=손글씨 도구막대 / 그림 구간=그림 전용 막대) ---------------- */
@@ -1319,7 +1496,7 @@
 
   function scheduleBars() {
     if (barRaf) return;
-    barRaf = requestAnimationFrame(function () { barRaf = 0; refreshHandToolsVisibility(); });
+    barRaf = requestAnimationFrame(function () { barRaf = 0; refreshHandToolsVisibility(); renderGuidePeek(); });
   }
 
   /* ---------------- 🖊️ 펜만 / 👆 펜+손 (손바닥 잡티 방지 입력 모드) ---------------- */
@@ -1475,7 +1652,7 @@
     if (empty) {
       el.handHint.textContent = ed.handTool === 'eraser'
         ? '지우고 싶은 곳을 문질러 보세요!'
-        : (ed.useGuide ? '라벨에 맞춰 차례대로, 마지막엔 문장 합치기로! 🌈' : '여기에 손가락으로 써 보세요! ✍️');
+        : (ed.useGuide ? '육하원칙 가이드에 맞춰 차례대로, 마지막엔 문장 합치기로! 🌈' : '여기에 손가락으로 써 보세요! ✍️');
     }
   }
 
@@ -2280,6 +2457,61 @@
     el.readBubble.hidden = !show;
     el.readTextDiv.textContent = show ? txt : '';
   }
+  /* 🎤 음성 인식 결과 안전 병합 — Android Chrome은 continuous 모드에서 e.results[i] 마다
+     이전 문장까지 누적 포함한 transcript를 보내요(그걸 += 로 이어 붙이면 어절이 기하급수적으로 중복).
+     · 누적 문장이면 긴 최신 문장으로 교체(startsWith), 이미 들어간 문장·조각이면 건너뜀(동일·포함 관계)
+     · 앞·뒤가 겹치면(예: "오늘" + "오늘 오후에") 겹친 부분을 빼고 이어 붙임 */
+  function speechNorm(s) {
+    return String(s || '').replace(/\s+/g, ' ').trim();
+  }
+  function dedupePrefixOverlap(acc, t) {
+    acc = speechNorm(acc);
+    t = speechNorm(t);
+    if (!t) return acc;
+    if (!acc) return t;
+    if (t === acc) return acc;                 /* 똑같은 문장이 또 오면 건너뜀 */
+    if (t.indexOf(acc) === 0) return t;        /* Android 누적 문장 → 최신 누적으로 교체 */
+    if (acc.indexOf(t) >= 0) return acc;       /* 이미 들어간 문장·포함 관계면 건너뜀 */
+    const max = Math.min(acc.length, t.length);
+    for (let k = max; k >= 2; k--) {
+      if (acc.slice(-k) === t.slice(0, k)) return speechNorm(acc + t.slice(k));
+    }
+    if (t.indexOf(acc) === 0) return t;
+    return acc + ' ' + t;
+  }
+  function mergeSpeechResults(results) {
+    let finalText = '', interim = '';
+    if (!results || !results.length) return { finalText: '', interim: '' };
+    for (let i = 0; i < results.length; i++) {
+      const r = results[i];
+      const alt = r && r[0] ? r[0] : null;
+      if (!alt) continue;
+      const t = speechNorm(alt.transcript);
+      if (!t) continue;
+      if (r.isFinal) finalText = dedupePrefixOverlap(finalText, t);
+      else interim = t;                        /* 안 끝난 조각은 마지막 것만 사용(누적 포함이어도 OK) */
+    }
+    let tail = '';
+    if (interim) {
+      let it = interim;
+      if (finalText && it.indexOf(finalText) === 0) it = it.slice(finalText.length).trim();
+      else if (finalText && (finalText.indexOf(it) >= 0 || (it && finalText.slice(-it.length) === it))) it = '';
+      tail = speechNorm(it);
+    }
+    return { finalText: finalText, interim: tail };
+  }
+  function mergeSpeechWithBase(baseText, merged) {
+    const base = speechNorm(baseText);
+    const m = merged || { finalText: '', interim: '' };
+    const spoken = speechNorm(m.finalText + (m.interim ? (m.finalText ? ' ' : '') + m.interim : ''));
+    if (!spoken) return base;
+    if (!base) return spoken;
+    if (base === spoken || base.indexOf(spoken) >= 0) return base;  /* 이미 읽은 일기에 들어간 말이면 건너뜀 */
+    if (spoken.indexOf(base) === 0) return spoken;
+    return speechNorm(base + ' ' + spoken);
+  }
+  try { window.DiarySpeechMerge = { mergeSpeechResults: mergeSpeechResults, mergeSpeechWithBase: mergeSpeechWithBase, dedupePrefixOverlap: dedupePrefixOverlap }; } catch (e) {}
+
   function toggleRead() {
     const ed = state.editor;
     if (!ed) return;
@@ -2299,19 +2531,13 @@
     el.btnRead.classList.add('is-listening');
     el.readStatus.hidden = false;
     rec.onresult = function (ev) {
-      let interim = '', final = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) {
-        const r = ev.results[i];
-        if (r.isFinal) final += r[0].transcript;
-        else interim += r[0].transcript;
-      }
-      if (final) state.read.typed += final;
-      const spoken = (state.read.typed + interim).replace(/^\s+/, '').trim();
-      const base = String(state.read.baseText || '').replace(/\s+$/, '');
-      const composed = base ? (base + (spoken ? ' ' + spoken : '')) : spoken;
+      /* ev.results 전체를 매번 안전하게 병합 → Android Chrome 누적 transcript 중복 0 */
+      const merged = mergeSpeechResults(ev.results);
+      state.read.typed = merged.finalText;
+      const composed = mergeSpeechWithBase(state.read.baseText, merged).slice(0, 600);
       const cur = state.editor;
       if (cur) {
-        cur.readText = composed.slice(0, 600);
+        cur.readText = composed;
         showReadBubble();
         renderDrawRec();
         markDirty();
@@ -2326,6 +2552,403 @@
     rec.onend = function () { endReadUI(); };
     try { rec.start(); }
     catch (e) { endReadUI(); toast('읽어보기를 시작할 수 없어요.'); }
+  }
+
+  /* ---------------- ✍️ 내 일기 글자 획순 연습하기 (읽어보기 결과 → 일기 글자 획순 따라쓰기) ----------------
+     · 글자 뽑기: window.DiaryHangulStrokes.extractChars (한글 음절·숫자만, 공백·문장부호 제외, 중복 제거)
+     · 획 좌표: window.DiaryHangulStrokes.strokesFor(글자) → 0~1000 정사각형 상자 안 획 배열
+     · 판정: window.DiaryHangulStrokes.validateStroke (실제 경로를 따라 그어야 통과, 콕 찍기는 거부)
+     · 펜+손 / 펜만 모드 동일: palmBlocks(ev) 로 펜만 모드에선 손가락·손바닥 터치를 무시해요 */
+  const SC_SIZE = 1000;
+  const strokeState = {
+    open: false, chars: [], done: [], idx: 0, strokeIdx: 0,
+    ink: null, drawing: false, pointerId: null, demo: null
+  };
+
+  function strokeEngineOk() {
+    return !!(window.DiaryHangulStrokes && window.DiaryHangulStrokes.strokesFor);
+  }
+
+  function setStrokeMsg(text, tone) {
+    if (!el.strokeMsg) return;
+    el.strokeMsg.textContent = text || '';
+    el.strokeMsg.classList.toggle('is-good', tone === 'good');
+    el.strokeMsg.classList.toggle('is-bad', tone === 'bad');
+  }
+
+  function showStrokeInput(show) {
+    if (!el.strokeInputRow) return;
+    el.strokeInputRow.hidden = !show;
+    if (show) {
+      el.strokeInput.value = '';
+      setTimeout(function () { try { el.strokeInput.focus(); } catch (e) {} }, 60);
+    }
+  }
+
+  function openStrokePractice(text) {
+    if (!strokeEngineOk()) { toast('획순 연습을 불러오지 못했어요.'); return; }
+    stopRead();
+    stopStrokeDemo();
+    strokeState.open = true;
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    strokeState.chars = []; strokeState.done = []; strokeState.idx = 0; strokeState.strokeIdx = 0;
+    el.strokeModal.hidden = false;
+    el.strokeDone.hidden = true;
+    el.strokeChips.innerHTML = '';
+    el.strokeSub.textContent = '일기에 쓴 글자를 획순대로 따라 써 보세요!';
+    const t = String(text || '').trim();
+    if (!t) {
+      /* 읽은 일기가 없을 때: 직접 낱말을 입력해 연습 */
+      showStrokeInput(true);
+      setStrokeMsg('연습할 낱말을 적어 주세요! 예: 오후에 21층', '');
+      renderStrokeCanvas();
+      return;
+    }
+    showStrokeInput(false);
+    startStrokeText(t);
+  }
+
+  function startStrokeText(text) {
+    const D = window.DiaryHangulStrokes;
+    if (!D) return;
+    const chars = D.extractChars(text);
+    if (!chars.length) { toast('한글이나 숫자를 넣어 주세요!'); return; }
+    const list = [];
+    for (let i = 0; i < chars.length; i++) {
+      const d = D.strokesFor(chars[i]);
+      if (d && d.strokes && d.strokes.length) list.push({ ch: chars[i], data: d });
+    }
+    if (!list.length) { toast('연습할 글자가 없어요.'); return; }
+    showStrokeInput(false);
+    stopStrokeDemo();
+    strokeState.chars = list;
+    strokeState.done = list.map(function () { return false; });
+    strokeState.idx = 0; strokeState.strokeIdx = 0;
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    el.strokeDone.hidden = true;
+    el.strokeSub.textContent = '일기에서 뽑은 글자 ' + list.length + '개 · 같은 글자는 한 번만!';
+    renderStrokeChips();
+    setStrokeMsg('노란 점선을 따라 손가락으로 그어 보세요!', '');
+    renderStrokeCanvas();
+  }
+
+  function closeStrokePractice() {
+    stopStrokeDemo();
+    strokeState.open = false;
+    strokeState.drawing = false; strokeState.pointerId = null; strokeState.ink = null;
+    if (el.strokeModal) el.strokeModal.hidden = true;
+    if (el.strokeDone) el.strokeDone.hidden = true;
+    if (el.strokeInputRow) el.strokeInputRow.hidden = true;
+  }
+
+  function renderStrokeChips() {
+    const box = el.strokeChips;
+    if (!box) return;
+    if (!strokeState.chars.length) { box.innerHTML = ''; return; }
+    let h = '';
+    for (let i = 0; i < strokeState.chars.length; i++) {
+      const c = strokeState.chars[i];
+      const isCur = i === strokeState.idx;
+      const cls = 'stroke-chip' + (strokeState.done[i] ? ' is-done' : '') + (isCur ? ' is-current' : '');
+      h += '<button type="button" class="' + cls + '" data-chi="' + i + '" aria-pressed="' + (isCur ? 'true' : 'false') + '" aria-label="' + esc(c.ch) + (strokeState.done[i] ? ' 완료' : '') + '">' +
+        (strokeState.done[i] ? '<span class="chip-check" aria-hidden="true">✅</span>' : '') + esc(c.ch) + '</button>';
+    }
+    box.innerHTML = h;
+    const cur = box.querySelector('.is-current');
+    if (cur) {
+      const left = cur.offsetLeft - box.clientWidth / 2 + cur.offsetWidth / 2;
+      box.scrollLeft = Math.max(0, left);
+    }
+  }
+
+  function nextStrokeIndex(from) {
+    for (let i = from; i < strokeState.chars.length; i++) if (!strokeState.done[i]) return i;
+    for (let i = 0; i < strokeState.chars.length; i++) if (!strokeState.done[i]) return i;
+    return -1;
+  }
+
+  function gotoStrokeChar(i) {
+    if (!strokeState.chars.length || i < 0 || i >= strokeState.chars.length) return;
+    stopStrokeDemo();
+    strokeState.idx = i; strokeState.strokeIdx = 0;
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    const it = strokeState.chars[i];
+    setStrokeMsg('「' + it.ch + '」 ' + it.data.strokes.length + '획 · 노란 점선을 따라 그어 보세요!', '');
+    renderStrokeChips();
+    renderStrokeCanvas();
+  }
+
+  function redoStrokeChar() {
+    if (!strokeState.chars.length) return;
+    stopStrokeDemo();
+    strokeState.strokeIdx = 0; strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    if (strokeState.done[strokeState.idx]) {
+      strokeState.done[strokeState.idx] = false;
+      renderStrokeChips();
+    }
+    el.strokeDone.hidden = true;
+    setStrokeMsg('처음부터 다시 써 볼까요? 노란 점선을 따라 그어 보세요!', '');
+    renderStrokeCanvas();
+  }
+
+  function restartStrokePractice() {
+    if (!strokeState.chars.length) return;
+    stopStrokeDemo();
+    strokeState.done = strokeState.chars.map(function () { return false; });
+    strokeState.idx = 0; strokeState.strokeIdx = 0;
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    el.strokeDone.hidden = true;
+    renderStrokeChips();
+    setStrokeMsg('처음부터 다시! 노란 점선을 따라 그어 보세요!', '');
+    renderStrokeCanvas();
+  }
+
+  function showStrokeCelebration() {
+    const emo = ['⭐', '✨', '🌟', '⭐', '✨', '🌟', '⭐', '✨'];
+    let h = '';
+    for (let i = 0; i < emo.length; i++) {
+      const left = 6 + ((i * 12.5) % 86);
+      const top = 6 + ((i * 37) % 64);
+      h += '<span class="stroke-star" style="left:' + left + '%;top:' + top + '%;animation-delay:' + (i * 0.12).toFixed(2) + 's">' + emo[i] + '</span>';
+    }
+    el.strokeStars.innerHTML = h;
+    el.strokeDoneTitle.textContent = '🎉 축하해요! 일기 글자 ' + strokeState.chars.length + '개를 모두 다 썼어요!';
+    el.strokeDoneSub.textContent = '획순이 아주 멋져요! ⭐';
+    el.strokeDone.hidden = false;
+  }
+
+  /* ----- 연습장 캔버스 그리기 ----- */
+  function strokePaper(x) {
+    x.fillStyle = '#FFFDF7';
+    x.fillRect(0, 0, SC_SIZE, SC_SIZE);
+    x.save();
+    /* 십자 보조선 (가운데 세로·가로, 아주 연하게) */
+    x.strokeStyle = '#E3D7C2'; x.lineWidth = 5; x.setLineDash([18, 18]);
+    x.beginPath();
+    x.moveTo(500, 0); x.lineTo(500, SC_SIZE);
+    x.moveTo(0, 500); x.lineTo(SC_SIZE, 500);
+    x.stroke();
+    x.restore();
+  }
+
+  function drawStrokeShape(x, pts, width, color, dash) {
+    if (!pts || !pts.length) return;
+    x.save();
+    x.lineCap = 'round'; x.lineJoin = 'round';
+    x.lineWidth = width; x.strokeStyle = color; x.fillStyle = color;
+    if (dash) x.setLineDash(dash);
+    if (pts.length === 1) {
+      x.beginPath(); x.arc(pts[0][0], pts[0][1], width / 2, 0, Math.PI * 2); x.fill();
+    } else {
+      x.beginPath();
+      x.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) x.lineTo(pts[i][0], pts[i][1]);
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  function drawStrokeBadge(x, px, py, num) {
+    x.save();
+    x.beginPath(); x.arc(px, py, 58, 0, Math.PI * 2);
+    x.fillStyle = '#F2B538'; x.fill();
+    x.lineWidth = 8; x.strokeStyle = '#FFFDF7'; x.stroke();
+    x.fillStyle = '#5A3A00';
+    x.font = '400 ' + (String(num).length > 1 ? 54 : 68) + 'px JuaDiary, "Malgun Gothic", "Noto Sans KR", sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(String(num), px, py + 3);
+    x.restore();
+  }
+
+  function renderStrokeCanvas() {
+    const c = el.strokeCanvas;
+    if (!c) return;
+    if (c.width !== SC_SIZE) c.width = SC_SIZE;
+    if (c.height !== SC_SIZE) c.height = SC_SIZE;
+    const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, SC_SIZE, SC_SIZE);
+    strokePaper(x);
+    const item = strokeState.chars[strokeState.idx];
+    if (!item) return;
+    const strokes = item.data.strokes;
+    const cur = strokeState.strokeIdx;
+    /* 아직 안 쓴 획: 아주 연한 회색 */
+    for (let i = cur + 1; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46, '#E7DDCB', null);
+    /* 완료한 획: 진한 검정 */
+    for (let i = 0; i < Math.min(cur, strokes.length); i++) drawStrokeShape(x, strokes[i], 46, '#3A2F25', null);
+    /* 지금 칠 획: 노란 점선 + 시작 번호 동그라미 */
+    if (!strokeState.demo && cur < strokes.length) {
+      drawStrokeShape(x, strokes[cur], 48, '#F2B538', [24, 18]);
+      const p0 = strokes[cur][0];
+      drawStrokeBadge(x, p0[0], p0[1], cur + 1);
+    }
+    /* 손가락으로 지금 긋고 있는 선 */
+    const ink = strokeState.ink;
+    if (ink && ink.length) {
+      x.save();
+      x.lineCap = 'round'; x.lineJoin = 'round';
+      x.lineWidth = 34; x.strokeStyle = '#E67E1F'; x.fillStyle = '#E67E1F';
+      if (ink.length === 1) {
+        x.beginPath(); x.arc(ink[0].x, ink[0].y, 17, 0, Math.PI * 2); x.fill();
+      } else {
+        x.beginPath(); x.moveTo(ink[0].x, ink[0].y);
+        for (let i = 1; i < ink.length; i++) x.lineTo(ink[i].x, ink[i].y);
+        x.stroke();
+      }
+      x.restore();
+    }
+  }
+
+  function stopStrokeDemo() {
+    if (!strokeState.demo) return;
+    const d = strokeState.demo;
+    strokeState.demo = null;
+    if (d.raf) cancelAnimationFrame(d.raf);
+  }
+
+  function drawStrokeDemoFrame(demo, t) {
+    const c = el.strokeCanvas;
+    if (!c) return;
+    const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.clearRect(0, 0, SC_SIZE, SC_SIZE);
+    strokePaper(x);
+    const item = strokeState.chars[strokeState.idx];
+    if (!item) return;
+    const strokes = item.data.strokes;
+    for (let i = 0; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46, '#E7DDCB', null);
+    let total = 0;
+    for (let i = 0; i < demo.list.length; i++) total += demo.list[i].length;
+    let remain = t * total;
+    for (let k = 0; k < demo.list.length && remain > 0; k++) {
+      const st = demo.list[k];
+      const take = Math.min(st.length, Math.ceil(remain) + 1);
+      drawStrokeShape(x, st.slice(0, take), 46, '#3D9BE9', null);
+      if (remain < st.length) {
+        const tip = st[Math.max(0, take - 1)];
+        x.beginPath(); x.arc(tip[0], tip[1], 36, 0, Math.PI * 2);
+        x.fillStyle = '#E67E1F'; x.fill();
+        x.lineWidth = 8; x.strokeStyle = '#FFFDF7'; x.stroke();
+      }
+      remain -= st.length;
+    }
+  }
+
+  function playStrokeDemo() {
+    if (!strokeState.open) return;
+    const item = strokeState.chars[strokeState.idx];
+    if (!item) return;
+    stopStrokeDemo();
+    const strokes = item.data.strokes;
+    const startAt = strokeState.strokeIdx < strokes.length ? strokeState.strokeIdx : 0;
+    const list = strokes.slice(startAt);
+    if (!list.length) return;
+    let totalPts = 0;
+    for (let i = 0; i < list.length; i++) totalPts += list[i].length;
+    const dur = Math.max(900, Math.min(6000, totalPts * 26));
+    const demo = { raf: 0, t0: (window.performance && performance.now ? performance.now() : Date.now()), dur: dur, list: list };
+    strokeState.demo = demo;
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    setStrokeMsg('👀 시범을 잘 보세요! 획순대로 써요.', '');
+    function frame(now) {
+      if (strokeState.demo !== demo || !strokeState.open) return;
+      const t = Math.min(1, (now - demo.t0) / demo.dur);
+      drawStrokeDemoFrame(demo, t);
+      if (t < 1) {
+        demo.raf = requestAnimationFrame(frame);
+      } else {
+        strokeState.demo = null;
+        renderStrokeCanvas();
+        setStrokeMsg('이제 따라 써 볼까요? 노란 점선을 따라 그어 보세요!', '');
+      }
+    }
+    demo.raf = requestAnimationFrame(frame);
+  }
+
+  /* ----- 연습장 캔버스 포인터 (펜+손 / 펜만 모두 적용 — 펜만일 땐 손가락·손바닥 터치 무시) ----- */
+  function strokeCanvasPos(ev) {
+    const c = el.strokeCanvas;
+    const r = c.getBoundingClientRect();
+    const px = (ev.clientX - r.left) / (r.width || 1) * SC_SIZE;
+    const py = (ev.clientY - r.top) / (r.height || 1) * SC_SIZE;
+    return { x: Math.max(0, Math.min(SC_SIZE, px)), y: Math.max(0, Math.min(SC_SIZE, py)) };
+  }
+
+  function onStrokePointerDown(ev) {
+    if (!strokeState.open) return;
+    if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+    if (palmBlocks(ev)) return; /* 펜만 모드: 손가락·손바닥 터치 무시 */
+    if (strokeState.demo) return;
+    const item = strokeState.chars[strokeState.idx];
+    if (!item || strokeState.strokeIdx >= item.data.strokes.length) return;
+    ev.preventDefault();
+    try { el.strokeCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
+    strokeState.pointerId = ev.pointerId;
+    strokeState.drawing = true;
+    strokeState.ink = [strokeCanvasPos(ev)];
+    setStrokeMsg('', '');
+    renderStrokeCanvas();
+  }
+
+  function onStrokePointerMove(ev) {
+    if (!strokeState.open || !strokeState.drawing || ev.pointerId !== strokeState.pointerId) return;
+    ev.preventDefault();
+    const list = strokeState.ink;
+    if (!list) return;
+    let evs = [ev];
+    if (typeof ev.getCoalescedEvents === 'function') {
+      try { const ce = ev.getCoalescedEvents(); if (ce && ce.length) evs = ce; } catch (e) {}
+    }
+    for (let i = 0; i < evs.length; i++) {
+      const p = strokeCanvasPos(evs[i]);
+      const last = list[list.length - 1];
+      if (!last || Math.hypot(p.x - last.x, p.y - last.y) >= 3) list.push(p);
+    }
+    renderStrokeCanvas();
+  }
+
+  function finishStrokeAttempt(ev) {
+    if (!strokeState.drawing) return;
+    if (ev && ev.pointerId !== undefined && strokeState.pointerId !== null && ev.pointerId !== strokeState.pointerId) return;
+    strokeState.drawing = false; strokeState.pointerId = null;
+    const item = strokeState.chars[strokeState.idx];
+    if (!item) { strokeState.ink = null; renderStrokeCanvas(); return; }
+    const strokes = item.data.strokes;
+    const cur = strokeState.strokeIdx;
+    const drawn = strokeState.ink || [];
+    const D = window.DiaryHangulStrokes;
+    const ok = !!(D && cur < strokes.length && D.validateStroke(drawn, strokes[cur]));
+    strokeState.ink = null;
+    if (ok) {
+      strokeState.strokeIdx = cur + 1;
+      if (strokeState.strokeIdx >= strokes.length) {
+        strokeState.done[strokeState.idx] = true;
+        renderStrokeChips();
+        const allDone = strokeState.done.length > 0 && strokeState.done.every(Boolean);
+        if (allDone) {
+          renderStrokeCanvas();
+          setStrokeMsg('🎉 마지막 글자까지 다 썼어요!', 'good');
+          showStrokeCelebration();
+          return;
+        }
+        renderStrokeCanvas();
+        setStrokeMsg('🎉 ' + item.ch + ' 완성! 다음 글자로 넘어가요!', 'good');
+        const finishedIdx = strokeState.idx;
+        setTimeout(function () {
+          if (!strokeState.open || strokeState.idx !== finishedIdx) return;
+          const nxt = nextStrokeIndex(finishedIdx + 1);
+          if (nxt >= 0) gotoStrokeChar(nxt);
+        }, 900);
+      } else {
+        renderStrokeCanvas();
+        setStrokeMsg('좋아요! ' + (strokeState.strokeIdx + 1) + '번 획을 써 보세요.', 'good');
+      }
+    } else {
+      renderStrokeCanvas();
+      setStrokeMsg(drawn.length <= 1 ? '콕 찍으면 안 돼요! 노란 점선을 쭉 따라 그어 보세요.' : '조금 아쉬워요! 노란 점선을 처음부터 끝까지 따라 그어 보세요.', 'bad');
+    }
   }
 
   /* ---------------- 사진 ---------------- */
@@ -2519,6 +3142,7 @@
       titleDataUrl: turl,
       titleRows: clampRows(ed.titleRows, 1, TITLE_MAX_ROWS),
       guideRows: cleanGuideRows(ed.guideRows),
+      plainRows: (Number(ed.plainRows) > 0 ? Math.max(PLAIN_MIN_ROWS, Math.min(PLAIN_MAX_ROWS, Math.round(Number(ed.plainRows)))) : 0),
       readText: ed.readText || '',
       drawIds: (ed.drawIds || []).slice(0, 3)
     };
@@ -2710,6 +3334,7 @@
       el.btnUseGuide.setAttribute('aria-pressed', ed.useGuide ? 'true' : 'false');
     }
     if (el.handGridRow) el.handGridRow.hidden = false;
+    refreshPlainRowUI();
   }
 
   function refreshEditorUI() {
@@ -2784,6 +3409,7 @@
       titleCur: null,
       titleRows: existing ? clampRows(existing.titleRows, 1, TITLE_MAX_ROWS) : 1,
       guideRows: cleanGuideRows(existing ? existing.guideRows : null),
+      plainRows: (existing && Number(existing.plainRows) > 0) ? Math.max(PLAIN_MIN_ROWS, Math.min(PLAIN_MAX_ROWS, Math.round(Number(existing.plainRows)))) : 0,
       activeField: 'body',
       readText: existing ? (existing.readText || '') : '',
       drawIds: (existing && Array.isArray(existing.drawIds)) ? existing.drawIds.filter(function (id) { return !!drawElementById(id); }).slice(0, 3) : [],
@@ -2876,14 +3502,20 @@
       el.pvBodyRow.hidden = false;
       el.pvBody.textContent = body;
       el.pvBody.classList.remove('card-empty');
+      /* 🖨️ 긴 글은 인쇄 1페이지에 들어가도록 글자 크기를 단계적으로 줄여요 */
+      const blen = body.trim().length;
+      el.pvBody.classList.toggle('is-long', blen > 280);
+      el.pvBody.classList.toggle('is-xlong', blen > 560);
+      el.pvBody.classList.toggle('is-xxlong', blen > 900);
     } else if (!src && !title && !titleImg && !hand) {
       el.pvBodyRow.hidden = false;
       el.pvBody.textContent = '아직 내용이 없어요.';
       el.pvBody.classList.add('card-empty');
+      el.pvBody.classList.remove('is-long', 'is-xlong', 'is-xxlong');
     } else {
       el.pvBodyRow.hidden = true;
       el.pvBody.textContent = '';
-      el.pvBody.classList.remove('card-empty');
+      el.pvBody.classList.remove('card-empty', 'is-long', 'is-xlong', 'is-xxlong');
     }
     const mlist = entryMoodDefs(entry);
     if (mlist.length) {
@@ -3518,9 +4150,10 @@
       const s = $('screen-' + names[i]);
       if (s) s.hidden = (names[i] !== name);
     }
+    if (strokeState.open) closeStrokePractice();
     window.scrollTo(0, 0);
-    if (name === 'editor') { setHandToolsHidden(false); setDrawToolsHidden(true); syncHandToolsHeight(); scheduleBars(); }
-    else { setHandToolsHidden(false); setDrawToolsHidden(true); }
+    if (name === 'editor') { peekShown = false; setHandToolsHidden(false); setDrawToolsHidden(true); syncHandToolsHeight(); scheduleBars(); }
+    else { peekShown = false; setHandToolsHidden(false); setDrawToolsHidden(true); renderGuidePeek(); }
   }
 
   async function applyRoute() {
@@ -3758,8 +4391,11 @@
       refreshHandToolUI();
       renderHandCanvas();
       updateHandHint();
+      refreshHandToolsVisibility();
       markDirty();
     });
+    if (el.btnPlainRowAdd) el.btnPlainRowAdd.addEventListener('click', addPlainRow);
+    if (el.btnPlainRowSub) el.btnPlainRowSub.addEventListener('click', removePlainRow);
     el.handPaperChips.addEventListener('click', function (ev) {
       const btn = ev.target.closest ? ev.target.closest('.chip') : null;
       const ed = state.editor;
@@ -3856,6 +4492,7 @@
         const p = handPos(evs[i]);
         addHandPoint(ed.handCur, p.x, p.y);
       }
+      scheduleGuidePeek(); /* 위 글 보며 쓰기 미리보기도 실시간으로 따라 그려요 */
     });
     function endHandStroke(ev) {
       const ed = state.editor;
@@ -3968,6 +4605,49 @@
       toast('읽은 일기를 지웠어요.');
     });
 
+    // 👀 위 글 보며 쓰기 — 접기 / 펼치기
+    if (el.btnPeekToggle) {
+      el.btnPeekToggle.addEventListener('click', function () {
+        peekCollapsed = !peekCollapsed;
+        renderGuidePeek();
+      });
+    }
+
+    // ✍️ 내 일기 글자 획순 연습하기
+    if (el.btnStrokePractice) {
+      el.btnStrokePractice.addEventListener('click', function () {
+        const ed = state.editor;
+        openStrokePractice(ed ? (ed.readText || '') : '');
+      });
+    }
+    if (el.strokeModal) {
+      el.btnStrokeClose.addEventListener('click', closeStrokePractice);
+      el.btnStrokeStart.addEventListener('click', function () { startStrokeText(el.strokeInput.value); });
+      el.strokeInput.addEventListener('keydown', function (ev) {
+        if (ev.key === 'Enter') { ev.preventDefault(); startStrokeText(el.strokeInput.value); }
+      });
+      el.strokeChips.addEventListener('click', function (ev) {
+        const btn = ev.target.closest ? ev.target.closest('[data-chi]') : null;
+        if (!btn) return;
+        gotoStrokeChar(Number(btn.dataset.chi));
+      });
+      el.btnStrokeDemo.addEventListener('click', playStrokeDemo);
+      el.btnStrokeRedo.addEventListener('click', redoStrokeChar);
+      el.btnStrokePrev.addEventListener('click', function () {
+        if (strokeState.idx > 0) gotoStrokeChar(strokeState.idx - 1);
+        else toast('첫 글자예요!');
+      });
+      el.btnStrokeNext.addEventListener('click', function () {
+        if (strokeState.idx < strokeState.chars.length - 1) gotoStrokeChar(strokeState.idx + 1);
+        else toast('마지막 글자예요!');
+      });
+      el.btnStrokeAgain.addEventListener('click', restartStrokePractice);
+      el.strokeCanvas.addEventListener('pointerdown', onStrokePointerDown);
+      el.strokeCanvas.addEventListener('pointermove', onStrokePointerMove);
+      el.strokeCanvas.addEventListener('pointerup', finishStrokeAttempt);
+      el.strokeCanvas.addEventListener('pointercancel', finishStrokeAttempt);
+    }
+
     // 💡 단계별 그림 도우미
     el.btnShowSteps.addEventListener('click', function () {
       const ed = state.editor; if (!ed) return;
@@ -4074,7 +4754,11 @@
     el.confirmOk.addEventListener('click', function () { closeConfirm(true); });
     el.confirmCancel.addEventListener('click', function () { closeConfirm(false); });
     el.confirmOverlay.addEventListener('click', function (ev) { if (ev.target === el.confirmOverlay) closeConfirm(false); });
-    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !el.confirmOverlay.hidden) closeConfirm(false); });
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key !== 'Escape') return;
+      if (!el.confirmOverlay.hidden) { closeConfirm(false); return; }
+      if (strokeState.open) closeStrokePractice();
+    });
 
     // 날짜가 바뀌면 달력 다시 그리기 (앱을 오래 열어 둔 경우)
     document.addEventListener('visibilitychange', function () {
