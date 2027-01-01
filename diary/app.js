@@ -237,7 +237,8 @@
       'weatherChips', 'moodChips',
       'tabDraw', 'tabPhoto', 'panelDraw', 'panelPhoto',
       'canvasWrap', 'drawCanvas', 'canvasHint', 'stickerList', 'palette',
-      'toolPen', 'toolEraser', 'sizeGroup', 'btnUndo', 'btnClear', 'bgList', 'btnDrawGrid',
+      'toolPen', 'toolEraser', 'toolPastel', 'toolPaint', 'sizeGroup', 'btnUndo', 'btnClear', 'bgList', 'btnDrawGrid',
+      'drawTools', 'drPalmBoth', 'drPalmPen',
       'photoEmpty', 'btnPickPhoto', 'photoInput', 'photoPreviewWrap', 'photoPreview',
       'btnRotatePhoto', 'btnChangePhoto', 'btnDeletePhoto',
       'promptBubble', 'promptText', 'legacyBody', 'fieldNote',
@@ -249,7 +250,7 @@
       'btnPalmBoth', 'btnPalmPen',
       'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readTextDiv', 'btnReadClear',
       'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
-      'stepDock', 'dockEmpty', 'btnDockPick', 'drawHelper',
+      'stepDock', 'dockEmpty', 'btnDockPick', 'drawHelper', 'dockBody', 'btnDockToggle', 'drawStage',
       'btnDice',
       'btnSave', 'btnPreview', 'btnDelete',
       'btnPvBack', 'printArea', 'diaryCard', 'pvDate', 'pvWeather', 'pvPicWrap', 'pvPic',
@@ -427,6 +428,7 @@
         color: /^#[0-9a-fA-F]{6}$/.test(op.color || '') ? op.color : '#40342E',
         size: (Number(op.size) > 0 ? Math.min(120, Number(op.size)) : 12),
         eraser: !!op.eraser,
+        brush: (op.brush === 'pastel' || op.brush === 'paint') ? op.brush : 'crayon',
         points: pts
       };
     }
@@ -725,6 +727,74 @@
     return pat;
   }
 
+  /* ---------------- 🖌️ 그림 브러시 3종: 크레파스(기본·고운 획) / 파스텔(보송보송) / 물감(촉촉 번짐) ---------------- */
+  function brushSeedOf(op) {
+    const p = (op.points && op.points[0]) || [0, 0];
+    const h = (Math.round(p[0] * 7) * 73856093) ^ (Math.round(p[1] * 13) * 19349663) ^ ((op.brush === 'pastel' ? 17 : 53) * 83492791);
+    return (h >>> 0) || 1;
+  }
+  function brushRand(seed, i) {
+    let x = (seed + Math.imul(i + 1, 0x9E3779B1)) >>> 0;
+    x ^= x >>> 15; x = Math.imul(x, 0x85EBCA6B) >>> 0; x ^= x >>> 13; x = Math.imul(x, 0xC2B2AE35) >>> 0; x ^= x >>> 16;
+    return (x >>> 0) / 4294967296;
+  }
+  /* op의 i번째 점으로 이어지는 한 구간(첫 점 i=0은 시작 점)을 브러시 질감으로 그려요.
+     점 순서·좌표만으로 결과가 정해져서 그리는 중(paintIncrement)과 다시 그릴 때(renderCanvas·저장)가 똑같아요. */
+  function paintBrushSeg(x, op, i) {
+    const pts = op.points;
+    const p = pts[i];
+    if (!p) return;
+    const r = Math.max(2, op.size * (op.brush === 'paint' ? 0.85 : 0.62));
+    const seed = brushSeedOf(op);
+    const prev = i > 0 ? pts[i - 1] : null;
+    const dx = prev ? p[0] - prev[0] : 0, dy = prev ? p[1] - prev[1] : 0;
+    const dist = prev ? Math.hypot(dx, dy) : 0;
+    const gap = Math.max(1.2, r * (op.brush === 'paint' ? 0.62 : 0.78));
+    const n = Math.max(1, Math.min(24, Math.ceil(dist / gap)));
+    x.save();
+    x.fillStyle = op.color;
+    x.strokeStyle = op.color;
+    x.globalCompositeOperation = 'source-over';
+    if (op.brush === 'pastel') {
+      /* 🫧 파스텔: 보송보송한 분필 느낌 — 넓고 옅은 바탕 획(globalAlpha 0.30) + globalAlpha 0.48 알갱이·비산 입자 */
+      const lw = Math.max(4, op.size * 1.15);
+      x.lineWidth = lw; x.lineCap = 'round'; x.lineJoin = 'round';
+      x.globalAlpha = 0.30;
+      if (!prev) { x.beginPath(); x.arc(p[0], p[1], lw / 2, 0, Math.PI * 2); x.fill(); }
+      else { x.beginPath(); x.moveTo(prev[0], prev[1]); x.lineTo(p[0], p[1]); x.stroke(); }
+      const gap2 = Math.max(1.5, r * 0.5);
+      const n2 = Math.max(1, Math.min(24, Math.ceil(dist / gap2)));
+      for (let k = (prev ? 1 : 0); k <= (prev ? n2 : 1); k++) {
+        const t = prev ? k / n2 : 0;
+        const cx = prev ? prev[0] + dx * t : p[0];
+        const cy = prev ? prev[1] + dy * t : p[1];
+        const s1 = brushRand(seed, i * 41 + k * 9), s2 = brushRand(seed, i * 41 + k * 9 + 1), s3 = brushRand(seed, i * 41 + k * 9 + 2);
+        x.globalAlpha = 0.48;
+        x.beginPath(); x.arc(cx + (s1 - 0.5) * r * 1.5, cy + (s2 - 0.5) * r * 1.5, r * (0.24 + 0.22 * s3), 0, Math.PI * 2); x.fill();
+        /* 바깥으로 톡톡 튀는 작은 입자 2개 */
+        x.globalAlpha = 0.32;
+        const s4 = brushRand(seed, i * 41 + k * 9 + 3), s5 = brushRand(seed, i * 41 + k * 9 + 4);
+        x.beginPath(); x.arc(cx + (s4 - 0.5) * r * 2.1, cy + (s5 - 0.5) * r * 2.1, r * 0.17, 0, Math.PI * 2); x.fill();
+        x.beginPath(); x.arc(cx + (s5 - 0.5) * r * 1.9, cy + (s4 - 0.5) * r * 1.9, r * 0.13, 0, Math.PI * 2); x.fill();
+      }
+    } else {
+      /* 🎨 물감: globalAlpha 0.32 — 넓은 원형 브러시 + shadowBlur 은은한 번짐 (겹쳐 칠할수록 색이 깊어져요) */
+      x.globalAlpha = 0.32;
+      x.shadowColor = op.color;
+      x.shadowBlur = r * 1.15;
+      x.shadowOffsetX = 0; x.shadowOffsetY = 0;
+      for (let k = 0; k <= n; k++) {
+        const t = n ? k / n : 0;
+        const cx = prev ? prev[0] + dx * t : p[0];
+        const cy = prev ? prev[1] + dy * t : p[1];
+        const s1 = brushRand(seed, i * 29 + k * 5);
+        const wob = (s1 - 0.5) * r * 0.22;
+        x.beginPath(); x.arc(cx + wob, cy - wob * 0.6, r * (0.82 + s1 * 0.16), 0, Math.PI * 2); x.fill();
+      }
+    }
+    x.restore();
+  }
+
   function drawOp(x, op, bg) {
     if (op.type === 'stamp') {
       x.save();
@@ -737,6 +807,11 @@
     }
     const pts = op.points;
     if (!pts || !pts.length) return;
+    if (!op.eraser && op.brush && op.brush !== 'crayon') {
+      /* 파스텔·물감은 알갱이/번짐 점으로 그려요 */
+      for (let i = 0; i < pts.length; i++) paintBrushSeg(x, op, i);
+      return;
+    }
     x.save();
     x.lineCap = 'round';
     x.lineJoin = 'round';
@@ -782,6 +857,11 @@
     const ed = state.editor;
     const x = getCtx();
     const pts = op.points;
+    if (!op.eraser && op.brush && op.brush !== 'crayon') {
+      /* 파스텔·물감: 새 점으로 이어지는 구간만 같은 질감으로 채워요 */
+      paintBrushSeg(x, op, n - 1);
+      return;
+    }
     x.save();
     x.lineCap = 'round';
     x.lineJoin = 'round';
@@ -1202,9 +1282,44 @@
     renderGuidePeek();
   }
 
-  /* ---------------- 👀 위 글 보며 쓰기 (문장 합치기 쓸 때 언제~느낌을 함께 보는 미니 미리보기) ---------------- */
+  /* ---------------- 👀 위 글 보며 쓰기 (문장 합치기 칸이 화면에 보일 때만: 언제~느낌 전체를 한눈에 축소해 보여 줘요) ---------------- */
   let peekCollapsed = false;
   let peekRaf = 0;
+  let peekShown = false;   /* 지금 화면에 떠 있는지 — 경계에서 켜졌다 꺼졌다 하지 않게 판단 기준을 조금 달리해요 */
+  let htHidden = false;    /* ③ 그림 그리기 구간으로 내려오면 손글씨 도구막대를 잠시 숨겨요 (그림판을 가리지 않게) */
+
+  function setHandToolsHidden(hide) {
+    hide = !!hide;
+    if (hide === htHidden) return;
+    htHidden = hide;
+    document.documentElement.classList.toggle('ht-tools-hidden', htHidden);
+  }
+
+  /* 지금 스크롤 위치가 ③ 그림 그리기 구간인지 — 그림 도우미(#drawStage) 윗선이 화면 위로 올라왔는지로 판단해요 */
+  function setDrawToolsHidden(hide) {
+    hide = !!hide;
+    if (!el.drawTools) return;
+    el.drawTools.hidden = hide;
+  }
+  function refreshHandToolsVisibility() {
+    const ed = state.editor;
+    if (!ed || state.screen !== 'editor' || !el.handTools) { setHandToolsHidden(false); setDrawToolsHidden(true); return; }
+    const stage = el.drawStage || el.panelDraw;
+    let inDraw = false;
+    if (stage && stage.getBoundingClientRect) {
+      const r = stage.getBoundingClientRect();
+      if (r.height > 0) {
+        const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+        /* 그림 구간에 들어가면 숨기고(화면 위 30% 선), 위로 되돌아오면(36% 선) 다시 보여요 */
+        const line = vh * (htHidden ? 0.36 : 0.30);
+        inDraw = r.top < line;
+      }
+    }
+    setHandToolsHidden(inDraw);
+    /* 그림 구간에서는 손글씨 막대 대신 그림 전용 플로팅 막대가 화면 맨 위에 따라와요 (두 겹 침 없음) */
+    const drawOn = inDraw && ed.artMode !== 'photo' && !(el.panelDraw && el.panelDraw.hidden);
+    setDrawToolsHidden(!drawOn);
+  }
 
   function guidePeekCropH(ed) {
     /* 잘라서 보여 줄 부분 = 언제·어디서·누구와·무엇을·느낌 (문장 합치기 위까지) */
@@ -1212,12 +1327,51 @@
     return Math.max(1, Math.round(lay.topH));
   }
 
+  /* 지금 스크롤 위치에서 '문장 합치기' 칸이 화면에 보이는지 — handCanvas 안 문장 합치기 섹션의 y범위와 화면을 비교해요 */
+  function guidePeekInView(ed) {
+    const c = el.handCanvas;
+    if (!c || !c.height || !c.getBoundingClientRect) return false;
+    const r = c.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return false;
+    const lay = guideLayout(ed.handGrid, ed);
+    const sec = lay.secs[5];
+    const k = r.height / c.height;
+    const secTop = r.top + sec.top * k;
+    const secBottom = r.top + sec.bottom * k;
+    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
+    if (vh <= 0) return false;
+    /* 보이기 시작: 문장 합치기 윗선이 화면 위쪽 60% 선까지 올라오고 윗부분이 도구막대 아래에 남아 있을 때
+       이미 떠 있으면 66% 선까지 버텨요 (문장 합치기에서 위로 조금 올려도 깜빡이지 않게) */
+    const line = vh * (peekShown ? 0.66 : 0.60);
+    let topLine = 60;
+    if (el.handTools) {
+      const t = el.handTools.getBoundingClientRect();
+      if (t.height > 0) topLine = t.bottom + 4;
+    }
+    return secTop <= line && secBottom > topLine;
+  }
+
+  /* 미리보기 상자(화면 위에 고정)를 손글씨 칸과 같은 너비·가로 위치로 맞춰요 — 켜고 꺼도 글씨 칸이 밀리지 않아요 */
+  function syncGuidePeekBox() {
+    const g = el.guidePeek, w = el.handWrap;
+    if (!g || !w) return;
+    const r = w.getBoundingClientRect();
+    if (r.width > 0) {
+      g.style.left = r.left.toFixed(2) + 'px';
+      g.style.width = r.width.toFixed(2) + 'px';
+    }
+  }
+
   function renderGuidePeek() {
+    refreshHandToolsVisibility();
     const ed = state.editor;
     if (!ed || !el.guidePeek) return;
-    const show = !!ed.useGuide;
+    /* 위 글 보며 쓰기는 문장 합치기 칸이 화면에 보일 때만! (라벨 OFF·다른 화면이면 숨김) */
+    const show = !!ed.useGuide && state.screen === 'editor' && !htHidden && guidePeekInView(ed);
+    peekShown = show;
     el.guidePeek.hidden = !show;
     if (!show) return;
+    syncGuidePeekBox();
     const cropH = guidePeekCropH(ed);
     el.guidePeek.classList.toggle('is-collapsed', peekCollapsed);
     el.btnPeekToggle.textContent = peekCollapsed ? '펼치기 ▾' : '접기 ▴';
@@ -1226,16 +1380,18 @@
     if (c.width !== HAND_W || c.height !== cropH) { c.width = HAND_W; c.height = cropH; }
     if (!peekCollapsed) {
       const scroller = el.peekScroll;
-      const avail = Math.max(120, Math.floor(scroller.clientWidth || 320));
-      let maxH = 150;
+      const body = el.peekBody || scroller;
+      /* 너비: 미리보기 상자 안쪽 전체 (스크롤 상자는 내용 너비에 맞춰 가운데 정렬) */
+      const availW = Math.max(100, Math.floor(body.clientWidth || 300));
+      let availH = 120;
       try {
-        const cs = getComputedStyle(scroller).maxHeight;
-        if (cs && cs !== 'none') maxH = parseFloat(cs) || 150;
+        const cs = getComputedStyle(scroller);
+        const mh = parseFloat(cs.maxHeight);
+        const bw = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
+        if (mh > 0) availH = Math.max(60, Math.floor(mh - bw));
       } catch (e) {}
-      /* 높이 제한 안에 쏙 들어가게 줄이고, 너무 작아지면(줄이 많을 때) 최소 너비로 두고 세로 스크롤 */
-      let scale = Math.min(avail / HAND_W, maxH / cropH);
-      const minScale = Math.min(300, avail) / HAND_W;
-      if (scale < minScale) scale = minScale;
+      /* 가로(fitWidth)·세로(fitHeight)를 모두 만족하는 배율 — 언제~느낌 전체가 세로 스크롤 없이 한눈에 쏙 들어가요 */
+      const scale = Math.min(availW / HAND_W, availH / cropH);
       c.style.width = Math.max(1, Math.round(HAND_W * scale)) + 'px';
       c.style.height = Math.max(1, Math.round(cropH * scale)) + 'px';
     }
@@ -1271,14 +1427,16 @@
   }
 
   function refreshPalmUI() {
-    if (el.btnPalmBoth) {
-      el.btnPalmBoth.classList.toggle('is-on', palmMode === 'both');
-      el.btnPalmBoth.setAttribute('aria-pressed', palmMode === 'both' ? 'true' : 'false');
-    }
-    if (el.btnPalmPen) {
-      el.btnPalmPen.classList.toggle('is-on', palmMode === 'pen');
-      el.btnPalmPen.setAttribute('aria-pressed', palmMode === 'pen' ? 'true' : 'false');
-    }
+    [el.btnPalmBoth, el.drPalmBoth].forEach(function (b) {
+      if (!b) return;
+      b.classList.toggle('is-on', palmMode === 'both');
+      b.setAttribute('aria-pressed', palmMode === 'both' ? 'true' : 'false');
+    });
+    [el.btnPalmPen, el.drPalmPen].forEach(function (b) {
+      if (!b) return;
+      b.classList.toggle('is-on', palmMode === 'pen');
+      b.setAttribute('aria-pressed', palmMode === 'pen' ? 'true' : 'false');
+    });
   }
 
   function setPalmMode(mode, silent) {
@@ -1330,6 +1488,7 @@
     if (!el.handTools) return;
     const h = el.handTools.offsetHeight;
     if (h > 0) document.documentElement.style.setProperty('--ht-tools-h', h + 'px');
+    scheduleGuidePeek();
   }
 
   function paintHandIncrement(op, n) {
@@ -1810,7 +1969,7 @@
       '<circle cx="50" cy="15" r="9"/>',
       '<path d="M42 42 L58 54 M58 42 L42 54 M44 36 L56 46 M56 36 L44 46"/><circle cx="50" cy="4" r="3"/>'
     ] },
-    { id: 'person', name: '웃는 아이', emoji: '😊', keys: ['엄마', '아빠', '친구', '동생', '언니', '오빠', '가족', '할머니', '할아버지', '웃었', '웃음', '신나', '기뻤', '좋았', '재밌'], steps: [
+    { id: 'person', name: '웃는 아이', emoji: '😊', keys: ['친구', '동생', '언니', '오빠', '가족', '할머니', '할아버지', '웃었', '웃음', '신나', '기뻤', '좋았', '재밌'], steps: [
       '<circle cx="50" cy="20" r="12"/>',
       '<path d="M41 32 L33 56 H 67 L59 32 Z"/>',
       '<path d="M41 37 L25 45 M59 37 L75 45"/><path d="M44 56 V 68 M56 56 V 68"/>',
@@ -1839,6 +1998,31 @@
       '<path d="M20 12 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z"/>',
       '<path d="M80 42 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z"/>',
       '<circle cx="44" cy="34" r="1.5" fill="currentColor" stroke="none"/><circle cx="56" cy="34" r="1.5" fill="currentColor" stroke="none"/><path d="M44 40 q 6 5 12 0"/><circle cx="78" cy="14" r="2"/><circle cx="16" cy="52" r="2"/>'
+    ] },
+    /* 👨👩🧒 가족 얼굴 3종 + 🧱 레고 블록 (4단계 따라 그리기) */
+    { id: 'dadface', name: '아빠 얼굴', emoji: '👨', keys: ['아빠'], steps: [
+      '<circle cx="50" cy="36" r="21"/>',
+      '<path d="M29 34 Q 29 13 50 13 Q 71 13 71 34 Q 62 26 50 26 Q 38 26 29 34 Z"/>',
+      '<circle cx="28" cy="38" r="4"/><circle cx="72" cy="38" r="4"/><path d="M43 57 v6 M57 57 v6"/><path d="M29 72 q 21 -15 42 0"/>',
+      '<path d="M40 32 q 4 -3 8 0 M52 32 q 4 -3 8 0"/><circle cx="44" cy="38" r="1.8" fill="currentColor" stroke="none"/><circle cx="56" cy="38" r="1.8" fill="currentColor" stroke="none"/><path d="M50 41 q -2 4 1 5"/><path d="M43 50 q 7 5 14 0"/>'
+    ] },
+    { id: 'momface', name: '엄마 얼굴', emoji: '👩', keys: ['엄마'], steps: [
+      '<circle cx="50" cy="36" r="21"/>',
+      '<path d="M30 32 Q 30 12 50 12 Q 70 12 70 32"/><path d="M30 32 Q 23 46 27 62"/><path d="M70 32 Q 77 46 73 62"/>',
+      '<circle cx="30" cy="38" r="4"/><circle cx="70" cy="38" r="4"/><path d="M43 57 v6 M57 57 v6"/><path d="M29 72 q 21 -15 42 0"/>',
+      '<circle cx="44" cy="38" r="1.8" fill="currentColor" stroke="none"/><circle cx="56" cy="38" r="1.8" fill="currentColor" stroke="none"/><path d="M39 35 l4 -2 M61 35 l-4 -2"/><circle cx="38" cy="46" r="2.4"/><circle cx="62" cy="46" r="2.4"/><path d="M43 50 q 7 6 14 0"/>'
+    ] },
+    { id: 'kidface', name: '아이 얼굴', emoji: '🧒', keys: ['나', '아이', '내가'], steps: [
+      '<circle cx="50" cy="40" r="20"/>',
+      '<path d="M30 37 Q 30 16 50 16 Q 70 16 70 37 Q 64 28 57 28 Q 52 22 46 28 Q 38 28 30 37 Z"/>',
+      '<circle cx="29" cy="42" r="4"/><circle cx="71" cy="42" r="4"/><path d="M44 60 v5 M56 60 v5"/><path d="M30 72 q 20 -14 40 0"/>',
+      '<circle cx="43" cy="42" r="2.2" fill="currentColor" stroke="none"/><circle cx="57" cy="42" r="2.2" fill="currentColor" stroke="none"/><circle cx="38" cy="49" r="2.6"/><circle cx="62" cy="49" r="2.6"/><path d="M44 52 q 6 6 12 0"/>'
+    ] },
+    { id: 'lego', name: '레고 블록', emoji: '🧱', keys: ['레고', '블록', '블럭'], steps: [
+      '<rect x="14" y="46" width="72" height="22" rx="3"/><rect x="21" y="39" width="11" height="7" rx="2"/><rect x="37" y="39" width="11" height="7" rx="2"/><rect x="53" y="39" width="11" height="7" rx="2"/><rect x="69" y="39" width="11" height="7" rx="2"/>',
+      '<rect x="26" y="26" width="40" height="20" rx="3"/><rect x="32" y="19" width="11" height="7" rx="2"/><rect x="49" y="19" width="11" height="7" rx="2"/>',
+      '<rect x="38" y="9" width="24" height="17" rx="3"/><rect x="45" y="3" width="10" height="6" rx="2"/>',
+      '<circle cx="25" cy="57" r="4"/><circle cx="36" cy="57" r="4"/><circle cx="47" cy="57" r="4"/><circle cx="34" cy="36" r="3"/><path d="M72 52 l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2 z"/>'
     ] }
   ];
 
@@ -1848,7 +2032,8 @@
     { id: 'birthday', name: '생일 축하', emoji: '🎂', ids: ['cake', 'balloon', 'person'], guide: '왼쪽에 케이크, 가운데 하트 풍선, 오른쪽에 웃는 내 얼굴을 그려 봐요!' },
     { id: 'snowman', name: '눈사람 만들기', emoji: '☃️', ids: ['snowman', 'person', 'sparkle'], guide: '왼쪽에 눈사람, 가운데 웃는 내 얼굴, 오른쪽에 반짝별을 그려 봐요!' },
     { id: 'cartrip', name: '자동차 여행', emoji: '🚗', ids: ['car', 'tree', 'suncloud'], guide: '왼쪽에 자동차, 가운데 나무, 오른쪽에 해와 구름을 그려 봐요!' },
-    { id: 'home', name: '우리 집과 가족', emoji: '🏠', ids: ['house', 'person', 'heart'], guide: '왼쪽에 우리 집, 가운데 웃는 우리 가족, 오른쪽에 하트를 그려 봐요!' }
+    { id: 'home', name: '우리 집과 가족', emoji: '🏠', ids: ['house', 'person', 'heart'], guide: '왼쪽에 우리 집, 가운데 웃는 우리 가족, 오른쪽에 하트를 그려 봐요!' },
+    { id: 'legoplay', name: '레고 놀이', emoji: '🧱', ids: ['dadface', 'lego', 'kidface'], guide: '왼쪽에 아빠, 오른쪽에 나, 가운데에 알록달록 레고 블록을 그려 봐요!' }
   ];
 
   function drawElementById(id) {
@@ -1905,16 +2090,36 @@
     }
     return composeDrawGuide(ids);
   }
+  /* 낱말 경계를 살펴야 하는 키워드: '나'(하나·만나·나비처럼 다른 낱말 속 글자에 걸리지 않게), '아이'(아이스크림 제외), '새'(새로·새벽·새싹 제외) */
+  function drawKeyIndex(text, key) {
+    if (!key) return -1;
+    if (key === '나') {
+      const re = /(^|[^가-힣])나(?=$|[^가-힣]|는|랑|와|도|를|가|만|한테|에게|처럼|보다|야|아|요|서|부터|까지)/;
+      const m = re.exec(text);
+      return m ? m.index + m[1].length : -1;
+    }
+    let from = 0;
+    while (true) {
+      const p = text.indexOf(key, from);
+      if (p < 0) return -1;
+      if (key === '아이' && text.substr(p, 5) === '아이스크림') { from = p + 2; continue; }
+      if (key === '새' && /^새(로|벽|싹|우|해|것|끼)/.test(text.substr(p, 2))) { from = p + 1; continue; }
+      return p;
+    }
+  }
+  /* 감정·분위기 낱말(웃는 아이·하트·반짝별)은 실제 사물이 있을 때 뒤로 밀어요 */
+  function drawIsDeco(id) { return id === 'person' || id === 'heart' || id === 'sparkle'; }
   function computeDrawRec(ed) {
     const text = ((ed.title || '') + ' ' + (ed.body || '') + ' ' + (ed.readText || '')).replace(/\s+/g, ' ');
-    const out = { combos: [], single: null, matched: [] };
+    const out = { combos: [], single: null, matched: [], picks: [], scene: null, guide: '' };
     if (!text.trim()) return out;
     const matched = [];
     for (let i = 0; i < DRAW_ELEMENTS.length; i++) {
       const e = DRAW_ELEMENTS[i];
       let pos = -1;
       for (let k = 0; k < e.keys.length; k++) {
-        const p = text.indexOf(e.keys[k]);
+        /* 조사·어미가 붙어도 낱말 줄기가 들어 있으면 찾아요 (아빠와·집에서·고양이에게·레고를·먹었다 …) */
+        const p = drawKeyIndex(text, e.keys[k]);
         if (p >= 0 && (pos < 0 || p < pos)) pos = p;
       }
       if (pos >= 0) matched.push({ el: e, pos: pos });
@@ -1923,26 +2128,44 @@
     out.matched = matched.map(function (m) { return m.el; });
     if (!out.matched.length) return out;
     out.single = out.matched[0];
-    if (out.matched.length >= 2) {
-      const isDeco = function (id) { return id === 'person' || id === 'heart' || id === 'sparkle'; };
-      const main = out.matched.find(function (e) { return !isDeco(e.id); }) || out.matched[0];
-      const rest = out.matched.filter(function (e) { return e.id !== main.id; });
-      const prop = rest.find(function (e) { return !isDeco(e.id); }) || rest[0] || null;
-      const third = rest.find(function (e) { return e !== prop && !isDeco(e.id); }) || null;
-      const add = function (ids) {
-        const uniq = [];
-        for (let i = 0; i < ids.length && uniq.length < 3; i++) {
-          if (ids[i] && uniq.indexOf(ids[i]) < 0 && drawElementById(ids[i])) uniq.push(ids[i]);
-        }
-        if (uniq.length < 2) return;
-        const sig = uniq.join(',');
-        if (out.combos.some(function (c) { return c.ids.join(',') === sig; })) return;
-        out.combos.push({ ids: uniq, guide: composeDrawGuide(uniq) });
-      };
-      add([main.id, prop ? prop.id : 'heart', 'person']);
-      add([main.id, prop ? prop.id : 'sparkle', 'heart']);
-      add([main.id, third ? third.id : 'sparkle', 'person']);
-      out.combos = out.combos.slice(0, 3);
+    const hasId = function (id) { return out.matched.some(function (e) { return e.id === id; }); };
+    /* 장면 예시에 속한 요소가 2개 이상 나오면 그 장면을 추천해요 (예: 아빠와 레고 → 🧱 레고 놀이) — 사물·사람 요소에 점수를 더 줘요 */
+    let best = null, bestScore = -1;
+    for (let i = 0; i < DRAW_SCENES.length; i++) {
+      const sc = DRAW_SCENES[i];
+      let cnt = 0, w = 0, firstPos = 1e9;
+      for (let k = 0; k < sc.ids.length; k++) {
+        if (!hasId(sc.ids[k])) continue;
+        cnt++;
+        w += drawIsDeco(sc.ids[k]) ? 1 : 2;
+        const m = matched.find(function (x) { return x.el.id === sc.ids[k]; });
+        if (m && m.pos < firstPos) firstPos = m.pos;
+      }
+      if (cnt >= 2) {
+        const score = w * 1000 + cnt * 100 - firstPos;
+        if (score > bestScore) { bestScore = score; best = sc; }
+      }
+    }
+    out.scene = best;
+    /* 일기에 나온 실제 사물·사람 요소를 앞에 두고 최대 3개 (웃는 아이·하트·반짝별 같은 분위기 요소는 실제 요소가 있으면 빼요)
+       장면이 골라지면 그 장면에 나오는 요소를 먼저 담아요 (예: 나·아빠·집·블록 → 나·아빠·블록) */
+    const real = out.matched.filter(function (e) { return !drawIsDeco(e.id); });
+    let pool = real.length ? real : out.matched;
+    if (best) {
+      const inScene = pool.filter(function (e) { return best.ids.indexOf(e.id) >= 0; });
+      const others = pool.filter(function (e) { return best.ids.indexOf(e.id) < 0; });
+      pool = inScene.concat(others);
+    }
+    out.picks = pool.slice(0, 3);
+    const pickIds = out.picks.map(function (e) { return e.id; });
+    if (best) {
+      out.combos.push({ ids: best.ids.slice(), guide: best.guide, sceneId: best.id });
+      out.guide = '일기에 나온 ' + out.picks.map(function (e) { return e.name; }).join(' · ') + ' — ' + best.guide;
+    } else if (out.picks.length >= 2) {
+      out.combos.push({ ids: pickIds.slice(), guide: composeDrawGuide(pickIds) });
+      out.guide = out.combos[0].guide;
+    } else {
+      out.guide = composeDrawGuide([pickIds[0]]);
     }
     return out;
   }
@@ -1951,31 +2174,45 @@
     if (!ed) return;
     const rec = computeDrawRec(ed);
     const parts = [];
-    if (rec.combos.length) {
-      parts.push('<div class="dh-rectitle">✨ 이런 장면 어때요?</div>');
-      parts.push('<div class="dh-recchips">' + rec.combos.map(function (c, i) {
-        const on = ed.drawIds.length === c.ids.length && c.ids.every(function (id, k) { return ed.drawIds[k] === id; });
-        return '<button type="button" class="dh-combo' + (on ? ' is-on' : '') + '" data-combo="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + c.ids.map(function (id) {
-          const e2 = drawElementById(id);
-          return e2 ? (e2.emoji + ' ' + esc(e2.name)) : '';
-        }).join(' + ') + '</button>';
-      }).join('') + '</div>');
-      let guide = '';
-      for (let i = 0; i < rec.combos.length; i++) {
-        const c = rec.combos[i];
-        if (ed.drawIds.length === c.ids.length && c.ids.every(function (id, k) { return ed.drawIds[k] === id; })) { guide = c.guide; break; }
-      }
-      if (!guide) guide = rec.combos[0].guide;
-      parts.push('<div class="dh-guide">' + esc(guide) + '</div>');
-    } else if (rec.single) {
-      const e = rec.single;
-      const on = ed.drawIds.length === 1 && ed.drawIds[0] === e.id;
+    const isOnIds = function (ids) {
+      return ed.drawIds.length === ids.length && ids.every(function (id, k) { return ed.drawIds[k] === id; });
+    };
+    if (rec.matched.length) {
       parts.push('<div class="dh-rectitle">✨ 일기 추천!</div>');
-      parts.push('<div class="dh-recchips"><button type="button" class="dh-combo' + (on ? ' is-on' : '') + '" data-element="' + e.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + e.emoji + ' ' + esc(e.name) + ' 그리기</button></div>');
-      parts.push('<div class="dh-guide">' + esc(composeDrawGuide([e.id])) + '</div>');
+      const chips = [];
+      /* 매칭된 요소들로 만든 장면 카드 — 누르면 바로 4단계 그림 힌트·밑그림이 붙어요 */
+      if (rec.scene) {
+        const on = isOnIds(rec.scene.ids);
+        chips.push('<button type="button" class="dh-combo dh-rec-scene' + (on ? ' is-on' : '') + '" data-scene="' + rec.scene.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + rec.scene.emoji + ' ' + esc(rec.scene.name) + ' <span class="dh-rec-tag">(장면)</span></button>');
+      }
+      for (let i = 0; i < rec.picks.length; i++) {
+        const e = rec.picks[i];
+        const on = ed.drawIds.length === 1 && ed.drawIds[0] === e.id;
+        const only = !rec.scene && rec.picks.length === 1;
+        chips.push('<button type="button" class="dh-combo dh-rec-el' + (on ? ' is-on' : '') + '" data-element="' + e.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + e.emoji + ' ' + esc(e.name) + (only ? ' 그리기' : '') + '</button>');
+      }
+      parts.push('<div class="dh-recchips">' + chips.join('') + '</div>');
+      let guide = rec.guide;
+      if (rec.scene && isOnIds(rec.scene.ids)) guide = rec.scene.guide;
+      for (let i = 0; i < rec.picks.length; i++) {
+        if (ed.drawIds.length === 1 && ed.drawIds[0] === rec.picks[i].id) guide = composeDrawGuide([rec.picks[i].id]);
+      }
+      parts.push('<div class="dh-guide">' + esc(guide) + '</div>');
     }
     el.dhRec.innerHTML = parts.join('');
     el.dhRec.hidden = !parts.length;
+  }
+  let stepsCollapsed = false; /* 💡 4단계 그림 힌트 바 접기 상태 (새 주제·장면을 고르면 다시 펌침) */
+  function applyStepDockUI() {
+    const ed = state.editor;
+    if (!el.stepDock) return;
+    const ids = (ed && ed.drawIds) || [];
+    const collapsed = stepsCollapsed && ids.length > 0;
+    el.stepDock.classList.toggle('is-collapsed', collapsed);
+    if (el.btnDockToggle) {
+      el.btnDockToggle.textContent = collapsed ? '펼치기 ▾' : '접기 ▴';
+      el.btnDockToggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+    }
   }
   function renderStepCards() {
     const ed = state.editor;
@@ -1983,6 +2220,7 @@
     const ids = ed.drawIds || [];
     if (el.dockEmpty) el.dockEmpty.hidden = ids.length > 0;
     if (el.stepDock) el.stepDock.classList.toggle('is-empty', ids.length === 0);
+    applyStepDockUI();
     if (!ids.length || !ed.showSteps) { el.stepCards.hidden = true; el.stepCards.innerHTML = ''; return; }
     el.stepCards.hidden = false;
     if (ids.length === 1) {
@@ -2022,12 +2260,16 @@
     el.stepCards.innerHTML = html;
   }
 
-  /* 그림 주제를 고르면 힌트 바가 화면에 보이도록 살짝 스크롤해 줘요 */
+  /* 그림 주제를 고르면 힌트 바가 화면에 보이도록 살짝 스크롤해 줘요 (그림 구간에서는 위 도구막대가 숨겨져 화면 맨 위가 비어 있어요) */
   function ensureStepDockVisible() {
     if (!el.stepDock) return;
     const r = el.stepDock.getBoundingClientRect();
-    let stickyTop = 58;
-    try { stickyTop = parseFloat(getComputedStyle(el.stepDock).top) || 58; } catch (e) {}
+    const topPad = 14;
+    let stickyTop = topPad;
+    if (!htHidden && el.handTools) {
+      const t = el.handTools.getBoundingClientRect();
+      if (t.height > 0) stickyTop = Math.max(topPad, t.bottom + 8);
+    }
     if (r.top < stickyTop - 1 || r.bottom > window.innerHeight - 30) {
       const y = Math.max(0, window.scrollY + r.top - stickyTop - 4);
       try { window.scrollTo({ top: y, behavior: 'smooth' }); } catch (e) { window.scrollTo(0, y); }
@@ -2078,6 +2320,7 @@
     ed.drawIds = clean;
     if (clean.length && autoTrace) ed.traceGuide = true;
     if (!clean.length) ed.traceGuide = false;
+    if (clean.length) stepsCollapsed = false; /* 새 주제·장면·추천을 고르면 힌트 바를 자동으로 펌쳐요 */
     renderDrawHelper();
     updateCanvasHint();
     markDirty();
@@ -2307,7 +2550,9 @@
   function compactOps(ops) {
     return ops.map(function (op) {
       if (op.type === 'stamp') return { type: 'stamp', emoji: op.emoji, x: op.x, y: op.y, size: op.size };
-      return { type: 'stroke', color: op.color, size: op.size, eraser: !!op.eraser, points: op.points.map(function (p) { return [p[0], p[1]]; }) };
+      const out = { type: 'stroke', color: op.color, size: op.size, eraser: !!op.eraser, points: op.points.map(function (p) { return [p[0], p[1]]; }) };
+      if (op.brush) out.brush = op.brush;
+      return out;
     });
   }
 
@@ -2494,13 +2739,18 @@
     el.tabPhoto.setAttribute('aria-selected', !draw ? 'true' : 'false');
     el.panelDraw.hidden = !draw;
     el.panelPhoto.hidden = draw;
+    /* 그림/사진 탭을 바꾸면 그림 전용 플로팅 막대도 바로 꾸어 줘요 */
+    try { scheduleGuidePeek(); } catch (e) {}
   }
 
   function refreshToolUI() {
     const ed = state.editor;
     if (!ed) return;
+    const brush = ed.brush || 'crayon';
     el.palette.querySelectorAll('.color-btn').forEach(function (b) { b.classList.toggle('is-on', ed.tool === 'pen' && b.dataset.color === ed.color); });
-    el.toolPen.classList.toggle('is-on', ed.tool === 'pen');
+    el.toolPen.classList.toggle('is-on', ed.tool === 'pen' && brush === 'crayon');
+    if (el.toolPastel) el.toolPastel.classList.toggle('is-on', ed.tool === 'pen' && brush === 'pastel');
+    if (el.toolPaint) el.toolPaint.classList.toggle('is-on', ed.tool === 'pen' && brush === 'paint');
     el.toolEraser.classList.toggle('is-on', ed.tool === 'eraser');
     el.sizeGroup.querySelectorAll('.tool-btn').forEach(function (b) { b.classList.toggle('is-on', Number(b.dataset.size) === ed.size); });
     el.stickerList.querySelectorAll('.sticker-btn').forEach(function (b) { b.classList.toggle('is-on', ed.tool === 'stamp' && b.dataset.sticker === ed.stampEmoji); });
@@ -2592,6 +2842,7 @@
       color: PALETTE[0].c,
       size: SIZES[1].w,
       stampEmoji: null,
+      brush: 'crayon',
       cur: null,
       writeMode: 'hand',
       useGuide: existing ? !!existing.useGuide : true,
@@ -3341,7 +3592,8 @@
       if (s) s.hidden = (names[i] !== name);
     }
     window.scrollTo(0, 0);
-    if (name === 'editor') { syncHandToolsHeight(); scheduleGuidePeek(); }
+    if (name === 'editor') { peekShown = false; setHandToolsHidden(false); setDrawToolsHidden(true); syncHandToolsHeight(); scheduleGuidePeek(); }
+    else { setHandToolsHidden(false); setDrawToolsHidden(true); }
   }
 
   async function applyRoute() {
@@ -3474,7 +3726,15 @@
     });
     el.toolPen.addEventListener('click', function () {
       const ed = state.editor; if (!ed) return;
-      ed.tool = 'pen'; refreshToolUI(); updateCanvasHint();
+      ed.tool = 'pen'; ed.brush = 'crayon'; refreshToolUI(); updateCanvasHint();
+    });
+    if (el.toolPastel) el.toolPastel.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.tool = 'pen'; ed.brush = 'pastel'; refreshToolUI(); updateCanvasHint();
+    });
+    if (el.toolPaint) el.toolPaint.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.tool = 'pen'; ed.brush = 'paint'; refreshToolUI(); updateCanvasHint();
     });
     el.toolEraser.addEventListener('click', function () {
       const ed = state.editor; if (!ed) return;
@@ -3526,7 +3786,7 @@
       activePointer = ev.pointerId;
       const p = canvasPos(ev);
       if (ed.tool === 'stamp' && ed.stampEmoji) { placeStamp(ed, p.x, p.y); return; }
-      const op = { type: 'stroke', color: ed.color, size: ed.size, eraser: ed.tool === 'eraser', points: [] };
+      const op = { type: 'stroke', color: ed.color, size: ed.size, eraser: ed.tool === 'eraser', brush: (ed.tool === 'eraser' ? 'crayon' : (ed.brush || 'crayon')), points: [] };
       ed.ops.push(op);
       ed.cur = op;
       addStrokePoint(op, p.x, p.y);
@@ -3624,6 +3884,8 @@
     el.handClear.addEventListener('click', clearHand);
     if (el.btnPalmBoth) el.btnPalmBoth.addEventListener('click', function () { if (palmMode !== 'both') setPalmMode('both'); });
     if (el.btnPalmPen) el.btnPalmPen.addEventListener('click', function () { if (palmMode !== 'pen') setPalmMode('pen'); });
+    if (el.drPalmBoth) el.drPalmBoth.addEventListener('click', function () { if (palmMode !== 'both') setPalmMode('both'); });
+    if (el.drPalmPen) el.drPalmPen.addEventListener('click', function () { if (palmMode !== 'pen') setPalmMode('pen'); });
     /* S펜이 화면 어디에든 닿으면 한 번만 가볍게 안내 (모드는 바꾸지 않아요) */
     document.addEventListener('pointerdown', function (ev) { notePenPointer(ev); }, true);
     bindPalmTouchScroll(el.handCanvas);
@@ -3806,6 +4068,12 @@
         el.dhTopics.classList.add('is-flash');
       });
     }
+    if (el.btnDockToggle) {
+      el.btnDockToggle.addEventListener('click', function () {
+        stepsCollapsed = !stepsCollapsed;
+        applyStepDockUI();
+      });
+    }
     el.dhTopics.addEventListener('click', function (ev) {
       const btn = ev.target.closest ? ev.target.closest('[data-element]') : null;
       const ed = state.editor;
@@ -3825,9 +4093,17 @@
       else setDrawSelection(s.ids.slice(), true);
     });
     el.dhRec.addEventListener('click', function (ev) {
-      const btn = ev.target.closest ? ev.target.closest('[data-combo],[data-element]') : null;
+      const btn = ev.target.closest ? ev.target.closest('[data-combo],[data-element],[data-scene]') : null;
       const ed = state.editor;
       if (!btn || !ed) return;
+      if (btn.dataset.scene) {
+        const s = drawSceneById(btn.dataset.scene);
+        if (!s) return;
+        const on = ed.drawIds.length === s.ids.length && s.ids.every(function (id, k) { return ed.drawIds[k] === id; });
+        if (on) setDrawSelection([], false);
+        else setDrawSelection(s.ids.slice(), true);
+        return;
+      }
       if (btn.dataset.element) {
         const id = btn.dataset.element;
         if (ed.drawIds.length === 1 && ed.drawIds[0] === id) setDrawSelection([], false);
@@ -3879,6 +4155,8 @@
 
     window.addEventListener('hashchange', function () { applyRoute(); });
     window.addEventListener('resize', function () { syncHandToolsHeight(); scheduleGuidePeek(); });
+    /* 스크롤할 때마다 문장 합치기 칸이 화면에 보이는지 확인해 미리보기를 켜고 꺼요 */
+    window.addEventListener('scroll', scheduleGuidePeek, { passive: true });
     if (el.btnPeekToggle) {
       el.btnPeekToggle.addEventListener('click', function () {
         peekCollapsed = !peekCollapsed;
