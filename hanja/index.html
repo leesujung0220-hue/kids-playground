@@ -3775,15 +3775,16 @@ html[data-theme="storybook"] { color-scheme: light; }
     if (nd.kind === 'learn') return nd.chars ? nd.chars.join(' ') : '';
     return nd.kind === 'story' ? '📖 그림일기' : '🏆 기출·예상';
   }
-  /* 바로 이전에 완료한 Day — 같은 급수에서 next 앞쪽으로 가장 가까운 완료일, 없으면 앞 급수의 마지막 완료일 */
+  /* 바로 이전 Day — next-1(같은 급수)이 완료됐을 때. 급수 첫날이면 앞 급수의 마지막 Day가 완료됐을 때만 */
   function wkPrevDone(g, next) {
-    var i, gi, pg, d;
-    for (i = next - 1; i >= 1; i--) {
-      if (WK_DAY_BY_KEY[g.key + ':' + i] && wkDayRec(g.key, i)) return { g: g, day: i };
+    if (next > 1) {
+      if (WK_DAY_BY_KEY[g.key + ':' + (next - 1)] && wkDayRec(g.key, next - 1)) return { g: g, day: next - 1 };
+      return null;
     }
-    for (gi = (g.gi || 0) - 1; gi >= 0; gi--) {
-      pg = WK_G[gi];
-      for (d = pg.days; d >= 1; d--) if (wkDayRec(pg.key, d)) return { g: pg, day: d };
+    var gi = (g.gi || 0) - 1;
+    if (gi >= 0) {
+      var pg = WK_G[gi];
+      if (wkDayRec(pg.key, pg.days)) return { g: pg, day: pg.days };
     }
     return null;
   }
