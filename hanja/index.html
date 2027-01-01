@@ -1506,6 +1506,7 @@ html[data-theme="storybook"] { color-scheme: light; }
 
 <script src="week-course-8.js"></script>
 <script src="week-course-7.js"></script>
+<script src="week-course-j7.js"></script>
 <script src="hanja-data.js"></script>
 <script src="game-h8.js"></script>
 <script src="game-j7.js"></script>
@@ -3367,6 +3368,7 @@ html[data-theme="storybook"] { color-scheme: light; }
      ========================================================= */
   var W8 = window.HJ_WEEK8 || null;
   var W7 = window.HJ_WEEK7 || null;   /* 7급 5주(35일·50자) 큐레이션 — v19 */
+  var WJ7 = window.HJ_WEEK_J7 || null;   /* 준7급 5주(35일·50자) 큐레이션 — v21 */
   var WK_P = 'hj_wc_';
   var WK_DEFS = [
     { key: 'h8', lv: '8급' }, { key: 'j7', lv: '준7급' }, { key: 'h7', lv: '7급' }, { key: 'h62', lv: '6급Ⅱ' },
@@ -3413,7 +3415,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   function wkCharInfo(ch) {
     if (WK_CHAR_CACHE[ch]) return WK_CHAR_CACHE[ch];
     var e = wkHjAny(ch) || {};
-    var c8 = (W8 && W8.chars8 && W8.chars8[ch]) || (W7 && W7.chars7 && W7.chars7[ch]) || null;
+    var c8 = (W8 && W8.chars8 && W8.chars8[ch]) || (W7 && W7.chars7 && W7.chars7[ch]) || (WJ7 && WJ7.chars7 && WJ7.chars7[ch]) || null;
     var hun = '', eum = '', note = '';
     if (e && e.k) {
       var pm = /\(([^)]*)\)/.exec(e.k);
@@ -3583,7 +3585,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     return { lines: lines, items: items, title: story.title || '그림일기', emoji: story.emoji || '📖' };
   }
 
-  /* ---------- 자동 편성 (준7급·6급Ⅱ~5급: 분야 목록·단어·이야기·획순 데이터 재활용) ---------- */
+  /* ---------- 자동 편성 (6급Ⅱ~5급: 분야 목록·단어·이야기·획순 데이터 재활용) ---------- */
   function wkAutoTheme(weekChars, def) {
     var cat = HANJA_CATS[def.key]; if (!cat || !cat.list) return '낱말 모음';
     var counts = [], i, j;
@@ -3665,7 +3667,7 @@ html[data-theme="storybook"] { color-scheme: light; }
       var lvArr = HANJA_BY_LEVEL[def.lv] || [];
       for (i = 0; i < lvArr.length; i++) if (!seen[lvArr[i].h] && wkHjAny(lvArr[i].h)) { seen[lvArr[i].h] = true; chars.push(lvArr[i].h); }
       var weeks = [];
-      var wkCur = (def.key === 'h8' && W8 && W8.curated8) ? W8.curated8 : ((def.key === 'h7' && W7 && W7.curated7) ? W7.curated7 : null);
+      var wkCur = (def.key === 'h8' && W8 && W8.curated8) ? W8.curated8 : ((def.key === 'h7' && W7 && W7.curated7) ? W7.curated7 : ((def.key === 'j7' && WJ7 && WJ7.curated7) ? WJ7.curated7 : null));
       if (wkCur && wkCur.weeks && wkCur.weeks.length) {
         for (i = 0; i < wkCur.weeks.length; i++) {
           var cw = wkCur.weeks[i], ls = [];
@@ -3948,7 +3950,7 @@ html[data-theme="storybook"] { color-scheme: light; }
         h += wkUnitWeekHtml(g, selW);
       }
     }
-    h += '<div class="wk-foot-note">맞힌 문제는 +1점, 첫 시도 오답은 바로 오답 노트에 저장되고, 하루 한 번 완료하면 출석 도장 +1점이 찍혀요. 8급·7급 그림책은 이 앱에서 새로 지은 설명·어휘·그림일기로, 준7급과 6급Ⅱ~5급 그림책은 급수별 분야와 낱말·연상 그림·획순 데이터로 자동 편성했어요.</div>';
+    h += '<div class="wk-foot-note">맞힌 문제는 +1점, 첫 시도 오답은 바로 오답 노트에 저장되고, 하루 한 번 완료하면 출석 도장 +1점이 찍혀요. 8급·준7급·7급 그림책은 이 앱에서 새로 지은 설명·어휘·그림일기로, 6급Ⅱ~5급 그림책은 급수별 분야와 낱말·연상 그림·획순 데이터로 자동 편성했어요.</div>';
     box.innerHTML = h;
     var st = document.getElementById('wkHomeStars'); if (st) st.textContent = String(wkGradeStars(g));
   }
@@ -4106,10 +4108,10 @@ html[data-theme="storybook"] { color-scheme: light; }
   /* ---------- 🔎 원리 학습 · 2단계 변신 카드 (2027-01-01 개편: '2 · 단순한 선' 단계 제거) ----------
      · 그림 카드(큰 SVG)를 톡 누르면 큰 한자 + '훈 음'이 짠! 하고 나타나고 Web Speech API(ko-KR)로 읽어 줘요.
      · 다시 누르면 그림 ↔ 한자를 번갈아 볼 수 있고, '🔊 다시 듣기' 버튼도 있어요.
-     · 2027-01-01: 8급 50자·7급 50자는 미리 녹음한 자연스러운 선생님 목소리(ko-kr-assistant-3) MP3를 재생해요.
-       MP3가 없는 급수(준7급·6급Ⅱ~5급)는 아래 Web Speech API(ko-KR)로 읽어 줘요. */
+     · 8급 50자·준7급 50자·7급 50자는 미리 녹음한 자연스러운 선생님 목소리(ko-kr-assistant-3) MP3를 재생해요.
+       MP3가 없는 급수(6급Ⅱ~5급)는 아래 Web Speech API(ko-KR)로 읽어 줘요. */
   var wkSayTimer = 0;
-  /* 8급 50자 + 7급 50자 → 원리 학습 목소리 MP3 (audio/h8/, audio/h7/ · 주차 순서) */
+  /* 8급 50자 + 준7급 50자 + 7급 50자 → 원리 학습 목소리 MP3 (audio/h8/, audio/j7/, audio/h7/ · 주차 순서) */
   var WK_VOICE_MAP = {
     '日': './audio/h8/h8_01.mp3',
     '月': './audio/h8/h8_02.mp3',
@@ -4161,6 +4163,57 @@ html[data-theme="storybook"] { color-scheme: light; }
     '外': './audio/h8/h8_48.mp3',
     '萬': './audio/h8/h8_49.mp3',
     '年': './audio/h8/h8_50.mp3',
+    /* 준7급 50자 → 원리 학습 목소리 MP3 (audio/j7/j7_01.mp3 ~ j7_50.mp3 · 준7급 5주 순서) */
+    '家': './audio/j7/j7_01.mp3',
+    '男': './audio/j7/j7_02.mp3',
+    '子': './audio/j7/j7_03.mp3',
+    '姓': './audio/j7/j7_04.mp3',
+    '名': './audio/j7/j7_05.mp3',
+    '世': './audio/j7/j7_06.mp3',
+    '手': './audio/j7/j7_07.mp3',
+    '足': './audio/j7/j7_08.mp3',
+    '孝': './audio/j7/j7_09.mp3',
+    '自': './audio/j7/j7_10.mp3',
+    '間': './audio/j7/j7_11.mp3',
+    '內': './audio/j7/j7_12.mp3',
+    '方': './audio/j7/j7_13.mp3',
+    '上': './audio/j7/j7_14.mp3',
+    '右': './audio/j7/j7_15.mp3',
+    '前': './audio/j7/j7_16.mp3',
+    '左': './audio/j7/j7_17.mp3',
+    '下': './audio/j7/j7_18.mp3',
+    '後': './audio/j7/j7_19.mp3',
+    '道': './audio/j7/j7_20.mp3',
+    '江': './audio/j7/j7_21.mp3',
+    '海': './audio/j7/j7_22.mp3',
+    '空': './audio/j7/j7_23.mp3',
+    '氣': './audio/j7/j7_24.mp3',
+    '電': './audio/j7/j7_25.mp3',
+    '時': './audio/j7/j7_26.mp3',
+    '午': './audio/j7/j7_27.mp3',
+    '每': './audio/j7/j7_28.mp3',
+    '車': './audio/j7/j7_29.mp3',
+    '動': './audio/j7/j7_30.mp3',
+    '工': './audio/j7/j7_31.mp3',
+    '農': './audio/j7/j7_32.mp3',
+    '市': './audio/j7/j7_33.mp3',
+    '場': './audio/j7/j7_34.mp3',
+    '食': './audio/j7/j7_35.mp3',
+    '活': './audio/j7/j7_36.mp3',
+    '物': './audio/j7/j7_37.mp3',
+    '力': './audio/j7/j7_38.mp3',
+    '事': './audio/j7/j7_39.mp3',
+    '話': './audio/j7/j7_40.mp3',
+    '記': './audio/j7/j7_41.mp3',
+    '答': './audio/j7/j7_42.mp3',
+    '漢': './audio/j7/j7_43.mp3',
+    '正': './audio/j7/j7_44.mp3',
+    '直': './audio/j7/j7_45.mp3',
+    '平': './audio/j7/j7_46.mp3',
+    '安': './audio/j7/j7_47.mp3',
+    '全': './audio/j7/j7_48.mp3',
+    '不': './audio/j7/j7_49.mp3',
+    '立': './audio/j7/j7_50.mp3',
     /* 7급 50자 → 원리 학습 목소리 MP3 (audio/h7/h7_01.mp3 ~ h7_50.mp3 · 7급 5주 순서) */
     '春': './audio/h7/h7_01.mp3',
     '夏': './audio/h7/h7_02.mp3',
@@ -4506,6 +4559,8 @@ html[data-theme="storybook"] { color-scheme: light; }
     try {
       var w7 = window.HJ_WEEK7;
       if (w7 && w7.vocabFun && w7.vocabFun[word]) return w7.vocabFun[word];
+      var wj7 = window.HJ_WEEK_J7;
+      if (wj7 && wj7.vocabFun && wj7.vocabFun[word]) return wj7.vocabFun[word];
     } catch (e) {}
     return null;
   }
@@ -5343,7 +5398,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     wkDaysFor: function (gkey) { var out = [], g = WK_G_BY_KEY[gkey], i; if (!g) return out; for (i = 1; i <= g.days; i++) out.push(WK_DAY_BY_KEY[gkey + ':' + i]); return out; },
     setStoryTheme: setStoryTheme, bgmOn: bgmOn, toggleBgm: toggleBgm, bgmApply: bgmApply, bgmStudyScreen: bgmStudyScreen,
     wkVocabSpeak: wkVocabSpeak, WK_VOCAB_FUN: WK_VOCAB_FUN, wkVocabEmoji: wkVocabEmoji, wkSpeak: wkSpeak, wkOriginFlip: wkOriginFlip,
-    WK_VOICE_MAP: WK_VOICE_MAP, W7: (window.HJ_WEEK7 || null), wkVoiceStop: wkVoiceStop, wkVoiceTts: wkVoiceTts,
+    WK_VOICE_MAP: WK_VOICE_MAP, W7: (window.HJ_WEEK7 || null), WJ7: (window.HJ_WEEK_J7 || null), wkVoiceStop: wkVoiceStop, wkVoiceTts: wkVoiceTts,
     wkVocabHtml: wkVocabHtml, wkVocabCountUpdate: wkVocabCountUpdate, wkVocabCards: wkVocabCards, wkVocabChip: wkVocabChip, wkVocabCardTap: wkVocabCardTap, wkVocabVars: wkVocabVars, wkVocabWordHtml: wkVocabWordHtml, wkStartStep: wkStartStep, renderWkDay: renderWkDay, wkOriginHtml: wkOriginHtml
   };
 
