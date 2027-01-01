@@ -1,5 +1,5 @@
 /* ============================================================
-   📔 나의 그림일기 — app.js
+   🌱 새싹 그림일기 — app.js
    저장: IndexedDB(kids_diary_db / entries) + localStorage 폴백
    화면: 달력(calendar) · 쓰기(editor) · 카드(preview) · 백업(backup)
    주소: #calendar · #editor/YYYY-MM-DD · #preview/YYYY-MM-DD · #backup
@@ -13,8 +13,10 @@
   const LS_KEY = 'kids_diary_fallback_v1';
   const LS_LAST_BACKUP = 'kids_diary_last_backup';
   const CANVAS_W = 1024, CANVAS_H = 768;
+  const HAND_W = 1024, HAND_H = 512;
   const DEFAULT_BG = '#FFFDF7';
-  const APP_NAME = '나의 그림일기';
+  const APP_NAME = '새싹 그림일기';
+  const RING_SVG = '<svg class="w-ring" viewBox="0 0 48 48" aria-hidden="true"><path d="M40 13 C 35 4, 16 3.5, 7.5 14 C 0 24, 6 40, 21 43 C 35 45.5, 46 34, 42.5 19.5 C 41 13, 37 8, 31 6" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/></svg>';
 
   const WEATHERS = [
     { id: 'sunny', emoji: '☀️', label: '맑음' },
@@ -55,6 +57,44 @@
     { name: '노랑', c: '#FFF3C4' },
     { name: '보라', c: '#ECE4FF' }
   ];
+  /* 손글씨 눈금 종이 · 칸 크기 · 펜 */
+  const HAND_PAPERS = [
+    { id: 'grid', label: '원고지 칸' },
+    { id: 'cross', label: '십자 원고지' },
+    { id: 'line', label: '큰 가로줄' },
+    { id: 'hex', label: '🌈 언제·어디서' },
+    { id: 'blank', label: '빈 종이' }
+  ];
+  const HAND_GRIDS = [
+    { id: '6x3', cols: 6, rows: 3, label: '아주 크게' },
+    { id: '8x4', cols: 8, rows: 4, label: '크게' },
+    { id: '10x5', cols: 10, rows: 5, label: '보통' },
+    { id: '12x6', cols: 12, rows: 6, label: '넉넉' },
+    { id: '14x7', cols: 14, rows: 7, label: '길게' }
+  ];
+  const HAND_COLORS = [
+    { name: '검정', c: '#2E261F' },
+    { name: '갈색', c: '#6B4A2F' },
+    { name: '남색', c: '#26406E' },
+    { name: '빨강', c: '#C9352F' }
+  ];
+  const HAND_SIZES = [
+    { id: 'thin', label: '얇게', w: 4 },
+    { id: 'mid', label: '중간', w: 8 },
+    { id: 'thick', label: '굵게', w: 14 }
+  ];
+  const HAND_ERASER_SIZE = 46;
+  /* 육하원칙 줄노트 5줄 라벨 (마지막 줄은 '한 문장' 강조 칸) */
+  const HEX_ROWS = [
+    { label: '언제', fill: '#FFD9E2', stroke: '#E58AA2', text: '#8A3350' },
+    { label: '어디서', fill: '#FFE0C4', stroke: '#E8965A', text: '#8A4A12' },
+    { label: '누구와', fill: '#FFF4B8', stroke: '#DDBB45', text: '#7A5E10' },
+    { label: '무엇을', fill: '#D8F1C9', stroke: '#7DBB69', text: '#2F6A2C' },
+    { label: '느낌', fill: '#D2EAFA', stroke: '#72A9D8', text: '#1F4E78' }
+  ];
+  const HEX_SUMMARY = { label: '한 문장', fill: '#E9DDF8', stroke: '#A98BD0', text: '#4E3576' };
+  const HEX_TOP_H = 350;
+  const HEX_LABEL_W = 196;
   const PROMPTS = [
     '오늘 제일 맛있었던 건 뭐였나요?',
     '오늘 나를 웃게 한 일은?',
@@ -133,6 +173,14 @@
     for (let i = 0; i < MOODS.length; i++) if (MOODS[i].id === id) return MOODS[i];
     return null;
   }
+  function handPaperById(id) {
+    for (let i = 0; i < HAND_PAPERS.length; i++) if (HAND_PAPERS[i].id === id) return HAND_PAPERS[i];
+    return null;
+  }
+  function handGridById(id) {
+    for (let i = 0; i < HAND_GRIDS.length; i++) if (HAND_GRIDS[i].id === id) return HAND_GRIDS[i];
+    return null;
+  }
 
   /* ---------------- 요소 캐시 ---------------- */
   const el = {};
@@ -142,17 +190,23 @@
       'btnBackup', 'streakNum', 'totalNum', 'btnTodayWrite',
       'calPrev', 'calNext', 'calMonth', 'calTodayJump', 'calGrid',
       'recentList', 'recentEmpty', 'recentMore',
-      'btnEdBack', 'edDateTitle', 'edDateSub', 'saveBadge',
+      'btnEdBack', 'edDateTitle', 'edDateSub', 'saveBadge', 'edSheetDate',
       'weatherChips', 'moodChips',
       'tabDraw', 'tabPhoto', 'panelDraw', 'panelPhoto',
       'canvasWrap', 'drawCanvas', 'canvasHint', 'stickerList', 'palette',
-      'toolPen', 'toolEraser', 'sizeGroup', 'btnUndo', 'btnClear', 'bgList',
+      'toolPen', 'toolEraser', 'sizeGroup', 'btnUndo', 'btnClear', 'bgList', 'btnDrawGrid',
       'photoEmpty', 'btnPickPhoto', 'photoInput', 'photoPreviewWrap', 'photoPreview',
       'btnRotatePhoto', 'btnChangePhoto', 'btnDeletePhoto',
       'titleInput', 'promptBubble', 'promptText', 'bodyInput',
+      'writeTabHand', 'writeTabText', 'handPanel', 'textPanel',
+      'handCanvas', 'handHint', 'handPaperChips', 'handGridRow', 'handGridChips',
+      'handPalette', 'handPen', 'handEraser', 'handSizeGroup', 'handUndo', 'handClear',
+      'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readInput', 'btnReadClear',
+      'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
       'btnDice', 'btnMic', 'micStatus',
       'btnSave', 'btnPreview', 'btnDelete',
-      'btnPvBack', 'printArea', 'diaryCard', 'pvDate', 'pvTags', 'pvPicWrap', 'pvPic', 'pvTitle', 'pvBody',
+      'btnPvBack', 'printArea', 'diaryCard', 'pvDate', 'pvWeather', 'pvPicWrap', 'pvPic',
+      'pvTitleRow', 'pvTitle', 'pvHandWrap', 'pvHand', 'pvBodyRow', 'pvBody', 'pvMoodRow', 'pvTags',
       'btnSavePng', 'btnPrint', 'btnPvEdit',
       'btnBkBack', 'bkCount', 'bkLast', 'btnBackupSave', 'btnBackupLoad', 'restoreInput', 'restorePreview', 'btnClearAll',
       'confirmOverlay', 'confirmEmoji', 'confirmTitle', 'confirmMsg', 'confirmCancel', 'confirmOk', 'toast'
@@ -170,7 +224,8 @@
     currentPreviewDate: null,
     pendingRestore: null,
     routeSeq: 0,
-    mic: { rec: null, listening: false, baseText: '', typed: '' }
+    mic: { rec: null, listening: false, baseText: '', typed: '' },
+    read: { rec: null, listening: false, baseText: '', typed: '' }
   };
 
   /* ---------------- 저장소 (IndexedDB + localStorage 폴백) ---------------- */
@@ -332,6 +387,24 @@
     return null;
   }
 
+  function cleanHandOp(op) {
+    if (!op || typeof op !== 'object') return null;
+    if (!Array.isArray(op.points)) return null;
+    const pts = [];
+    for (let i = 0; i < op.points.length && pts.length < 6000; i++) {
+      const p = op.points[i];
+      if (Array.isArray(p) && p.length >= 2 && isFinite(p[0]) && isFinite(p[1])) pts.push([Number(p[0]), Number(p[1])]);
+    }
+    if (!pts.length) return null;
+    return {
+      type: 'stroke',
+      color: /^#[0-9a-fA-F]{6}$/.test(op.color || '') ? op.color : HAND_COLORS[0].c,
+      size: (Number(op.size) > 0 ? Math.min(70, Number(op.size)) : 8),
+      eraser: !!op.eraser,
+      points: pts
+    };
+  }
+
   function sanitizeEntry(raw) {
     if (!raw || typeof raw !== 'object') return null;
     const date = String(raw.date || '');
@@ -351,6 +424,7 @@
       updatedAt: (typeof raw.updatedAt === 'string' && raw.updatedAt) ? raw.updatedAt : new Date().toISOString()
     };
     if (typeof raw.drawBg === 'string' && /^#[0-9a-fA-F]{6}$/.test(raw.drawBg)) entry.drawBg = raw.drawBg;
+    entry.drawGrid = !!raw.drawGrid;
     if (Array.isArray(raw.drawOps)) {
       const ops = [];
       for (let i = 0; i < raw.drawOps.length && ops.length < 400; i++) {
@@ -358,6 +432,30 @@
         if (c) ops.push(c);
       }
       if (ops.length) entry.drawOps = ops;
+    }
+    /* 손글씨 원고지 */
+    entry.writeMode = raw.writeMode === 'text' ? 'text' : (raw.writeMode === 'hand' ? 'hand' : '');
+    entry.handPaper = handPaperById(raw.handPaper) ? raw.handPaper : 'grid';
+    entry.handGrid = handGridById(raw.handGrid) ? raw.handGrid : '10x5';
+    entry.handDataUrl = url(raw.handDataUrl);
+    if (Array.isArray(raw.handOps)) {
+      const hops = [];
+      for (let i = 0; i < raw.handOps.length && hops.length < 1600; i++) {
+        const c = cleanHandOp(raw.handOps[i]);
+        if (c) hops.push(c);
+      }
+      if (hops.length) entry.handOps = hops;
+    }
+    /* 손글씨 읽어보기 글 */
+    entry.readText = str(raw.readText).slice(0, 600);
+    /* 단계별 그림 도우미에서 고른 그림 */
+    if (Array.isArray(raw.drawIds)) {
+      const dids = [];
+      for (let i = 0; i < raw.drawIds.length && dids.length < 3; i++) {
+        const id = raw.drawIds[i];
+        if (typeof id === 'string' && dids.indexOf(id) < 0 && drawElementById(id)) dids.push(id);
+      }
+      if (dids.length) entry.drawIds = dids;
     }
     return entry;
   }
@@ -411,13 +509,16 @@
   function entryThumb(e) {
     if (!e) return '';
     if (e.artMode === 'photo' && e.photoDataUrl) return e.photoDataUrl;
-    return e.drawingDataUrl || e.photoDataUrl || '';
+    if (e.drawingDataUrl) return e.drawingDataUrl;
+    if (e.handDataUrl) return e.handDataUrl;
+    return e.photoDataUrl || '';
   }
   function entryTitle(e) {
     const t = String(e.title || '').trim();
     if (t) return t;
     const b = String(e.body || '').trim().split('\n')[0] || '';
     if (b.trim()) return b.trim().slice(0, 24);
+    if (e.handDataUrl || (e.handOps && e.handOps.length)) return '손글씨 일기';
     return '그림일기';
   }
 
@@ -481,7 +582,7 @@
     el.recentList.innerHTML = top.map(function (e) {
       const th = entryThumb(e);
       const em = entryStamp(e);
-      const snip = String(e.body || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+      const snip = String(e.body || '').trim().replace(/\s+/g, ' ').slice(0, 40) || (e.handDataUrl ? '✍️ 손글씨로 쓴 그림일기' : '');
       return '<button type="button" class="recent-item" data-date="' + e.date + '">' +
         '<span class="recent-thumb">' + (th ? '<img src="' + th + '" alt="">' : '🖼️') + '</span>' +
         '<span class="recent-info">' +
@@ -501,6 +602,39 @@
   function getCtx() {
     if (!ctx2d) ctx2d = el.drawCanvas.getContext('2d');
     return ctx2d;
+  }
+
+  /* 그림판 배경 레이어(종이색 + 모눈) — 지우개는 이 배경을 그대로 되살려요 */
+  let drawBgCache = { key: '', canvas: null };
+  let drawPatCache = { ctx: null, key: '', pat: null };
+  function drawBgLayer(bg, grid) {
+    const key = bg + (grid ? '|grid' : '');
+    if (drawBgCache.key === key && drawBgCache.canvas) return drawBgCache.canvas;
+    const c = document.createElement('canvas');
+    c.width = CANVAS_W; c.height = CANVAS_H;
+    const x = c.getContext('2d');
+    x.fillStyle = bg;
+    x.fillRect(0, 0, CANVAS_W, CANVAS_H);
+    if (grid) {
+      const step = 64;
+      x.save();
+      x.strokeStyle = 'rgba(90, 120, 150, 0.36)';
+      x.lineWidth = 2;
+      x.beginPath();
+      for (let gx = step; gx < CANVAS_W; gx += step) { x.moveTo(gx, 0); x.lineTo(gx, CANVAS_H); }
+      for (let gy = step; gy < CANVAS_H; gy += step) { x.moveTo(0, gy); x.lineTo(CANVAS_W, gy); }
+      x.stroke();
+      x.restore();
+    }
+    drawBgCache = { key: key, canvas: c };
+    return c;
+  }
+  function drawEraserFill(x, bg, grid) {
+    const key = bg + (grid ? '|grid' : '');
+    if (drawPatCache.ctx === x && drawPatCache.key === key && drawPatCache.pat) return drawPatCache.pat;
+    const pat = x.createPattern(drawBgLayer(bg, grid), 'no-repeat') || bg;
+    drawPatCache = { ctx: x, key: key, pat: pat };
+    return pat;
   }
 
   function drawOp(x, op, bg) {
@@ -547,12 +681,13 @@
     const x = getCtx();
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'source-over';
-    x.fillStyle = ed.drawBg || DEFAULT_BG;
-    x.fillRect(0, 0, c.width, c.height);
+    const layer = drawBgLayer(ed.drawBg || DEFAULT_BG, !!ed.drawGrid);
+    x.drawImage(layer, 0, 0);
     if (ed.baseImage && ed.baseImage.complete && ed.baseImage.naturalWidth) {
       try { x.drawImage(ed.baseImage, 0, 0, c.width, c.height); } catch (e) {}
     }
-    for (let i = 0; i < ed.ops.length; i++) drawOp(x, ed.ops[i], ed.drawBg || DEFAULT_BG);
+    const fill = drawEraserFill(x, ed.drawBg || DEFAULT_BG, !!ed.drawGrid);
+    for (let i = 0; i < ed.ops.length; i++) drawOp(x, ed.ops[i], fill);
   }
 
   function paintIncrement(op, n) {
@@ -563,7 +698,7 @@
     x.lineCap = 'round';
     x.lineJoin = 'round';
     x.lineWidth = op.size;
-    const col = op.eraser ? ed.drawBg : op.color;
+    const col = op.eraser ? drawEraserFill(x, ed.drawBg || DEFAULT_BG, !!ed.drawGrid) : op.color;
     x.strokeStyle = col;
     x.fillStyle = col;
     if (n === 1) {
@@ -613,8 +748,9 @@
   function updateCanvasHint() {
     const ed = state.editor;
     if (!ed) return;
+    const guide = !!(ed.drawIds && ed.drawIds.length && ed.traceGuide);
     const empty = !ed.ops.length && !ed.baseImage;
-    el.canvasHint.classList.toggle('is-hidden', !empty);
+    el.canvasHint.classList.toggle('is-hidden', !empty || guide);
     if (empty) {
       el.canvasHint.textContent = ed.tool === 'stamp' ? '붙이고 싶은 곳을 톡 누르세요!' : (ed.tool === 'eraser' ? '지우고 싶은 곳을 문질러 보세요!' : '손가락으로 그려 보세요! 🖍️');
     }
@@ -656,6 +792,720 @@
     updateCanvasHint();
     markDirty();
     toast('그림을 모두 지웠어요.');
+  }
+
+  /* ---------------- 손글씨 원고지 (캔버스) ---------------- */
+  let handCtx2d = null;
+  let handActivePointer = null;
+  let handLayerCache = {};
+  let handPatCache = { ctx: null, key: '', pat: null };
+
+  function getHandCtx() {
+    if (!handCtx2d) handCtx2d = el.handCanvas.getContext('2d');
+    return handCtx2d;
+  }
+
+  function handLabelFont(px) {
+    return '400 ' + px + 'px JuaDiary, "Malgun Gothic", "Noto Sans KR", sans-serif';
+  }
+
+  function drawHexPaper(x) {
+    const rowH = HEX_TOP_H / HEX_ROWS.length; /* 70px */
+    x.save();
+    x.strokeStyle = '#8A7E71';
+    x.lineWidth = 3;
+    x.beginPath();
+    for (let j = 1; j <= HEX_ROWS.length; j++) { const py = j * rowH; x.moveTo(0, py); x.lineTo(HAND_W, py); }
+    x.moveTo(HEX_LABEL_W, 0); x.lineTo(HEX_LABEL_W, HEX_TOP_H);
+    x.stroke();
+    /* 파스텔 색연필 동그라미 라벨 */
+    for (let i = 0; i < HEX_ROWS.length; i++) {
+      const r = HEX_ROWS[i];
+      const cx = HEX_LABEL_W / 2, cy = (i + 0.5) * rowH;
+      const long = r.label.length >= 3;
+      const rx = long ? 46 : 36, ry = 27;
+      x.beginPath(); x.ellipse(cx, cy, rx, ry, -0.04, 0, Math.PI * 2);
+      x.fillStyle = r.fill; x.fill();
+      x.strokeStyle = r.stroke; x.lineWidth = 3.5; x.stroke();
+      x.fillStyle = r.text;
+      x.font = handLabelFont(long ? 23 : 26);
+      x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.fillText(r.label, cx, cy + 1);
+    }
+    /* 맨 아래: 합쳐서 한 문장 쓰기 강조 칸 */
+    const sy = HEX_TOP_H + 8, sh = HAND_H - HEX_TOP_H - 16;
+    roundRectPath(x, 10, sy, HAND_W - 20, sh, 18);
+    x.fillStyle = '#F0E8FA';
+    x.fill();
+    x.save();
+    x.setLineDash([10, 8]);
+    x.strokeStyle = '#AF93D2'; x.lineWidth = 3;
+    x.stroke();
+    x.restore();
+    const cy2 = HEX_TOP_H + (HAND_H - HEX_TOP_H) / 2;
+    x.beginPath(); x.ellipse(HEX_LABEL_W / 2, cy2, 50, 34, -0.04, 0, Math.PI * 2);
+    x.fillStyle = HEX_SUMMARY.fill; x.fill();
+    x.strokeStyle = HEX_SUMMARY.stroke; x.lineWidth = 3.5; x.stroke();
+    x.fillStyle = HEX_SUMMARY.text;
+    x.font = handLabelFont(23);
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(HEX_SUMMARY.label, HEX_LABEL_W / 2, cy2 + 1);
+    x.restore();
+  }
+
+  function handLayer(paper, gridId) {
+    const g = handGridById(gridId) || HAND_GRIDS[2];
+    const key = paper + '|' + g.id;
+    if (handLayerCache[key]) return handLayerCache[key];
+    const c = document.createElement('canvas');
+    c.width = HAND_W; c.height = HAND_H;
+    const x = c.getContext('2d');
+    x.fillStyle = '#FFFDF7';
+    x.fillRect(0, 0, HAND_W, HAND_H);
+    const cw = HAND_W / g.cols, ch = HAND_H / g.rows;
+    if (paper === 'grid' || paper === 'cross') {
+      x.save();
+      x.strokeStyle = paper === 'grid' ? '#8E8275' : '#B5A998';
+      x.lineWidth = paper === 'grid' ? 3 : 2.5;
+      x.beginPath();
+      for (let i = 1; i < g.cols; i++) { x.moveTo(i * cw, 0); x.lineTo(i * cw, HAND_H); }
+      for (let j = 1; j < g.rows; j++) { x.moveTo(0, j * ch); x.lineTo(HAND_W, j * ch); }
+      x.stroke();
+      if (paper === 'grid') {
+        x.strokeStyle = '#8E8275';
+        x.lineWidth = 3;
+        x.strokeRect(1.5, 1.5, HAND_W - 3, HAND_H - 3);
+      }
+      if (paper === 'cross') {
+        x.strokeStyle = 'rgba(140, 152, 136, 0.55)';
+        x.lineWidth = 2.5;
+        x.setLineDash([7, 9]);
+        x.beginPath();
+        for (let i = 0; i < g.cols; i++) { const cx = (i + 0.5) * cw; x.moveTo(cx, 0); x.lineTo(cx, HAND_H); }
+        for (let j = 0; j < g.rows; j++) { const cy = (j + 0.5) * ch; x.moveTo(0, cy); x.lineTo(HAND_W, cy); }
+        x.stroke();
+      }
+      x.restore();
+    } else if (paper === 'line') {
+      x.save();
+      x.strokeStyle = '#B6A48C';
+      x.lineWidth = 3;
+      x.beginPath();
+      for (let j = 1; j < g.rows; j++) { const py = j * ch; x.moveTo(0, py); x.lineTo(HAND_W, py); }
+      x.stroke();
+      x.strokeStyle = '#DDCEB6';
+      x.lineWidth = 2.5;
+      x.setLineDash([12, 10]);
+      x.beginPath();
+      for (let j = 0; j < g.rows; j++) { const py = (j + 0.5) * ch; x.moveTo(0, py); x.lineTo(HAND_W, py); }
+      x.stroke();
+      x.restore();
+    } else if (paper === 'hex') {
+      drawHexPaper(x);
+    }
+    handLayerCache[key] = c;
+    return c;
+  }
+
+  function handEraserFill(x, paper, gridId) {
+    const g = handGridById(gridId) || HAND_GRIDS[2];
+    const key = paper + '|' + g.id;
+    if (handPatCache.ctx === x && handPatCache.key === key && handPatCache.pat) return handPatCache.pat;
+    const pat = x.createPattern(handLayer(paper, gridId), 'no-repeat') || '#FFFDF7';
+    handPatCache = { ctx: x, key: key, pat: pat };
+    return pat;
+  }
+
+  function drawHandOp(x, op, eraserFill) {
+    const pts = op.points;
+    if (!pts || !pts.length) return;
+    x.save();
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    x.lineWidth = op.size;
+    const col = op.eraser ? eraserFill : op.color;
+    x.strokeStyle = col;
+    x.fillStyle = col;
+    if (pts.length === 1) {
+      x.beginPath();
+      x.arc(pts[0][0], pts[0][1], op.size / 2, 0, Math.PI * 2);
+      x.fill();
+    } else {
+      x.beginPath();
+      x.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        const my = (pts[i][1] + pts[i + 1][1]) / 2;
+        x.quadraticCurveTo(pts[i][0], pts[i][1], mx, my);
+      }
+      x.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1]);
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  function renderHandCanvas() {
+    const ed = state.editor;
+    if (!ed) return;
+    const c = el.handCanvas;
+    const x = getHandCtx();
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, c.width, c.height);
+    x.drawImage(handLayer(ed.handPaper, ed.handGrid), 0, 0);
+    const ef = handEraserFill(x, ed.handPaper, ed.handGrid);
+    for (let i = 0; i < ed.handOps.length; i++) drawHandOp(x, ed.handOps[i], ef);
+  }
+
+  function paintHandIncrement(op, n) {
+    const ed = state.editor;
+    const x = getHandCtx();
+    const pts = op.points;
+    x.save();
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    x.lineWidth = op.size;
+    const col = op.eraser ? handEraserFill(x, ed.handPaper, ed.handGrid) : op.color;
+    x.strokeStyle = col;
+    x.fillStyle = col;
+    if (n === 1) {
+      x.beginPath();
+      x.arc(pts[0][0], pts[0][1], op.size / 2, 0, Math.PI * 2);
+      x.fill();
+    } else if (n === 2) {
+      x.beginPath();
+      x.moveTo(pts[0][0], pts[0][1]);
+      x.lineTo(pts[1][0], pts[1][1]);
+      x.stroke();
+    } else {
+      const p0 = pts[n - 3], p1 = pts[n - 2], p2 = pts[n - 1];
+      const m1x = (p0[0] + p1[0]) / 2, m1y = (p0[1] + p1[1]) / 2;
+      const m2x = (p1[0] + p2[0]) / 2, m2y = (p1[1] + p2[1]) / 2;
+      x.beginPath();
+      x.moveTo(m1x, m1y);
+      x.quadraticCurveTo(p1[0], p1[1], m2x, m2y);
+      x.stroke();
+    }
+    x.restore();
+  }
+
+  function handPos(ev) {
+    const c = el.handCanvas;
+    const r = c.getBoundingClientRect();
+    const sx = c.width / (r.width || 1);
+    const sy = c.height / (r.height || 1);
+    let px = (ev.clientX - r.left) * sx;
+    let py = (ev.clientY - r.top) * sy;
+    px = Math.max(0, Math.min(c.width, px));
+    py = Math.max(0, Math.min(c.height, py));
+    return { x: px, y: py };
+  }
+
+  function addHandPoint(op, x, y) {
+    const pts = op.points;
+    if (pts.length) {
+      const last = pts[pts.length - 1];
+      const dx = x - last[0], dy = y - last[1];
+      if (dx * dx + dy * dy < 1.4) return;
+    }
+    pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    paintHandIncrement(op, pts.length);
+  }
+
+  function updateHandHint() {
+    const ed = state.editor;
+    if (!ed) return;
+    const empty = !ed.handOps.length;
+    el.handHint.classList.toggle('is-hidden', !empty);
+    if (empty) {
+      el.handHint.textContent = ed.handTool === 'eraser'
+        ? '지우고 싶은 곳을 문질러 보세요!'
+        : (ed.handPaper === 'hex' ? '줄마다 차례대로, 마지막엔 한 문장으로!' : '여기에 손가락으로 써 보세요! ✍️');
+    }
+  }
+
+  function undoHand() {
+    const ed = state.editor;
+    if (!ed || ed.handCur) return;
+    if (ed.handOps.length) {
+      ed.handOps.pop();
+      renderHandCanvas();
+      updateHandHint();
+      markDirty();
+    } else {
+      toast('되돌릴 글씨가 없어요.');
+    }
+  }
+
+  async function clearHand() {
+    const ed = state.editor;
+    if (!ed) return;
+    if (!ed.handOps.length) { toast('지울 글씨가 없어요.'); return; }
+    const ok = await askConfirm({ emoji: '🗑', title: '쓴 글씨를 모두 지울까요?', msg: '눈금 종이에 쓴 글씨가 통째로 사라져요.', okLabel: '지우기', okClass: 'danger' });
+    if (!ok || state.editor !== ed) return;
+    ed.handOps = [];
+    ed.handCur = null;
+    renderHandCanvas();
+    updateHandHint();
+    markDirty();
+    toast('쓴 글씨를 모두 지웠어요.');
+  }
+
+  /* ---------------- 💡 단계별 그림 도우미 (6세용 4단계 그림 + 장면 조합) ---------------- */
+  const DRAW_ELEMENTS = [
+    { id: 'hippo', name: '하마', emoji: '🦛', keys: ['하마'], steps: [
+      '<ellipse cx="58" cy="24" rx="16" ry="12"/><circle cx="47" cy="13" r="4"/><circle cx="69" cy="13" r="4"/>',
+      '<ellipse cx="50" cy="48" rx="24" ry="15"/>',
+      '<rect x="30" y="56" width="11" height="13" rx="4"/><rect x="59" y="56" width="11" height="13" rx="4"/>',
+      '<circle cx="53" cy="20" r="1.7" fill="currentColor" stroke="none"/><circle cx="63" cy="20" r="1.7" fill="currentColor" stroke="none"/><circle cx="55" cy="28" r="1.5" fill="currentColor" stroke="none"/><circle cx="61" cy="28" r="1.5" fill="currentColor" stroke="none"/><path d="M52 31 q 6 4 12 0"/><path d="M33 69 v-4 M38 69 v-4 M62 69 v-4 M67 69 v-4"/><path d="M74 46 q 8 3 5 10"/>'
+    ] },
+    { id: 'cat', name: '고양이', emoji: '🐱', keys: ['고양이', '야옹', '냐옹', '고양'], steps: [
+      '<circle cx="50" cy="30" r="16"/><path d="M36 20 L34 7 L48 14"/><path d="M64 20 L66 7 L52 14"/>',
+      '<ellipse cx="50" cy="56" rx="18" ry="12"/>',
+      '<path d="M67 58 q 16 -2 14 -18"/><ellipse cx="39" cy="68" rx="6" ry="3.5"/><ellipse cx="61" cy="68" rx="6" ry="3.5"/>',
+      '<circle cx="44" cy="29" r="1.8" fill="currentColor" stroke="none"/><circle cx="56" cy="29" r="1.8" fill="currentColor" stroke="none"/><path d="M48 34 h4 l-2 2.5 z"/><path d="M50 38 q -3 3 -6 1 M50 38 q 3 3 6 1"/><path d="M34 31 h-8 M34 35 h-8 M66 31 h8 M66 35 h8"/>'
+    ] },
+    { id: 'dog', name: '강아지', emoji: '🐶', keys: ['강아지', '멍멍', '댕댕'], steps: [
+      '<circle cx="50" cy="29" r="15"/><ellipse cx="33" cy="30" rx="5" ry="10"/><ellipse cx="67" cy="30" rx="5" ry="10"/>',
+      '<ellipse cx="50" cy="56" rx="19" ry="12"/>',
+      '<rect x="35" y="62" width="9" height="10" rx="4"/><rect x="56" y="62" width="9" height="10" rx="4"/><path d="M68 52 q 11 -4 8 -14"/>',
+      '<circle cx="44" cy="28" r="1.8" fill="currentColor" stroke="none"/><circle cx="56" cy="28" r="1.8" fill="currentColor" stroke="none"/><ellipse cx="50" cy="34" rx="3.2" ry="2.4" fill="currentColor" stroke="none"/><path d="M50 37 q -3 4 -7 1 M50 37 q 3 4 7 1"/><path d="M50 40 q 0 4 3 3.5"/>'
+    ] },
+    { id: 'rabbit', name: '토끼', emoji: '🐰', keys: ['토끼'], steps: [
+      '<circle cx="50" cy="36" r="14"/><ellipse cx="42" cy="14" rx="5" ry="14"/><ellipse cx="58" cy="14" rx="5" ry="14"/>',
+      '<ellipse cx="50" cy="58" rx="15" ry="12"/>',
+      '<circle cx="67" cy="62" r="5"/><ellipse cx="39" cy="69" rx="7" ry="3.5"/><ellipse cx="61" cy="69" rx="7" ry="3.5"/>',
+      '<circle cx="45" cy="35" r="1.7" fill="currentColor" stroke="none"/><circle cx="55" cy="35" r="1.7" fill="currentColor" stroke="none"/><path d="M48 39 h4 l-2 2 z"/><path d="M50 42 q -3 3 -6 1 M50 42 q 3 3 6 1"/><path d="M42 15 v15 M58 15 v15"/>'
+    ] },
+    { id: 'bear', name: '곰', emoji: '🐻', keys: ['곰'], steps: [
+      '<circle cx="50" cy="30" r="16"/><circle cx="35" cy="16" r="6"/><circle cx="65" cy="16" r="6"/>',
+      '<ellipse cx="50" cy="56" rx="19" ry="13"/>',
+      '<ellipse cx="29" cy="52" rx="6" ry="9"/><ellipse cx="71" cy="52" rx="6" ry="9"/><ellipse cx="39" cy="68" rx="7" ry="4"/><ellipse cx="61" cy="68" rx="7" ry="4"/>',
+      '<ellipse cx="50" cy="35" rx="7" ry="5.5"/><ellipse cx="50" cy="33" rx="2.6" ry="1.8" fill="currentColor" stroke="none"/><circle cx="44" cy="26" r="1.7" fill="currentColor" stroke="none"/><circle cx="56" cy="26" r="1.7" fill="currentColor" stroke="none"/><path d="M50 36 v2 M50 38 q -3 2 -5 0 M50 38 q 3 2 5 0"/>'
+    ] },
+    { id: 'dino', name: '공룡', emoji: '🦕', keys: ['공룡', '티라노', '랩터'], steps: [
+      '<ellipse cx="46" cy="44" rx="22" ry="13"/><path d="M25 44 q -13 2 -18 11"/>',
+      '<path d="M62 40 Q 66 22 76 20"/><ellipse cx="78" cy="18" rx="10" ry="8"/>',
+      '<rect x="32" y="52" width="11" height="15" rx="4"/><rect x="52" y="52" width="11" height="15" rx="4"/><path d="M34 32 l5 -6 l4 6 l5 -7 l4 7 l5 -4"/>',
+      '<circle cx="82" cy="15" r="1.6" fill="currentColor" stroke="none"/><path d="M74 21 q 4 3 8 0"/><circle cx="42" cy="46" r="2.4"/><circle cx="52" cy="42" r="2"/><path d="M35 66 v-3 M39 66 v-3 M55 66 v-3 M59 66 v-3"/>'
+    ] },
+    { id: 'fish', name: '물고기', emoji: '🐟', keys: ['물고기', '붕어', '금붕어', '어항', '낚시', '수족관'], steps: [
+      '<ellipse cx="44" cy="38" rx="22" ry="14"/>',
+      '<path d="M66 38 L84 27 L84 49 Z"/>',
+      '<path d="M42 24 Q 50 11 58 24"/><path d="M38 52 Q 45 62 54 52"/>',
+      '<circle cx="32" cy="34" r="2" fill="currentColor" stroke="none"/><path d="M28 41 q 4 3 8 0"/><path d="M48 32 q 5 4 0 8 M56 32 q 5 4 0 8"/><circle cx="14" cy="22" r="3"/><circle cx="8" cy="30" r="2"/>'
+    ] },
+    { id: 'butterfly', name: '나비', emoji: '🦋', keys: ['나비'], steps: [
+      '<path d="M50 26 V 54"/><circle cx="50" cy="23" r="3.5"/>',
+      '<path d="M50 34 C 36 14, 14 16, 18 32 C 21 44, 40 43, 50 38 Z"/><path d="M50 34 C 64 14, 86 16, 82 32 C 79 44, 60 43, 50 38 Z"/>',
+      '<path d="M50 40 C 40 46, 26 50, 31 61 C 36 69, 47 60, 50 51 Z"/><path d="M50 40 C 60 46, 74 50, 69 61 C 64 69, 53 60, 50 51 Z"/>',
+      '<path d="M48 21 q -5 -7 -9 -8 M52 21 q 5 -7 9 -8"/><circle cx="32" cy="29" r="3.5"/><circle cx="68" cy="29" r="3.5"/><circle cx="40" cy="56" r="2.2"/><circle cx="60" cy="56" r="2.2"/>'
+    ] },
+    { id: 'bird', name: '새', emoji: '🐤', keys: ['새', '참새', '비둘기', '병아리', '둥지'], steps: [
+      '<ellipse cx="46" cy="40" rx="18" ry="14"/>',
+      '<circle cx="62" cy="25" r="10"/><path d="M72 25 l10 3 l-10 3 z"/>',
+      '<path d="M40 33 q 13 6 3 18 q 14 -2 14 -13"/><path d="M28 41 l-15 -6 l5 10 l-5 8 z"/>',
+      '<circle cx="65" cy="23" r="1.6" fill="currentColor" stroke="none"/><path d="M44 54 v8 M44 62 l-4 3 M44 60 l4 3 M54 54 v8 M54 62 l-4 3 M54 60 l4 3"/>'
+    ] },
+    { id: 'car', name: '자동차', emoji: '🚗', keys: ['자동차', '드라이브', '차를', '차 타'], steps: [
+      '<rect x="12" y="38" width="76" height="18" rx="6"/>',
+      '<path d="M28 38 L36 23 H 64 L76 38"/>',
+      '<circle cx="31" cy="58" r="8"/><circle cx="69" cy="58" r="8"/>',
+      '<path d="M40 36 L43 27 H 50 V 36 Z M56 36 V 27 H 61 L68 36 Z"/><circle cx="84" cy="45" r="2.6" fill="currentColor" stroke="none"/><path d="M46 46 v6"/>'
+    ] },
+    { id: 'bus', name: '버스', emoji: '🚌', keys: ['버스'], steps: [
+      '<rect x="10" y="20" width="80" height="34" rx="8"/>',
+      '<rect x="17" y="26" width="14" height="12" rx="2"/><rect x="35" y="26" width="14" height="12" rx="2"/><rect x="53" y="26" width="14" height="12" rx="2"/><rect x="73" y="26" width="11" height="12" rx="2"/>',
+      '<circle cx="28" cy="56" r="8"/><circle cx="72" cy="56" r="8"/>',
+      '<rect x="53" y="40" width="14" height="14" rx="2"/><circle cx="85" cy="48" r="2.6" fill="currentColor" stroke="none"/><path d="M14 50 h30"/>'
+    ] },
+    { id: 'plane', name: '비행기', emoji: '✈️', keys: ['비행기', '공항'], steps: [
+      '<ellipse cx="52" cy="40" rx="36" ry="8"/>',
+      '<path d="M46 40 L28 64 H 46 L64 42"/>',
+      '<path d="M18 37 L12 20 H 24 L30 37"/>',
+      '<circle cx="44" cy="38" r="2"/><circle cx="54" cy="38" r="2"/><circle cx="64" cy="38" r="2"/><circle cx="74" cy="39" r="2"/><path d="M40 46 l4 6 M50 46 l4 6"/>'
+    ] },
+    { id: 'rocket', name: '로켓', emoji: '🚀', keys: ['로켓', '우주', '별똥별'], steps: [
+      '<path d="M50 8 C 60 18, 64 34, 60 56 H 40 C 36 34, 40 18, 50 8 Z"/>',
+      '<path d="M40 44 L28 58 L40 56"/><path d="M60 44 L72 58 L60 56"/>',
+      '<circle cx="50" cy="28" r="6"/><path d="M42 47 H 58"/>',
+      '<path d="M44 59 Q 50 72 56 59"/><path d="M22 16 l2 4 l4 2 l-4 2 l-2 4 l-2 -4 l-4 -2 l4 -2 z"/><circle cx="82" cy="20" r="2"/><circle cx="78" cy="44" r="1.6"/>'
+    ] },
+    { id: 'house', name: '집', emoji: '🏠', keys: ['집', '아파트'], steps: [
+      '<rect x="24" y="38" width="52" height="30"/>',
+      '<path d="M16 40 L50 16 L84 40"/>',
+      '<rect x="42" y="50" width="14" height="18" rx="2"/>',
+      '<rect x="62" y="20" width="8" height="14"/><rect x="28" y="44" width="11" height="10" rx="1.5"/><path d="M33.5 44 v10 M28 49 h11"/><circle cx="52" cy="60" r="1.4" fill="currentColor" stroke="none"/><path d="M10 68 H 90"/>'
+    ] },
+    { id: 'tree', name: '나무', emoji: '🌳', keys: ['나무', '숲', '공원', '산책'], steps: [
+      '<rect x="45" y="38" width="10" height="30" rx="2"/><path d="M45 52 L36 44 M55 48 L64 40"/>',
+      '<circle cx="50" cy="27" r="17"/>',
+      '<circle cx="32" cy="35" r="11"/><circle cx="68" cy="35" r="11"/>',
+      '<circle cx="42" cy="22" r="2.6" fill="currentColor" stroke="none"/><circle cx="58" cy="30" r="2.6" fill="currentColor" stroke="none"/><circle cx="70" cy="34" r="2.6" fill="currentColor" stroke="none"/><path d="M20 68 H 80"/>'
+    ] },
+    { id: 'flower', name: '꽃', emoji: '🌷', keys: ['꽃', '꽃밭', '꽃다발', '장미', '해바라기'], steps: [
+      '<path d="M50 68 V 34"/>',
+      '<path d="M50 56 q -14 -1 -17 -11 q 14 0 17 11 z"/><path d="M50 50 q 14 -1 17 -11 q -14 0 -17 11 z"/>',
+      '<circle cx="50" cy="15" r="8"/><circle cx="38" cy="24" r="8"/><circle cx="62" cy="24" r="8"/><circle cx="43" cy="37" r="8"/><circle cx="57" cy="37" r="8"/>',
+      '<circle cx="50" cy="27" r="7"/><circle cx="47" cy="26" r="1.2" fill="currentColor" stroke="none"/><circle cx="53" cy="26" r="1.2" fill="currentColor" stroke="none"/><path d="M47 30 q 3 2.5 6 0"/><path d="M22 68 H 78"/>'
+    ] },
+    { id: 'snowman', name: '눈사람', emoji: '☃️', keys: ['눈사람', '눈싸움', '눈밭', '눈썰매'], steps: [
+      '<circle cx="50" cy="54" r="16"/>',
+      '<circle cx="50" cy="34" r="12"/><circle cx="50" cy="17" r="9"/>',
+      '<path d="M38 34 L22 25 M22 25 l-5 -4 M22 25 l-5 4"/><path d="M62 34 L78 25 M78 25 l5 -4 M78 25 l5 4"/>',
+      '<circle cx="47" cy="16" r="1.4" fill="currentColor" stroke="none"/><circle cx="53" cy="16" r="1.4" fill="currentColor" stroke="none"/><path d="M50 19 l8 2.5 l-8 2 z" fill="currentColor" stroke="none"/><circle cx="50" cy="32" r="1.6" fill="currentColor" stroke="none"/><circle cx="50" cy="40" r="1.6" fill="currentColor" stroke="none"/><path d="M39 25 q 11 5 22 0"/><rect x="41" y="5" width="18" height="5" rx="1.5"/><rect x="44" y="0" width="12" height="6" rx="1.5"/>'
+    ] },
+    { id: 'suncloud', name: '해·구름', emoji: '🌤️', keys: ['해님', '햇님', '구름', '하늘', '무지개', '태양'], steps: [
+      '<circle cx="32" cy="24" r="12"/>',
+      '<path d="M32 7 v-4 M32 41 v4 M15 24 h-4 M49 24 h4 M20 12 l-3 -3 M44 12 l3 -3 M20 36 l-3 3 M44 36 l3 3"/>',
+      '<path d="M46 56 C 38 56 37 46 45 45 C 45 35 59 33 63 41 C 70 36 80 42 78 49 C 86 50 86 56 78 56 H 46 Z"/>',
+      '<circle cx="28" cy="22" r="1.6" fill="currentColor" stroke="none"/><circle cx="36" cy="22" r="1.6" fill="currentColor" stroke="none"/><path d="M28 28 q 4 4 8 0"/><path d="M52 49 q 6 4 12 0"/>'
+    ] },
+    { id: 'cake', name: '케이크', emoji: '🎂', keys: ['케이크', '생일', '촛불'], steps: [
+      '<rect x="24" y="44" width="52" height="17" rx="3"/><path d="M14 62 H 86"/>',
+      '<rect x="33" y="30" width="34" height="14" rx="3"/>',
+      '<path d="M42 30 V 18 M50 30 V 15 M58 30 V 18"/>',
+      '<circle cx="42" cy="14" r="2.2" fill="currentColor" stroke="none"/><circle cx="50" cy="11" r="2.2" fill="currentColor" stroke="none"/><circle cx="58" cy="14" r="2.2" fill="currentColor" stroke="none"/><path d="M33 35 q 4 4 8 0 q 4 4 9 0 q 4 4 9 0 q 4 4 8 0"/>'
+    ] },
+    { id: 'icecream', name: '아이스크림', emoji: '🍦', keys: ['아이스크림', '빙수'], steps: [
+      '<path d="M37 34 L50 68 L63 34 Z"/>',
+      '<circle cx="50" cy="29" r="13"/>',
+      '<circle cx="50" cy="15" r="9"/>',
+      '<path d="M42 42 L58 54 M58 42 L42 54 M44 36 L56 46 M56 36 L44 46"/><circle cx="50" cy="4" r="3"/>'
+    ] },
+    { id: 'person', name: '웃는 아이', emoji: '😊', keys: ['엄마', '아빠', '친구', '동생', '언니', '오빠', '가족', '할머니', '할아버지', '웃었', '웃음', '신나', '기뻤', '좋았', '재밌'], steps: [
+      '<circle cx="50" cy="20" r="12"/>',
+      '<path d="M41 32 L33 56 H 67 L59 32 Z"/>',
+      '<path d="M41 37 L25 45 M59 37 L75 45"/><path d="M44 56 V 68 M56 56 V 68"/>',
+      '<path d="M38 15 q 12 -14 24 0"/><circle cx="45" cy="19" r="1.6" fill="currentColor" stroke="none"/><circle cx="55" cy="19" r="1.6" fill="currentColor" stroke="none"/><path d="M45 24 q 5 5 10 0"/><path d="M38 68 h9 M53 68 h9"/>'
+    ] },
+    { id: 'balloon', name: '하트 풍선', emoji: '🎈', keys: ['풍선', '놀이공원'], steps: [
+      '<path d="M52 26 C 47 15 32 15 32 28 C 32 39 45 46 52 53 C 59 46 72 39 72 28 C 72 15 57 15 52 26 Z"/>',
+      '<path d="M52 53 q -6 8 0 13 q 6 5 -3 8"/>',
+      '<path d="M80 40 C 78 35 70 35 70 41 C 70 46 76 49 80 53 C 84 49 90 46 90 41 C 90 35 82 35 80 40 Z"/>',
+      '<path d="M23 28 q 2 4 0 6 M26 22 q 3 2 4 5"/><path d="M52 57 l-6 -4 v 8 z M52 57 l6 -4 v 8 z"/><path d="M78 23 l1.5 3 l3 1.5 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1.5 z"/>'
+    ] },
+    { id: 'bowl', name: '밥그릇', emoji: '🥣', keys: ['밥', '사료', '간식', '먹이', '먹었', '먹어', '우유', '물그릇'], steps: [
+      '<path d="M22 40 H 78 C 78 54 66 62 50 62 C 34 62 22 54 22 40 Z"/>',
+      '<ellipse cx="50" cy="40" rx="28" ry="6"/>',
+      '<circle cx="40" cy="37" r="3"/><circle cx="49" cy="34" r="3"/><circle cx="58" cy="37" r="3"/><circle cx="45" cy="40" r="2.6"/><circle cx="54" cy="40" r="2.6"/>',
+      '<path d="M34 62 H 66"/><path d="M30 48 q 4 6 10 8"/><path d="M76 22 l1.5 3 l3 1.5 l-3 1.5 l-1.5 3 l-1.5 -3 l-3 -1.5 l3 -1.5 z"/>'
+    ] },
+    { id: 'heart', name: '하트', emoji: '💖', keys: ['하트', '사랑', '행복', '설렜', '고마워', '안아', '뽀뽀'], steps: [
+      '<path d="M50 28 C 44 14 24 15 24 31 C 24 45 40 54 50 63 C 60 54 76 45 76 31 C 76 15 56 14 50 28 Z"/>',
+      '<path d="M20 16 C 17 10 9 11 9 17 C 9 23 15 26 20 31 C 25 26 31 23 31 17 C 31 11 23 10 20 16 Z"/>',
+      '<path d="M80 22 l2 5 l5 2 l-5 2 l-2 5 l-2 -5 l-5 -2 l5 -2 z"/>',
+      '<path d="M36 30 q 3 6 1 11"/><circle cx="82" cy="48" r="2"/><circle cx="14" cy="48" r="2"/><circle cx="78" cy="60" r="2"/>'
+    ] },
+    { id: 'sparkle', name: '반짝별', emoji: '✨', keys: ['반짝', '신기', '멋졌', '예뻤', '최고', '축하'], steps: [
+      '<path d="M50 14 l6 16 l16 6 l-16 6 l-6 16 l-6 -16 l-16 -6 l16 -6 z"/>',
+      '<path d="M20 12 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z"/>',
+      '<path d="M80 42 l3 8 l8 3 l-8 3 l-3 8 l-3 -8 l-8 -3 l8 -3 z"/>',
+      '<circle cx="44" cy="34" r="1.5" fill="currentColor" stroke="none"/><circle cx="56" cy="34" r="1.5" fill="currentColor" stroke="none"/><path d="M44 40 q 6 5 12 0"/><circle cx="78" cy="14" r="2"/><circle cx="16" cy="52" r="2"/>'
+    ] }
+  ];
+
+  const DRAW_SCENES = [
+    { id: 'catmeal', name: '고양이 밥 주기', emoji: '🐱', ids: ['cat', 'bowl', 'person'], guide: '왼쪽에 고양이, 가운데 밥그릇, 오른쪽에 웃는 내 얼굴을 그려 봐요!' },
+    { id: 'park', name: '공원 나들이', emoji: '🏞️', ids: ['tree', 'flower', 'person'], guide: '왼쪽에 나무, 가운데 꽃, 오른쪽에 웃는 내 얼굴을 그려 봐요!' },
+    { id: 'birthday', name: '생일 축하', emoji: '🎂', ids: ['cake', 'balloon', 'person'], guide: '왼쪽에 케이크, 가운데 하트 풍선, 오른쪽에 웃는 내 얼굴을 그려 봐요!' },
+    { id: 'snowman', name: '눈사람 만들기', emoji: '☃️', ids: ['snowman', 'person', 'sparkle'], guide: '왼쪽에 눈사람, 가운데 웃는 내 얼굴, 오른쪽에 반짝별을 그려 봐요!' },
+    { id: 'cartrip', name: '자동차 여행', emoji: '🚗', ids: ['car', 'tree', 'suncloud'], guide: '왼쪽에 자동차, 가운데 나무, 오른쪽에 해와 구름을 그려 봐요!' },
+    { id: 'home', name: '우리 집과 가족', emoji: '🏠', ids: ['house', 'person', 'heart'], guide: '왼쪽에 우리 집, 가운데 웃는 우리 가족, 오른쪽에 하트를 그려 봐요!' }
+  ];
+
+  function drawElementById(id) {
+    for (let i = 0; i < DRAW_ELEMENTS.length; i++) if (DRAW_ELEMENTS[i].id === id) return DRAW_ELEMENTS[i];
+    return null;
+  }
+  function drawSceneById(id) {
+    for (let i = 0; i < DRAW_SCENES.length; i++) if (DRAW_SCENES[i].id === id) return DRAW_SCENES[i];
+    return null;
+  }
+  function drawStepsSvg(e, upTo, allDark) {
+    let out = '';
+    for (let i = 0; i <= upTo; i++) {
+      const col = allDark ? '#3A2F25' : (i === upTo ? '#E67E1F' : '#C6BCAD');
+      out += '<g style="color:' + col + '" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' + e.steps[i] + '</g>';
+    }
+    return out;
+  }
+  function scenePlacements(n) {
+    if (n <= 1) return [{ cx: 50, cy: 37.5, s: 1 }];
+    if (n === 2) return [{ cx: 27, cy: 38, s: 0.52 }, { cx: 73, cy: 38, s: 0.52 }];
+    return [{ cx: 18, cy: 38, s: 0.40 }, { cx: 50, cy: 40, s: 0.42 }, { cx: 82, cy: 38, s: 0.40 }];
+  }
+  function sceneArtSvg(ids, outline) {
+    const els = [];
+    for (let i = 0; i < ids.length; i++) { const e = drawElementById(ids[i]); if (e) els.push(e); }
+    const pl = scenePlacements(els.length);
+    let out = '';
+    for (let i = 0; i < els.length; i++) {
+      const tf = 'translate(' + pl[i].cx + ' ' + pl[i].cy + ') scale(' + pl[i].s + ') translate(-50 -37.5)';
+      if (outline) {
+        const sw = (0.85 / pl[i].s).toFixed(2);
+        const da = (2.4 / pl[i].s).toFixed(2), db = (2.0 / pl[i].s).toFixed(2);
+        out += '<g transform="' + tf + '" style="color:transparent" fill="none" stroke="#8E99A6" stroke-width="' + sw + '" stroke-dasharray="' + da + ' ' + db + '" stroke-linecap="round" stroke-linejoin="round" opacity="0.5">' + els[i].steps.join('') + '</g>';
+      } else {
+        const sw = (2.4 / pl[i].s).toFixed(2);
+        out += '<g transform="' + tf + '" style="color:#3A2F25" fill="none" stroke="currentColor" stroke-width="' + sw + '" stroke-linecap="round" stroke-linejoin="round">' + els[i].steps.join('') + '</g>';
+      }
+    }
+    return out;
+  }
+  function composeDrawGuide(ids) {
+    const names = [];
+    for (let i = 0; i < ids.length; i++) { const e = drawElementById(ids[i]); if (e) names.push(e.name); }
+    if (!names.length) return '';
+    if (names.length === 1) return names[0] + ' 4단계를 차례로 따라 그려 봐요!';
+    if (names.length === 2) return '왼쪽에 ' + names[0] + ', 오른쪽에 ' + names[1] + ' — 크게 두 개를 그려 봐요!';
+    return '왼쪽에 ' + names[0] + ', 가운데 ' + names[1] + ', 오른쪽에 ' + names[2] + ' — 이렇게 그려 봐요!';
+  }
+  function drawGuideFor(ids) {
+    for (let i = 0; i < DRAW_SCENES.length; i++) {
+      const s = DRAW_SCENES[i];
+      if (s.ids.length === ids.length && s.ids.every(function (id, k) { return ids[k] === id; })) return s.guide;
+    }
+    return composeDrawGuide(ids);
+  }
+  function computeDrawRec(ed) {
+    const text = ((ed.title || '') + ' ' + (ed.body || '') + ' ' + (ed.readText || '')).replace(/\s+/g, ' ');
+    const out = { combos: [], single: null, matched: [] };
+    if (!text.trim()) return out;
+    const matched = [];
+    for (let i = 0; i < DRAW_ELEMENTS.length; i++) {
+      const e = DRAW_ELEMENTS[i];
+      let pos = -1;
+      for (let k = 0; k < e.keys.length; k++) {
+        const p = text.indexOf(e.keys[k]);
+        if (p >= 0 && (pos < 0 || p < pos)) pos = p;
+      }
+      if (pos >= 0) matched.push({ el: e, pos: pos });
+    }
+    matched.sort(function (a, b) { return a.pos - b.pos; });
+    out.matched = matched.map(function (m) { return m.el; });
+    if (!out.matched.length) return out;
+    out.single = out.matched[0];
+    if (out.matched.length >= 2) {
+      const isDeco = function (id) { return id === 'person' || id === 'heart' || id === 'sparkle'; };
+      const main = out.matched.find(function (e) { return !isDeco(e.id); }) || out.matched[0];
+      const rest = out.matched.filter(function (e) { return e.id !== main.id; });
+      const prop = rest.find(function (e) { return !isDeco(e.id); }) || rest[0] || null;
+      const third = rest.find(function (e) { return e !== prop && !isDeco(e.id); }) || null;
+      const add = function (ids) {
+        const uniq = [];
+        for (let i = 0; i < ids.length && uniq.length < 3; i++) {
+          if (ids[i] && uniq.indexOf(ids[i]) < 0 && drawElementById(ids[i])) uniq.push(ids[i]);
+        }
+        if (uniq.length < 2) return;
+        const sig = uniq.join(',');
+        if (out.combos.some(function (c) { return c.ids.join(',') === sig; })) return;
+        out.combos.push({ ids: uniq, guide: composeDrawGuide(uniq) });
+      };
+      add([main.id, prop ? prop.id : 'heart', 'person']);
+      add([main.id, prop ? prop.id : 'sparkle', 'heart']);
+      add([main.id, third ? third.id : 'sparkle', 'person']);
+      out.combos = out.combos.slice(0, 3);
+    }
+    return out;
+  }
+  function renderDrawRec() {
+    const ed = state.editor;
+    if (!ed) return;
+    const rec = computeDrawRec(ed);
+    const parts = [];
+    if (rec.combos.length) {
+      parts.push('<div class="dh-rectitle">✨ 이런 장면 어때요?</div>');
+      parts.push('<div class="dh-recchips">' + rec.combos.map(function (c, i) {
+        const on = ed.drawIds.length === c.ids.length && c.ids.every(function (id, k) { return ed.drawIds[k] === id; });
+        return '<button type="button" class="dh-combo' + (on ? ' is-on' : '') + '" data-combo="' + i + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + c.ids.map(function (id) {
+          const e2 = drawElementById(id);
+          return e2 ? (e2.emoji + ' ' + esc(e2.name)) : '';
+        }).join(' + ') + '</button>';
+      }).join('') + '</div>');
+      let guide = '';
+      for (let i = 0; i < rec.combos.length; i++) {
+        const c = rec.combos[i];
+        if (ed.drawIds.length === c.ids.length && c.ids.every(function (id, k) { return ed.drawIds[k] === id; })) { guide = c.guide; break; }
+      }
+      if (!guide) guide = rec.combos[0].guide;
+      parts.push('<div class="dh-guide">' + esc(guide) + '</div>');
+    } else if (rec.single) {
+      const e = rec.single;
+      const on = ed.drawIds.length === 1 && ed.drawIds[0] === e.id;
+      parts.push('<div class="dh-rectitle">✨ 일기 추천!</div>');
+      parts.push('<div class="dh-recchips"><button type="button" class="dh-combo' + (on ? ' is-on' : '') + '" data-element="' + e.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + e.emoji + ' ' + esc(e.name) + ' 그리기</button></div>');
+      parts.push('<div class="dh-guide">' + esc(composeDrawGuide([e.id])) + '</div>');
+    }
+    el.dhRec.innerHTML = parts.join('');
+    el.dhRec.hidden = !parts.length;
+  }
+  function renderStepCards() {
+    const ed = state.editor;
+    if (!ed) return;
+    const ids = ed.drawIds || [];
+    if (!ids.length || !ed.showSteps) { el.stepCards.hidden = true; el.stepCards.innerHTML = ''; return; }
+    el.stepCards.hidden = false;
+    if (ids.length === 1) {
+      const e = drawElementById(ids[0]);
+      if (!e) { el.stepCards.hidden = true; return; }
+      el.stepCards.classList.remove('is-scene');
+      let html = '';
+      for (let k = 0; k < 4; k++) {
+        const final = k === 3;
+        html += '<div class="step-card' + (final ? ' is-final' : '') + '">' +
+          '<span class="step-num">' + (final ? '🎉 완성!' : (k + 1) + '단계') + '</span>' +
+          '<svg viewBox="0 0 100 75" role="img" aria-label="' + esc(e.name) + ' ' + (k + 1) + '단계">' + drawStepsSvg(e, k, final) + '</svg>' +
+        '</div>';
+      }
+      el.stepCards.innerHTML = html;
+      return;
+    }
+    el.stepCards.classList.add('is-scene');
+    let html = '<div class="step-card scene-card"><span class="step-num">🎉 장면 완성!</span>' +
+      '<svg viewBox="0 0 100 75" role="img" aria-label="장면 구성 그림">' + sceneArtSvg(ids, false) + '</svg></div>';
+    html += '<div class="scene-guide">' + esc(drawGuideFor(ids)) + '</div>';
+    for (let i = 0; i < ids.length; i++) {
+      const e = drawElementById(ids[i]);
+      if (!e) continue;
+      let cards = '';
+      for (let k = 0; k < 4; k++) {
+        const final = k === 3;
+        cards += '<div class="step-card' + (final ? ' is-final' : '') + '">' +
+          '<span class="step-num">' + (final ? '완성' : (k + 1)) + '</span>' +
+          '<svg viewBox="0 0 100 75" role="img" aria-label="' + esc(e.name) + ' ' + (k + 1) + '단계">' + drawStepsSvg(e, k, final) + '</svg></div>';
+      }
+      html += '<div class="scene-el"><span class="scene-el-name">' + e.emoji + ' ' + esc(e.name) + '</span><div class="scene-el-cards">' + cards + '</div></div>';
+    }
+    el.stepCards.innerHTML = html;
+  }
+  function renderGuideLayer() {
+    const ed = state.editor;
+    if (!ed) return;
+    const ids = (ed.drawIds || []).filter(function (id) { return !!drawElementById(id); });
+    const show = ids.length > 0 && !!ed.traceGuide;
+    el.guideLayer.hidden = !show;
+    el.guideLayer.innerHTML = show ? sceneArtSvg(ids, true) : '';
+  }
+  function renderDrawHelper() {
+    const ed = state.editor;
+    if (!ed) return;
+    const ids = (ed.drawIds || []).filter(function (id) { return !!drawElementById(id); });
+    ed.drawIds = ids;
+    const hasSel = ids.length > 0;
+    el.btnShowSteps.classList.toggle('is-on', !!ed.showSteps);
+    el.btnShowSteps.setAttribute('aria-pressed', ed.showSteps ? 'true' : 'false');
+    el.btnTrace.disabled = !hasSel;
+    el.btnTrace.classList.toggle('is-on', !!(hasSel && ed.traceGuide));
+    el.btnTrace.setAttribute('aria-pressed', (hasSel && ed.traceGuide) ? 'true' : 'false');
+    renderDrawRec();
+    const q = String(ed.topicFilter || '').trim();
+    const list = DRAW_ELEMENTS.filter(function (e) { return !q || e.name.indexOf(q) >= 0; });
+    el.dhTopics.innerHTML = list.length ? list.map(function (e) {
+      const on = ids.length === 1 && ids[0] === e.id;
+      return '<button type="button" class="chip dh-chip' + (on ? ' is-on' : '') + '" data-element="' + e.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="chip-emoji" aria-hidden="true">' + e.emoji + '</span>' + esc(e.name) + '</button>';
+    }).join('') : '<span class="dh-none">앗, 찾는 그림이 없어요. 다른 낱말로 찾아보세요!</span>';
+    el.dhScenes.innerHTML = '<span class="dh-sublabel">🎬 장면 예시</span>' + DRAW_SCENES.map(function (s) {
+      const on = ids.length === s.ids.length && s.ids.every(function (id, k) { return ids[k] === id; });
+      return '<button type="button" class="chip dh-chip dh-scene-chip' + (on ? ' is-on' : '') + '" data-scene="' + s.id + '" aria-pressed="' + (on ? 'true' : 'false') + '"><span class="chip-emoji" aria-hidden="true">' + s.emoji + '</span>' + esc(s.name) + '</button>';
+    }).join('');
+    renderStepCards();
+    renderGuideLayer();
+  }
+  function setDrawSelection(ids, autoTrace) {
+    const ed = state.editor;
+    if (!ed) return;
+    const clean = [];
+    for (let i = 0; i < ids.length && clean.length < 3; i++) {
+      if (drawElementById(ids[i]) && clean.indexOf(ids[i]) < 0) clean.push(ids[i]);
+    }
+    ed.drawIds = clean;
+    if (clean.length && autoTrace) ed.traceGuide = true;
+    if (!clean.length) ed.traceGuide = false;
+    renderDrawHelper();
+    updateCanvasHint();
+    markDirty();
+  }
+
+  /* ---------------- 🎤 내가 쓴 일기 읽어보기 (손글씨 → 그림 추천) ---------------- */
+  function readSupported() {
+    return !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  }
+  function setupRead() {
+    if (!el.btnRead) return;
+    const ok = readSupported();
+    el.btnRead.disabled = !ok;
+    el.readUnsupported.hidden = ok;
+  }
+  function stopRead() {
+    if (!state.read.listening) return;
+    try { if (state.read.rec) state.read.rec.stop(); } catch (e) {}
+  }
+  function endReadUI() {
+    state.read.listening = false;
+    state.read.rec = null;
+    el.readStatus.hidden = true;
+    el.btnRead.textContent = '🎤 내가 쓴 일기 읽어보기';
+    el.btnRead.classList.remove('is-listening');
+  }
+  function showReadBubble() {
+    const ed = state.editor;
+    if (!ed) return;
+    const txt = String(ed.readText || '');
+    const show = !!txt.trim();
+    el.readBubble.hidden = !show;
+    if (show) {
+      if (document.activeElement !== el.readInput && el.readInput.value !== txt) el.readInput.value = txt;
+    } else {
+      el.readInput.value = '';
+    }
+  }
+  function toggleRead() {
+    const ed = state.editor;
+    if (!ed) return;
+    if (state.read.listening) { stopRead(); return; }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { toast('이 브라우저에서는 읽어보기를 쓸 수 없어요.'); return; }
+    let rec;
+    try { rec = new SR(); } catch (e) { toast('읽어보기를 시작할 수 없어요.'); return; }
+    rec.lang = 'ko-KR';
+    rec.continuous = true;
+    rec.interimResults = true;
+    state.read.baseText = ed.readText || '';
+    state.read.typed = '';
+    state.read.rec = rec;
+    state.read.listening = true;
+    el.btnRead.textContent = '⏹️ 다 읽었어요';
+    el.btnRead.classList.add('is-listening');
+    el.readStatus.hidden = false;
+    rec.onresult = function (ev) {
+      let interim = '', final = '';
+      for (let i = ev.resultIndex; i < ev.results.length; i++) {
+        const r = ev.results[i];
+        if (r.isFinal) final += r[0].transcript;
+        else interim += r[0].transcript;
+      }
+      if (final) state.read.typed += final;
+      const spoken = (state.read.typed + interim).replace(/^\s+/, '').trim();
+      const base = String(state.read.baseText || '').replace(/\s+$/, '');
+      const composed = base ? (base + (spoken ? ' ' + spoken : '')) : spoken;
+      const cur = state.editor;
+      if (cur) {
+        cur.readText = composed.slice(0, 600);
+        showReadBubble();
+        renderDrawRec();
+        markDirty();
+      }
+    };
+    rec.onerror = function (ev) {
+      const code = ev && ev.error;
+      if (code === 'not-allowed' || code === 'service-not-allowed') toast('마이크 사용을 허락해 주세요.');
+      else if (code === 'network') toast('인터넷이 없어 읽어보기를 쓸 수 없어요.');
+      else if (code && code !== 'aborted' && code !== 'no-speech') toast('읽어보기가 잠시 멈췄어요.');
+    };
+    rec.onend = function () { endReadUI(); };
+    try { rec.start(); }
+    catch (e) { endReadUI(); toast('읽어보기를 시작할 수 없어요.'); }
   }
 
   /* ---------------- 사진 ---------------- */
@@ -808,6 +1658,11 @@
     if (hasDrawing) {
       try { durl = el.drawCanvas.toDataURL('image/png'); } catch (e) { durl = ''; }
     }
+    const hasHand = ed.handOps.length > 0;
+    let hurl = '';
+    if (hasHand) {
+      try { hurl = el.handCanvas.toDataURL('image/png'); } catch (e) { hurl = ''; }
+    }
     const stickers = [];
     for (let i = 0; i < ed.ops.length; i++) if (ed.ops[i].type === 'stamp') stickers.push(ed.ops[i].emoji);
     return {
@@ -822,12 +1677,21 @@
       stickers: stickers,
       updatedAt: new Date().toISOString(),
       drawBg: ed.drawBg || DEFAULT_BG,
-      drawOps: ed.ops.length ? compactOps(ed.ops) : []
+      drawGrid: !!ed.drawGrid,
+      drawOps: ed.ops.length ? compactOps(ed.ops) : [],
+      writeMode: ed.writeMode === 'text' ? 'text' : 'hand',
+      handPaper: ed.handPaper || 'grid',
+      handGrid: ed.handGrid || '10x5',
+      handOps: hasHand ? compactOps(ed.handOps) : [],
+      handDataUrl: hurl,
+      readText: ed.readText || '',
+      drawIds: (ed.drawIds || []).slice(0, 3)
     };
   }
 
   function entryHasContent(e) {
-    return !!(String(e.title || '').trim() || String(e.body || '').trim() || e.drawingDataUrl || e.photoDataUrl || e.weather || e.mood);
+    return !!(String(e.title || '').trim() || String(e.body || '').trim() || e.drawingDataUrl || e.photoDataUrl ||
+      e.handDataUrl || (e.handOps && e.handOps.length) || e.weather || e.mood);
   }
 
   function saveEditor(manual, ed) {
@@ -915,8 +1779,8 @@
 
   /* ---------------- 편집 화면 ---------------- */
   function buildStaticUI() {
-    el.weatherChips.innerHTML = WEATHERS.map(function (w) {
-      return '<button type="button" class="chip" data-weather="' + w.id + '" aria-pressed="false"><span class="chip-emoji" aria-hidden="true">' + w.emoji + '</span>' + esc(w.label) + '</button>';
+    el.weatherChips.innerHTML = '<span class="chips-label sheet-wlabel">날씨</span>' + WEATHERS.map(function (w) {
+      return '<button type="button" class="wbtn" data-weather="' + w.id + '" aria-label="' + esc(w.label) + '" aria-pressed="false">' + w.emoji + RING_SVG + '</button>';
     }).join('');
     el.moodChips.innerHTML = MOODS.map(function (m) {
       return '<button type="button" class="chip" data-mood="' + m.id + '" aria-pressed="false"><span class="chip-emoji" aria-hidden="true">' + m.emoji + '</span>' + esc(m.label) + '</button>';
@@ -932,6 +1796,20 @@
     }).join('');
     el.bgList.innerHTML = BG_COLORS.map(function (b) {
       return '<button type="button" class="bg-btn" data-bg="' + b.c + '" style="--c:' + b.c + '" aria-label="종이색 ' + esc(b.name) + '" title="' + esc(b.name) + '"></button>';
+    }).join('');
+    el.handPaperChips.innerHTML = HAND_PAPERS.map(function (p) {
+      return '<button type="button" class="chip" data-paper="' + p.id + '" aria-pressed="false">' + esc(p.label) + '</button>';
+    }).join('');
+    el.handGridChips.innerHTML = HAND_GRIDS.map(function (g) {
+      const cells = g.cols * g.rows;
+      return '<button type="button" class="chip grid-chip" data-grid="' + g.id + '" aria-pressed="false" aria-label="' + esc(g.label) + ' ' + g.cols + '칸 × ' + g.rows + '줄, ' + cells + '칸">' +
+        '<span class="gc-name">' + esc(g.label) + '</span><span class="gc-sub">' + g.cols + '×' + g.rows + ' · ' + cells + '칸</span></button>';
+    }).join('');
+    el.handPalette.innerHTML = HAND_COLORS.map(function (p) {
+      return '<button type="button" class="color-btn" data-hcolor="' + p.c + '" style="--c:' + p.c + '" aria-label="' + esc(p.name) + ' 펜" title="' + esc(p.name) + '"></button>';
+    }).join('');
+    el.handSizeGroup.innerHTML = HAND_SIZES.map(function (s) {
+      return '<button type="button" class="tool-btn" data-hsize="' + s.w + '">' + s.label + '</button>';
     }).join('');
   }
 
@@ -954,6 +1832,44 @@
     el.sizeGroup.querySelectorAll('.tool-btn').forEach(function (b) { b.classList.toggle('is-on', Number(b.dataset.size) === ed.size); });
     el.stickerList.querySelectorAll('.sticker-btn').forEach(function (b) { b.classList.toggle('is-on', ed.tool === 'stamp' && b.dataset.sticker === ed.stampEmoji); });
     el.bgList.querySelectorAll('.bg-btn').forEach(function (b) { b.classList.toggle('is-on', b.dataset.bg === ed.drawBg); });
+    if (el.btnDrawGrid) {
+      el.btnDrawGrid.classList.toggle('is-on', !!ed.drawGrid);
+      el.btnDrawGrid.setAttribute('aria-pressed', ed.drawGrid ? 'true' : 'false');
+    }
+  }
+
+  function refreshHandToolUI() {
+    const ed = state.editor;
+    if (!ed) return;
+    el.handPalette.querySelectorAll('.color-btn').forEach(function (b) { b.classList.toggle('is-on', ed.handTool === 'pen' && b.dataset.hcolor === ed.handColor); });
+    el.handPen.classList.toggle('is-on', ed.handTool === 'pen');
+    el.handEraser.classList.toggle('is-on', ed.handTool === 'eraser');
+    el.handSizeGroup.querySelectorAll('.tool-btn').forEach(function (b) { b.classList.toggle('is-on', Number(b.dataset.hsize) === ed.handSize); });
+    el.handPaperChips.querySelectorAll('.chip').forEach(function (b) {
+      const on = b.dataset.paper === ed.handPaper;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    el.handGridChips.querySelectorAll('.chip').forEach(function (b) {
+      const on = b.dataset.grid === ed.handGrid;
+      b.classList.toggle('is-on', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    /* 칸 크기 조절은 원고지·줄노트에만 해당 (육하원칙 줄노트와 빈 종이는 모양이 정해져 있어요) */
+    if (el.handGridRow) el.handGridRow.hidden = (ed.handPaper === 'hex' || ed.handPaper === 'blank');
+  }
+
+  function setWriteModeUI(mode) {
+    const hand = mode !== 'text';
+    el.writeTabHand.classList.toggle('is-on', hand);
+    el.writeTabHand.setAttribute('aria-selected', hand ? 'true' : 'false');
+    el.writeTabText.classList.toggle('is-on', !hand);
+    el.writeTabText.setAttribute('aria-selected', !hand ? 'true' : 'false');
+    el.handPanel.hidden = !hand;
+    el.textPanel.hidden = hand;
+    if (hand) stopMic(); else stopRead();
+    el.btnMic.hidden = hand ? true : !micSupported();
+    if (!hand) autoGrowBody();
   }
 
   function autoGrowBody() {
@@ -970,9 +1886,10 @@
     const d = parseKey(ed.date);
     el.edDateTitle.textContent = titleDate(ed.date);
     el.edDateSub.textContent = WEEKDAYS[d.getDay()] + (ed.date === todayKey() ? ' · 오늘' : ' · 지난 날');
+    el.edSheetDate.textContent = prettyDate(ed.date);
     el.titleInput.value = ed.title;
     el.bodyInput.value = ed.body;
-    el.weatherChips.querySelectorAll('.chip').forEach(function (c) {
+    el.weatherChips.querySelectorAll('.wbtn').forEach(function (c) {
       const on = c.dataset.weather === ed.weather;
       c.classList.toggle('is-on', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -983,8 +1900,16 @@
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     setArtModeUI(ed.artMode);
+    setWriteModeUI(ed.writeMode);
     refreshToolUI();
+    refreshHandToolUI();
     renderPhotoPanel();
+    renderHandCanvas();
+    updateHandHint();
+    el.readInput.value = ed.readText || '';
+    showReadBubble();
+    el.dhSearch.value = ed.topicFilter || '';
+    renderDrawHelper();
     el.btnDelete.hidden = !ed.exists;
     el.promptBubble.hidden = true;
     if (ed.exists) setSaveBadge('saved', false); else setSaveBadge('hidden');
@@ -993,7 +1918,13 @@
 
   function openEditor(key) {
     stopMic();
+    stopRead();
     const existing = state.entries.get(key) || null;
+    let writeMode = 'hand';
+    if (existing) {
+      const hasHand = (existing.handOps && existing.handOps.length) || existing.handDataUrl || existing.writeMode === 'hand';
+      writeMode = hasHand ? 'hand' : 'text';
+    }
     const ed = {
       date: key,
       exists: !!existing,
@@ -1004,6 +1935,7 @@
       artMode: (existing && existing.artMode === 'photo') ? 'photo' : 'draw',
       ops: [],
       drawBg: (existing && existing.drawBg) ? existing.drawBg : DEFAULT_BG,
+      drawGrid: !!(existing && existing.drawGrid),
       baseImage: null,
       photoDataUrl: existing ? (existing.photoDataUrl || '') : '',
       tool: 'pen',
@@ -1011,9 +1943,27 @@
       size: SIZES[1].w,
       stampEmoji: null,
       cur: null,
+      writeMode: writeMode,
+      handPaper: (existing && handPaperById(existing.handPaper)) ? existing.handPaper : 'grid',
+      handGrid: (existing && handGridById(existing.handGrid)) ? existing.handGrid : '10x5',
+      handOps: [],
+      handTool: 'pen',
+      handColor: HAND_COLORS[0].c,
+      handSize: HAND_SIZES[1].w,
+      handCur: null,
+      readText: existing ? (existing.readText || '') : '',
+      drawIds: (existing && Array.isArray(existing.drawIds)) ? existing.drawIds.filter(function (id) { return !!drawElementById(id); }).slice(0, 3) : [],
+      showSteps: true,
+      traceGuide: false,
+      topicFilter: '',
       rev: 0, dirty: false, saveTimer: null, saving: false, errToastShown: false,
       lastSavedAt: existing ? existing.updatedAt : null
     };
+    if (existing && Array.isArray(existing.handOps) && existing.handOps.length) {
+      const hops = [];
+      for (let i = 0; i < existing.handOps.length; i++) { const c = cleanHandOp(existing.handOps[i]); if (c) hops.push(c); }
+      ed.handOps = hops;
+    }
     if (existing && Array.isArray(existing.drawOps) && existing.drawOps.length) {
       const ops = [];
       for (let i = 0; i < existing.drawOps.length; i++) { const c = cleanOp(existing.drawOps[i]); if (c) ops.push(c); }
@@ -1042,12 +1992,10 @@
   function renderPreview(entry) {
     state.currentPreviewDate = entry.date;
     el.pvDate.textContent = prettyDate(entry.date);
-    const tags = [];
-    const w = weatherById(entry.weather);
-    const m = moodById(entry.mood);
-    if (w) tags.push('<span class="card-tag">' + w.emoji + ' ' + esc(w.label) + '</span>');
-    if (m) tags.push('<span class="card-tag">' + m.emoji + ' ' + esc(m.label) + '</span>');
-    el.pvTags.innerHTML = tags.join('');
+    el.pvWeather.innerHTML = '<span class="sc-wlabel">날씨</span>' + WEATHERS.map(function (w) {
+      const on = entry.weather === w.id;
+      return '<span class="sc-w' + (on ? ' is-on' : '') + '" role="img" aria-label="' + esc(w.label) + (on ? ' (오늘 날씨)' : '') + '">' + w.emoji + (on ? RING_SVG : '') + '</span>';
+    }).join('');
     const src = pickEntryImage(entry);
     if (src) {
       if (el.pvPic.getAttribute('src') !== src) el.pvPic.src = src;
@@ -1057,18 +2005,43 @@
       el.pvPicWrap.hidden = true;
     }
     const title = String(entry.title || '').trim();
-    if (title) { el.pvTitle.textContent = title; el.pvTitle.hidden = false; }
-    else { el.pvTitle.textContent = ''; el.pvTitle.hidden = true; }
+    if (title) {
+      el.pvTitle.textContent = title;
+      el.pvTitleRow.hidden = false;
+    } else {
+      el.pvTitle.textContent = '';
+      el.pvTitleRow.hidden = true;
+    }
+    const hand = entry.handDataUrl || '';
+    if (hand) {
+      if (el.pvHand.getAttribute('src') !== hand) el.pvHand.src = hand;
+      el.pvHandWrap.hidden = false;
+    } else {
+      el.pvHand.removeAttribute('src');
+      el.pvHandWrap.hidden = true;
+    }
     const body = String(entry.body || '').replace(/\r\n/g, '\n');
-    if (body.trim()) {
+    const hasBody = !!body.trim();
+    if (hasBody) {
+      el.pvBodyRow.hidden = false;
       el.pvBody.textContent = body;
       el.pvBody.classList.remove('card-empty');
-    } else if (!src && !title) {
+    } else if (!src && !title && !hand) {
+      el.pvBodyRow.hidden = false;
       el.pvBody.textContent = '아직 내용이 없어요.';
       el.pvBody.classList.add('card-empty');
     } else {
+      el.pvBodyRow.hidden = true;
       el.pvBody.textContent = '';
       el.pvBody.classList.remove('card-empty');
+    }
+    const m = moodById(entry.mood);
+    if (m) {
+      el.pvTags.innerHTML = '<span class="card-tag">' + m.emoji + ' 오늘 기분 · ' + esc(m.label) + '</span>';
+      el.pvMoodRow.hidden = false;
+    } else {
+      el.pvTags.innerHTML = '';
+      el.pvMoodRow.hidden = true;
     }
   }
 
@@ -1126,66 +2099,133 @@
     return out;
   }
 
-  const PNG_DATE_FONT = '400 56px JuaDiary, Jua, "Malgun Gothic", "Noto Sans KR", sans-serif';
-  const PNG_TITLE_FONT = '400 64px JuaDiary, Jua, "Malgun Gothic", "Noto Sans KR", sans-serif';
-  const PNG_BODY_FONT = '500 44px "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
-  const PNG_TAG_FONT = '46px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", JuaDiary, "Malgun Gothic", "Noto Sans KR", sans-serif';
-  const PNG_FOOT_FONT = '400 34px JuaDiary, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Malgun Gothic", sans-serif';
+  const PNG_DATE_FONT = '400 46px JuaDiary, Jua, "Malgun Gothic", "Noto Sans KR", sans-serif';
+  const PNG_BODY_FONT = '500 40px "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif';
+  const PNG_EMOJI_FONT = '48px "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", JuaDiary, sans-serif';
+  const PNG_FOOT_FONT = '400 32px JuaDiary, "Segoe UI Emoji", "Apple Color Emoji", "Noto Color Emoji", "Malgun Gothic", sans-serif';
+
+  function juaFont(px) {
+    return '400 ' + px + 'px JuaDiary, Jua, "Malgun Gothic", "Noto Sans KR", sans-serif';
+  }
 
   async function ensureJuaLoaded() {
     try {
       if (document.fonts && document.fonts.load) {
-        await document.fonts.load('400 48px JuaDiary', '나의 그림일기 2027년 1월 1일');
+        await document.fonts.load('400 48px JuaDiary', '새싹 그림일기 2027년 1월 1일 언제 어디서 누구와 무엇을 느낌 한 문장');
       }
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     } catch (e) {}
   }
 
+  function drawGrassPng(x, x0, y0, w, h) {
+    x.save();
+    x.beginPath(); x.rect(x0, y0, w, h); x.clip();
+    x.fillStyle = '#FFFDF7'; x.fillRect(x0, y0, w, h);
+    /* 뒷동산 */
+    x.fillStyle = '#D8EEBE';
+    x.beginPath();
+    x.moveTo(x0, y0 + h * 0.52);
+    x.quadraticCurveTo(x0 + w * 0.16, y0 + h * 0.16, x0 + w * 0.36, y0 + h * 0.46);
+    x.quadraticCurveTo(x0 + w * 0.56, y0 + h * 0.10, x0 + w * 0.78, y0 + h * 0.44);
+    x.quadraticCurveTo(x0 + w * 0.90, y0 + h * 0.30, x0 + w, y0 + h * 0.42);
+    x.lineTo(x0 + w, y0 + h); x.lineTo(x0, y0 + h); x.closePath(); x.fill();
+    /* 앞 잔디 */
+    x.fillStyle = '#A7D77E';
+    x.beginPath();
+    x.moveTo(x0, y0 + h * 0.70);
+    x.quadraticCurveTo(x0 + w * 0.26, y0 + h * 0.48, x0 + w * 0.52, y0 + h * 0.66);
+    x.quadraticCurveTo(x0 + w * 0.78, y0 + h * 0.50, x0 + w, y0 + h * 0.64);
+    x.lineTo(x0 + w, y0 + h); x.lineTo(x0, y0 + h); x.closePath(); x.fill();
+    const base = y0 + h;
+    function tree(cx) {
+      x.fillStyle = '#8B6A4A'; x.fillRect(cx - 4, base - 34, 8, 30);
+      x.fillStyle = '#6FBF73'; x.beginPath(); x.arc(cx, base - 44, 22, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#7FCC80'; x.beginPath(); x.arc(cx - 16, base - 34, 13, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#5FAE63'; x.beginPath(); x.arc(cx + 16, base - 34, 13, 0, Math.PI * 2); x.fill();
+    }
+    function sprout(cx) {
+      x.strokeStyle = '#3E8E4B'; x.lineWidth = 4; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(cx, base - 2); x.lineTo(cx, base - 20); x.stroke();
+      x.fillStyle = '#4DA45A';
+      x.beginPath(); x.ellipse(cx - 11, base - 22, 12, 6, -0.5, 0, Math.PI * 2); x.fill();
+      x.beginPath(); x.ellipse(cx + 11, base - 22, 12, 6, 0.5, 0, Math.PI * 2); x.fill();
+    }
+    function flower(cx, c1, c2) {
+      x.fillStyle = c1; x.beginPath(); x.arc(cx, base - 6, 6, 0, Math.PI * 2); x.fill();
+      x.fillStyle = c2; x.beginPath(); x.arc(cx, base - 6, 2.6, 0, Math.PI * 2); x.fill();
+    }
+    tree(x0 + 46); tree(x0 + w - 46);
+    sprout(x0 + w * 0.22); sprout(x0 + w * 0.46); sprout(x0 + w * 0.72);
+    flower(x0 + w * 0.34, '#FFD45C', '#F08C3A');
+    flower(x0 + w * 0.60, '#FFB3C7', '#E86A8C');
+    flower(x0 + w * 0.85, '#BFD9FF', '#5B8ED6');
+    x.restore();
+  }
+
   async function buildDiaryPng(entry) {
     await ensureJuaLoaded();
     const W = 1080;
-    const pad = 76;
-    const innerW = W - pad * 2;
+    const MX = 26;
+    const padX = 44;
+    const frameX = MX, frameW = W - MX * 2;
+    const innerX = frameX + padX;
+    const innerW = frameW - padX * 2;
     const dateStr = prettyDate(entry.date);
-    const wDef = weatherById(entry.weather), mDef = moodById(entry.mood);
-    const tags = [];
-    if (wDef) tags.push(wDef.emoji + ' ' + wDef.label);
-    if (mDef) tags.push(mDef.emoji + ' ' + mDef.label);
+    const mDef = moodById(entry.mood);
     const src = pickEntryImage(entry);
     let img = null;
     if (src) { try { img = await loadImage(src); } catch (e) { img = null; } }
+    let handImg = null;
+    if (entry.handDataUrl) { try { handImg = await loadImage(entry.handDataUrl); } catch (e) { handImg = null; } }
 
     const meas = document.createElement('canvas').getContext('2d');
-    const titleText = String(entry.title || '').trim();
+    const titleRaw = String(entry.title || '').trim().replace(/\s+/g, ' ');
     const bodyText = String(entry.body || '').replace(/\r\n/g, '\n').replace(/\r/g, '\n').trim();
-    meas.font = PNG_TITLE_FONT;
-    const titleLines = titleText ? wrapCanvasText(meas, titleText, innerW).slice(0, 5) : [];
     meas.font = PNG_BODY_FONT;
     const bodyLines = bodyText ? wrapCanvasText(meas, bodyText, innerW) : [];
 
     let imgW = 0, imgH = 0;
     if (img && img.naturalWidth) {
-      const maxH = 880;
+      const maxH = 660;
       const s = Math.min(innerW / img.naturalWidth, maxH / img.naturalHeight);
       imgW = Math.round(img.naturalWidth * s);
       imgH = Math.round(img.naturalHeight * s);
     }
+    const handDrawW = innerW;
+    let handDrawH = 0;
+    if (handImg && handImg.naturalWidth) {
+      handDrawH = Math.round(innerW * handImg.naturalHeight / handImg.naturalWidth);
+    }
 
-    const headTop = 70, headH = 70;
-    // 날짜와 날씨·기분이 한 줄에 나란히 들어가면 같은 줄에, 넘치면 태그를 아래 줄에 놓아 겹치지 않게 해요.
-    meas.font = PNG_DATE_FONT;
-    const dateW = meas.measureText(dateStr).width;
-    const tagsStr = tags.join('   ');
-    meas.font = PNG_TAG_FONT;
-    const tagsW = tags.length ? meas.measureText(tagsStr).width : 0;
-    const useTagRow = tags.length > 0 && (dateW + 44 + tagsW > innerW);
-    const tagRowH = useTagRow ? 64 : 0;
-    const lineY = headTop + headH + tagRowH + 14;
-    let contentH = lineY + 42;
-    if (img) contentH += imgH + 46;
-    if (titleLines.length) contentH += titleLines.length * 86 + 20;
-    if (bodyLines.length) contentH += bodyLines.length * 72;
-    const H = Math.max(Math.round(contentH + 150), 780);
+    /* 제목 한 줄 — 길면 글자를 줄여서라도 한 줄에 맞춰요 */
+    let titleSize = 46, titleText = titleRaw, labW = 0;
+    if (titleRaw) {
+      meas.font = juaFont(42);
+      labW = meas.measureText('제목: ').width;
+      const avail = innerW - labW - 4;
+      let size = 46;
+      meas.font = juaFont(size);
+      while (size > 26 && meas.measureText(titleText).width > avail) { size -= 2; meas.font = juaFont(size); }
+      if (meas.measureText(titleText).width > avail) {
+        const chars = Array.from(titleText);
+        while (chars.length > 1 && meas.measureText(chars.join('') + '…').width > avail) chars.pop();
+        titleText = chars.join('') + '…';
+      }
+      titleSize = size;
+    }
+
+    /* 행 높이 계산 */
+    const HEAD_H = 94;
+    const PIC_H = img ? imgH + 28 : 0;
+    const TITLE_H = titleRaw ? 82 : 0;
+    const HAND_ROW_H = handImg ? handDrawH + 22 : 0;
+    const BODY_H = bodyLines.length ? bodyLines.length * 62 + 34 : 0;
+    const MOOD_H = mDef ? 76 : 0;
+    const GRASS_H = 96;
+    const frameTop = MX;
+    const frameH = HEAD_H + PIC_H + TITLE_H + HAND_ROW_H + BODY_H + MOOD_H + GRASS_H;
+    const frameBottom = frameTop + frameH;
+    const H = frameBottom + MX + 64;
 
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
@@ -1193,71 +2233,162 @@
 
     x.fillStyle = '#FFFDF7';
     x.fillRect(0, 0, W, H);
-    x.strokeStyle = '#EADBC2';
-    x.lineWidth = 5;
-    roundRectPath(x, 28, 28, W - 56, H - 56, 40);
-    x.stroke();
 
-    x.textBaseline = 'middle';
+    /* 프레임 안 (둥근 모서리로 자름) */
+    x.save();
+    roundRectPath(x, frameX, frameTop, frameW, frameH, 26);
+    x.clip();
+    x.fillStyle = '#FFFDF7';
+    x.fillRect(frameX, frameTop, frameW, frameH);
+
+    let y = frameTop;
+    const dividers = [];
+
+    /* 1행: 날짜 + 날씨(고른 날씨에 동그라미) */
+    x.fillStyle = '#2E261F';
     x.textAlign = 'left';
-    x.fillStyle = '#3A2A1E';
+    x.textBaseline = 'middle';
     x.font = PNG_DATE_FONT;
-    x.fillText(dateStr, pad, headTop + headH / 2);
-    if (tags.length) {
-      x.fillStyle = '#8A5312';
-      x.font = PNG_TAG_FONT;
-      if (useTagRow) {
-        x.textAlign = 'left';
-        x.fillText(tagsStr, pad, headTop + headH + 2 + 30);
-      } else {
-        x.textAlign = 'right';
-        x.fillText(tagsStr, W - pad, headTop + headH / 2 + 4);
+    x.fillText(dateStr, innerX, y + HEAD_H / 2);
+
+    const iconSlot = 54;
+    const iconsW = WEATHERS.length * iconSlot;
+    meas.font = juaFont(36);
+    const wLabelW = meas.measureText('날씨').width;
+    const wStart = frameX + frameW - padX - iconsW - wLabelW - 8;
+    x.font = juaFont(36);
+    x.fillStyle = '#2E261F';
+    x.textAlign = 'left';
+    x.fillText('날씨', wStart, y + HEAD_H / 2 + 2);
+    for (let i = 0; i < WEATHERS.length; i++) {
+      const cx = frameX + frameW - padX - iconsW + i * iconSlot + iconSlot / 2;
+      const cy = y + HEAD_H / 2;
+      x.font = PNG_EMOJI_FONT;
+      x.textAlign = 'center';
+      x.fillStyle = '#2E261F';
+      x.fillText(WEATHERS[i].emoji, cx, cy + 2);
+      if (entry.weather === WEATHERS[i].id) {
+        x.save();
+        x.strokeStyle = '#E67E1F';
+        x.lineWidth = 5;
+        x.lineCap = 'round';
+        x.beginPath();
+        x.ellipse(cx, cy, 27, 25, -0.12, 0.15 * Math.PI, 2.02 * Math.PI);
+        x.stroke();
+        x.restore();
       }
     }
-    x.save();
-    x.strokeStyle = '#E4D3B6';
-    x.lineWidth = 5;
-    x.setLineDash([16, 14]);
-    x.beginPath();
-    x.moveTo(pad, lineY);
-    x.lineTo(W - pad, lineY);
-    x.stroke();
-    x.restore();
+    y += HEAD_H;
+    dividers.push(y);
 
-    let y = lineY + 42;
+    /* 2행: 큰 그림 칸 (그림판/사진) */
     if (img) {
-      const bx = pad, bw = innerW, bh = imgH;
+      const bx = innerX + Math.round((innerW - imgW) / 2), by = y + 14;
       x.save();
-      roundRectPath(x, bx, y, bw, bh, 30);
+      roundRectPath(x, innerX, by - 2, innerW, imgH + 4, 12);
       x.clip();
       x.fillStyle = '#FFF8EA';
-      x.fillRect(bx, y, bw, bh);
-      x.drawImage(img, bx + Math.round((bw - imgW) / 2), y + Math.round((bh - imgH) / 2), imgW, imgH);
+      x.fillRect(innerX, by - 2, innerW, imgH + 4);
+      x.drawImage(img, bx, by, imgW, imgH);
       x.restore();
-      x.strokeStyle = '#E7D5B8';
-      x.lineWidth = 5;
-      roundRectPath(x, bx, y, bw, bh, 30);
+      y += PIC_H;
+      dividers.push(y);
+    }
+
+    /* 3행: 제목 */
+    if (titleRaw) {
+      x.textAlign = 'left';
+      x.textBaseline = 'middle';
+      x.fillStyle = '#2E261F';
+      x.font = juaFont(42);
+      x.fillText('제목:', innerX, y + TITLE_H / 2 + 1);
+      x.font = juaFont(titleSize);
+      x.fillText(titleText, innerX + labW, y + TITLE_H / 2 + 1);
+      y += TITLE_H;
+      dividers.push(y);
+    }
+
+    /* 4행: 손글씨 원고지 (눈금 종이 + 아이 글씨) */
+    if (handImg) {
+      const by = y + 11;
+      x.save();
+      roundRectPath(x, innerX, by, handDrawW, handDrawH, 12);
+      x.clip();
+      x.fillStyle = '#FFFDF7';
+      x.fillRect(innerX, by, handDrawW, handDrawH);
+      x.drawImage(handImg, innerX, by, handDrawW, handDrawH);
+      x.restore();
+      x.strokeStyle = '#D9CCB6';
+      x.lineWidth = 2.5;
+      roundRectPath(x, innerX, by, handDrawW, handDrawH, 12);
       x.stroke();
-      y += bh + 46;
+      y += HAND_ROW_H;
+      dividers.push(y);
     }
-    x.textAlign = 'left';
-    x.textBaseline = 'top';
-    if (titleLines.length) {
-      x.fillStyle = '#2B2219';
-      x.font = PNG_TITLE_FONT;
-      for (let i = 0; i < titleLines.length; i++) { x.fillText(titleLines[i], pad, y); y += 86; }
-      y += 20;
-    }
+
+    /* 5행: 키보드로 쓴 글 */
     if (bodyLines.length) {
+      x.textAlign = 'left';
+      x.textBaseline = 'top';
       x.fillStyle = '#3A2F25';
       x.font = PNG_BODY_FONT;
-      for (let i = 0; i < bodyLines.length; i++) { x.fillText(bodyLines[i].replace(/\s+$/, ''), pad, y); y += 72; }
+      let ty = y + 18;
+      for (let i = 0; i < bodyLines.length; i++) {
+        x.fillText(bodyLines[i].replace(/\s+$/, ''), innerX, ty);
+        ty += 62;
+      }
+      y += BODY_H;
+      dividers.push(y);
     }
+
+    /* 6행: 오늘 기분 */
+    if (mDef) {
+      const txt = mDef.emoji + '  오늘 기분 · ' + mDef.label;
+      x.font = juaFont(34);
+      const tw = x.measureText(txt).width;
+      const pw = Math.min(innerW, tw + 44), ph = 50;
+      const px = innerX, py = y + (MOOD_H - ph) / 2;
+      roundRectPath(x, px, py, pw, ph, 25);
+      x.fillStyle = '#FFF1D8';
+      x.fill();
+      x.strokeStyle = '#F0CFA0';
+      x.lineWidth = 3;
+      x.stroke();
+      x.fillStyle = '#7A4A12';
+      x.textAlign = 'left';
+      x.textBaseline = 'middle';
+      x.fillText(txt, px + 22, py + ph / 2 + 2);
+      y += MOOD_H;
+      dividers.push(y);
+    }
+
+    /* 하단 잔디·새싹 */
+    drawGrassPng(x, frameX, y, frameW, GRASS_H);
+    x.restore();
+
+    /* 행 구분선 */
+    x.strokeStyle = '#4A3E35';
+    x.lineWidth = 3;
+    for (let i = 0; i < dividers.length; i++) {
+      const dy = Math.round(dividers[i]);
+      x.beginPath();
+      x.moveTo(frameX, dy);
+      x.lineTo(frameX + frameW, dy);
+      x.stroke();
+    }
+
+    /* 그림일기장 박스 테두리 */
+    x.strokeStyle = '#4A3E35';
+    x.lineWidth = 5;
+    roundRectPath(x, frameX, frameTop, frameW, frameH, 26);
+    x.stroke();
+
+    /* 푸터 */
     x.textAlign = 'center';
     x.textBaseline = 'middle';
     x.fillStyle = '#B29C80';
     x.font = PNG_FOOT_FONT;
-    x.fillText('📔 나의 그림일기', W / 2, H - 76);
+    x.fillText('🌱 새싹 그림일기', W / 2, frameBottom + 38);
     return c;
   }
 
@@ -1342,7 +2473,7 @@
 
   function parseBackupText(text) {
     let data;
-    try { data = JSON.parse(text); } catch (e) { return { error: '파일을 읽을 수 없어요. 나의 그림일기 백업 파일(.json)이 맞나요?' }; }
+    try { data = JSON.parse(text); } catch (e) { return { error: '파일을 읽을 수 없어요. 새싹 그림일기 백업 파일(.json)이 맞나요?' }; }
     let list = null;
     if (Array.isArray(data)) list = data;
     else if (data && Array.isArray(data.entries)) list = data.entries;
@@ -1578,6 +2709,7 @@
       const entry = state.entries.get(route.date);
       if (entry) {
         stopMic();
+        stopRead();
         renderPreview(entry);
         showScreen('preview');
         return;
@@ -1585,6 +2717,7 @@
     }
     if (route.name === 'backup') {
       stopMic();
+      stopRead();
       renderBackup();
       showScreen('backup');
       return;
@@ -1593,6 +2726,7 @@
       try { history.replaceState(null, '', '#calendar'); } catch (e) {}
     }
     stopMic();
+    stopRead();
     showScreen('calendar');
     renderCalendar();
   }
@@ -1631,12 +2765,12 @@
     // 편집 화면 — 상단/날씨/기분
     el.btnEdBack.addEventListener('click', function () { navigate('calendar'); });
     el.weatherChips.addEventListener('click', function (ev) {
-      const btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      const btn = ev.target.closest ? ev.target.closest('.wbtn') : null;
       const ed = state.editor;
       if (!btn || !ed) return;
       const id = btn.dataset.weather;
       ed.weather = (ed.weather === id) ? '' : id;
-      el.weatherChips.querySelectorAll('.chip').forEach(function (c) {
+      el.weatherChips.querySelectorAll('.wbtn').forEach(function (c) {
         const on = c.dataset.weather === ed.weather;
         c.classList.toggle('is-on', on);
         c.setAttribute('aria-pressed', on ? 'true' : 'false');
@@ -1713,6 +2847,13 @@
       renderCanvas();
       markDirty();
     });
+    el.btnDrawGrid.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.drawGrid = !ed.drawGrid;
+      refreshToolUI();
+      renderCanvas();
+      markDirty();
+    });
 
     // 캔버스 포인터
     el.drawCanvas.addEventListener('pointerdown', function (ev) {
@@ -1760,6 +2901,131 @@
     el.drawCanvas.addEventListener('pointerup', endStroke);
     el.drawCanvas.addEventListener('pointercancel', endStroke);
 
+    // 쓰기 방식 탭 (손글씨 / 키보드)
+    el.writeTabHand.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      if (ed.writeMode !== 'hand') {
+        ed.writeMode = 'hand';
+        setWriteModeUI('hand');
+        refreshHandToolUI();
+        renderHandCanvas();
+        updateHandHint();
+        markDirty();
+      }
+    });
+    el.writeTabText.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      if (ed.writeMode !== 'text') {
+        ed.writeMode = 'text';
+        setWriteModeUI('text');
+        markDirty();
+      }
+    });
+
+    // 손글씨 도구
+    el.handPaperChips.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      if (ed.handPaper !== btn.dataset.paper) {
+        ed.handPaper = btn.dataset.paper;
+        refreshHandToolUI();
+        renderHandCanvas();
+        updateHandHint();
+        markDirty();
+      }
+    });
+    el.handGridChips.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('.chip') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      if (ed.handGrid !== btn.dataset.grid) {
+        ed.handGrid = btn.dataset.grid;
+        refreshHandToolUI();
+        renderHandCanvas();
+        updateHandHint();
+        markDirty();
+      }
+    });
+    el.handPalette.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('.color-btn') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      ed.handColor = btn.dataset.hcolor;
+      ed.handTool = 'pen';
+      refreshHandToolUI();
+      updateHandHint();
+    });
+    el.handPen.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.handTool = 'pen'; refreshHandToolUI(); updateHandHint();
+    });
+    el.handEraser.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.handTool = 'eraser'; refreshHandToolUI(); updateHandHint();
+    });
+    el.handSizeGroup.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('.tool-btn') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      ed.handSize = Number(btn.dataset.hsize);
+      refreshHandToolUI();
+    });
+    el.handUndo.addEventListener('click', undoHand);
+    el.handClear.addEventListener('click', clearHand);
+
+    // 손글씨 캔버스 포인터
+    el.handCanvas.addEventListener('pointerdown', function (ev) {
+      const ed = state.editor;
+      if (!ed || state.screen !== 'editor') return;
+      if (ev.pointerType === 'mouse' && ev.button !== 0) return;
+      ev.preventDefault();
+      try { el.handCanvas.setPointerCapture(ev.pointerId); } catch (e) {}
+      handActivePointer = ev.pointerId;
+      const p = handPos(ev);
+      const op = {
+        type: 'stroke',
+        color: ed.handColor,
+        size: ed.handTool === 'eraser' ? HAND_ERASER_SIZE : ed.handSize,
+        eraser: ed.handTool === 'eraser',
+        points: []
+      };
+      ed.handOps.push(op);
+      ed.handCur = op;
+      addHandPoint(op, p.x, p.y);
+      updateHandHint();
+    });
+    el.handCanvas.addEventListener('pointermove', function (ev) {
+      const ed = state.editor;
+      if (!ed || !ed.handCur || ev.pointerId !== handActivePointer) return;
+      ev.preventDefault();
+      let evs = [ev];
+      if (typeof ev.getCoalescedEvents === 'function') {
+        try { const ce = ev.getCoalescedEvents(); if (ce && ce.length) evs = ce; } catch (e) {}
+      }
+      for (let i = 0; i < evs.length; i++) {
+        const p = handPos(evs[i]);
+        addHandPoint(ed.handCur, p.x, p.y);
+      }
+    });
+    function endHandStroke(ev) {
+      const ed = state.editor;
+      if (!ed || !ed.handCur) { handActivePointer = null; return; }
+      if (ev && ev.pointerId !== undefined && handActivePointer !== null && ev.pointerId !== handActivePointer) return;
+      const op = ed.handCur;
+      ed.handCur = null;
+      handActivePointer = null;
+      if (!op.points.length) {
+        const i = ed.handOps.indexOf(op);
+        if (i >= 0) ed.handOps.splice(i, 1);
+      }
+      renderHandCanvas();
+      updateHandHint();
+      markDirty();
+    }
+    el.handCanvas.addEventListener('pointerup', endHandStroke);
+    el.handCanvas.addEventListener('pointercancel', endHandStroke);
+
     // 사진
     el.btnPickPhoto.addEventListener('click', function () { el.photoInput.click(); });
     el.btnChangePhoto.addEventListener('click', function () { el.photoInput.click(); });
@@ -1781,16 +3047,91 @@
     el.titleInput.addEventListener('input', function () {
       const ed = state.editor; if (!ed) return;
       ed.title = el.titleInput.value;
+      renderDrawRec();
       markDirty();
     });
     el.bodyInput.addEventListener('input', function () {
       const ed = state.editor; if (!ed) return;
       ed.body = el.bodyInput.value;
       autoGrowBody();
+      renderDrawRec();
       markDirty();
     });
     el.btnDice.addEventListener('click', rollPrompt);
     el.btnMic.addEventListener('click', toggleMic);
+
+    // 🎤 내가 쓴 일기 읽어보기
+    el.btnRead.addEventListener('click', toggleRead);
+    el.readInput.addEventListener('input', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.readText = el.readInput.value.slice(0, 600);
+      renderDrawRec();
+      markDirty();
+    });
+    el.btnReadClear.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.readText = '';
+      showReadBubble();
+      renderDrawRec();
+      markDirty();
+      toast('읽은 일기를 지웠어요.');
+    });
+
+    // 💡 단계별 그림 도우미
+    el.btnShowSteps.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.showSteps = !ed.showSteps;
+      renderDrawHelper();
+    });
+    el.btnTrace.addEventListener('click', function () {
+      const ed = state.editor; if (!ed) return;
+      if (!ed.drawIds || !ed.drawIds.length) return;
+      ed.traceGuide = !ed.traceGuide;
+      renderDrawHelper();
+      updateCanvasHint();
+      markDirty();
+    });
+    el.dhSearch.addEventListener('input', function () {
+      const ed = state.editor; if (!ed) return;
+      ed.topicFilter = el.dhSearch.value || '';
+      renderDrawHelper();
+    });
+    el.dhTopics.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('[data-element]') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      const id = btn.dataset.element;
+      if (ed.drawIds.length === 1 && ed.drawIds[0] === id) setDrawSelection([], false);
+      else setDrawSelection([id], true);
+    });
+    el.dhScenes.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('[data-scene]') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      const s = drawSceneById(btn.dataset.scene);
+      if (!s) return;
+      const on = ed.drawIds.length === s.ids.length && s.ids.every(function (id, k) { return ed.drawIds[k] === id; });
+      if (on) setDrawSelection([], false);
+      else setDrawSelection(s.ids.slice(), true);
+    });
+    el.dhRec.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('[data-combo],[data-element]') : null;
+      const ed = state.editor;
+      if (!btn || !ed) return;
+      if (btn.dataset.element) {
+        const id = btn.dataset.element;
+        if (ed.drawIds.length === 1 && ed.drawIds[0] === id) setDrawSelection([], false);
+        else setDrawSelection([id], true);
+        return;
+      }
+      const idx = Number(btn.dataset.combo);
+      const rec = computeDrawRec(ed);
+      const c = rec.combos[idx];
+      if (!c) return;
+      const on = ed.drawIds.length === c.ids.length && c.ids.every(function (id, k) { return ed.drawIds[k] === id; });
+      if (on) setDrawSelection([], false);
+      else setDrawSelection(c.ids.slice(), true);
+    });
 
     // 저장/보기/삭제
     el.btnSave.addEventListener('click', onSaveClick);
@@ -1846,7 +3187,9 @@
     const now = new Date();
     state.calYear = now.getFullYear();
     state.calMonth = now.getMonth();
+    try { await ensureJuaLoaded(); } catch (e) {}
     setupMic();
+    setupRead();
     await loadAllEntries();
     renderCalendar();
     await applyRoute();
