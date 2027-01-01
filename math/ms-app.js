@@ -8,11 +8,12 @@
   'use strict';
   var A = window.MS_ART;
   var UNITS = window.MS_UNITS || [];
+  /* 준비 중 단원 안내 데이터 슬롯 (units-planned.js) — 지금은 홈 '단원 선택' 카드만 써요 */
   var PLANNED = window.MS_UNITS_PLANNED || [];
   var SYMS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ'];
   var SHAPE_NAME = { box: '상자 모양', cyl: '원기둥 모양', ball: '공 모양' };
   var COLOR_CLASS = { orange: 'c-orange', green: 'c-green', teal: 'c-teal', navy: 'c-navy' };
-  var SCREENS = ['home', 'units', 'daily', 'stages', 'concept', 'quiz', 'result', 'wrong', 'att', 'settings'];
+  var SCREENS = ['home', 'daily', 'stages', 'concept', 'quiz', 'result', 'wrong', 'att', 'settings'];
   var K = {
     score: 'ms_score_total', bank: 'ms_wrongbank', tickets: 'ms_tickets',
     start: 'ms_start_date', pin: 'ms_parent_pin', sound: 'ms_sound_off', cur: 'ms_cur_unit',
@@ -444,16 +445,7 @@
     });
     h += '</div></section>';
 
-    /* 지금 보는 단원 카드 — 맨 위에 교과서 여는 질문 한 줄 */
-    h += '<div class="unit-card">';
-    if (unit.openingQuestion) h += '<p class="uc-q"><b>“' + esc(unit.openingQuestion) + '”</b></p>';
-    h += '<div class="ub-line"><span class="ub-meta">' + esc(unit.gradeLabel) + ' · ' + esc(unit.unitLabel) + '</span>' +
-      '<span class="ub-title">' + esc(unit.title) + '</span></div>';
-    h += '<p class="uc-sub">' + esc(unit.subtitle) + ' · ' + esc(unit.intro) + '</p>';
-    if (UNITS.length > 1) {
-      h += '<button type="button" class="uc-link" data-nav="units">단원 목록 보기 ▾</button>';
-    }
-    h += '</div>';
+    /* 2027-01-01: 위 '단원 선택' 카드와 겹치던 단원 소개 카드(교과서 여는 질문·설명·단원 목록 보기)는 삭제 */
 
     h += weakCardHtml();
     h += masteredHtml();
@@ -493,30 +485,8 @@
     toast(soundOn() ? '소리를 켰어요' : '소리를 껐어요');
   }
 
-  /* ---------- 단원 목록 (단원이 여러 개일 때) ---------- */
-  function renderUnits() {
-    var h = topbarHtml('단원 목록', '초등 1학년 1학기 수학 · 5개 단원', 'home');
-    h += '<div class="unit-list">';
-    UNITS.forEach(function (u) {
-      var st = unitStats(u);
-      h += '<button type="button" class="unit-item' + (u.id === state.unit.id ? ' active' : '') + '" data-unit="' + u.id + '">' +
-        '<span class="ui-body"><span class="ui-meta">' + esc(u.badge) + ' · ' + st.pr.answered + '/' + st.pr.total + '문제 · ' + st.done + '/' + st.total + '일</span><span class="ui-title">' + esc(u.title) + '</span>' +
-        '<span class="prog-bar sm"><i style="width:' + st.pr.pct + '%"></i></span></span>' +
-        (u.id === state.unit.id ? '<span class="sr-done">✔ 지금 보는 중</span>' : '<span class="sr-go">선택 →</span>') + '</button>';
-    });
-    h += '</div>';
-    if (PLANNED.length) {
-      h += '<h3 class="section-label">곧 만나요 · 준비 중인 단원</h3><div class="unit-list">';
-      PLANNED.forEach(function (p) {
-        h += '<div class="unit-item soon" aria-disabled="true">' +
-          '<span class="ui-body"><span class="ui-meta">' + esc(p.gradeLabel) + ' · ' + esc(p.unitLabel) + '</span><span class="ui-title">' + esc(p.title) + '</span></span>' +
-          '<span class="soon-badge">준비 중</span></div>';
-      });
-      h += '</div>';
-      h += '<p class="lead">새 단원은 문제와 그림을 준비해 이 목록에 차례로 추가돼요.</p>';
-    }
-    $('screen-units').innerHTML = h;
-  }
+  /* ---------- 단원 전환 — 홈 맨 위 '단원 선택' 카드(data-unit)에서 바로 바꿔요 ---------- */
+  /* (2027-01-01: '단원 목록 보기' 별도 화면·renderUnits 는 삭제) */
   function selectUnit(id) {
     if (!unitMap[id]) return;
     state.unit = unitMap[id]; prep(state.unit);
@@ -1700,7 +1670,6 @@
     else if (name === 'wrong') { renderWrong(); show('wrong'); }
     else if (name === 'att') { renderAtt(); show('att'); }
     else if (name === 'settings') { renderSettings(); show('settings'); }
-    else if (name === 'units') { renderUnits(); show('units'); }
     else if (name === 'concept') { renderConcept(); show('concept'); }
     else { renderHome(); show('home'); }
   }

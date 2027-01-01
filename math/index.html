@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF3E2">
+<meta name="color-scheme" content="light">
 <meta name="description" content="초등 1학년 1학기 수학 5개 단원(9까지의 수·여러 가지 모양·덧셈과 뺄셈·비교하기·50까지의 수) — 개념·단계별 학습·1일 학습지·약점 보강 자동 출제">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -37,20 +38,10 @@
   --gold: #F0B429; --gold-t: #FFF3CE; --gold-d: #7A5200;
   --radius: 22px;
 }
-@media (prefers-color-scheme: dark) {
-  /* 미니앱은 밝은 모드·어두운 모드 모두에서 읽히도록 어두운 배경도 준비 */
-  :root {
-    --bg: #211C16; --paper: #2C261F; --paper2: #352E25; --ink: #FFF7E9; --muted: #CFC3B0;
-    --line: #4A3F33; --line2: #5E5142; --shadow: #17130F;
-    --orange: #E08A3A; --orange-d: #F2A65A; --orange-t: #3C2A17; --orange-b: #6B4A24;
-    --green: #7FB548; --green-d: #A8D674; --green-t: #23301A; --green-b: #47612F;
-    --teal: #37B3A7; --teal-d: #6FD3C9; --teal-t: #14302D; --teal-b: #2B5E59;
-    --navy: #6E8AD6; --navy-d: #9BB2F0; --navy-t: #1D2540; --navy-b: #3A4C7E;
-    --ok: #5BC28F; --ok-bg: #17352A; --ok-br: #2E6A50;
-    --no: #FF8E7F; --no-bg: #3D1F1A; --no-br: #7A3B31;
-    --gold: #F2C04D; --gold-t: #3B2F12; --gold-d: #FFD98A;
-  }
-}
+/* 2027-01-01: 다크모드에서도 밝은 크림톤 고정 — 폰이 다크모드여도 화면을 어둡게 반전하지 않아요 */
+:root { color-scheme: light; }
+html { color-scheme: light; background-color: #FBF3E2; }
+body { background-color: #FBF3E2; color: #2B2622; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--ink);
   font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
@@ -114,22 +105,11 @@ button:disabled { cursor: default; }
 .bgm-btn.bgm-block { min-height: 48px; border-radius: 16px; padding: 8px 16px; font-size: 17px; background: var(--paper); border-color: var(--line2); color: var(--ink); box-shadow: 0 4px 0 var(--shadow); }
 .bgm-btn.bgm-block.off { background: var(--paper2); border-color: var(--line); color: var(--muted); }
 .hero-tools { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
-.unit-card { background: var(--paper); border: 2px solid var(--line); border-radius: 22px; padding: 12px 14px; box-shadow: 0 4px 0 var(--shadow); display: flex; flex-direction: column; gap: 7px; }
-.uc-q { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; color: var(--orange-d); background: var(--orange-t); border: 1.5px dashed var(--orange-b); border-radius: 12px; padding: 7px 10px; line-height: 1.4; }
-.uc-q b { font-weight: 400; color: var(--orange-d); }
-.ub-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.uc-sub { font-size: 13px; font-weight: 600; color: var(--muted); line-height: 1.5; }
-.uc-link { align-self: flex-start; min-height: 44px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper2); padding: 0 14px; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; box-shadow: 0 3px 0 var(--shadow); }
-.uc-link:active { transform: translateY(2px); }
 .planned-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--paper2); border: 1.5px dashed var(--line2); border-radius: 16px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .planned-strip .ps-chip { background: var(--paper); border: 1.5px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; color: var(--muted); }
 .section-label { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15px; color: var(--muted); margin-top: 10px !important; }
-.unit-item.soon { opacity: 0.8; border-style: dashed; box-shadow: none; background: var(--paper2); }
-.soon-badge { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 12.5px; background: var(--line); color: var(--muted); border-radius: 999px; padding: 3px 10px; white-space: nowrap; flex-shrink: 0; }
 .unit-badge { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: 10px !important; padding: 8px 14px; border-radius: 16px; background: var(--paper); border: 2px solid var(--line); box-shadow: 0 3px 0 var(--shadow); text-align: left; max-width: 100%; }
 button.unit-badge:active { transform: translateY(2px); }
-.ub-meta { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; color: var(--paper); background: var(--navy); border-radius: 999px; padding: 3px 10px; white-space: nowrap; }
-.ub-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 24px; line-height: 1.15; }
 .hero-sub { margin-top: 8px !important; font-size: 13.5px; font-weight: 600; color: var(--muted); }
 
 .week-progress { background: var(--paper); border: 2px solid var(--line); border-radius: 20px; padding: 12px 14px; box-shadow: 0 4px 0 var(--shadow); }
@@ -498,14 +478,6 @@ button.unit-badge:active { transform: translateY(2px); }
 #toast { position: fixed; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 60; max-width: calc(100vw - 32px); text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
-/* ---------- 단원 목록 ---------- */
-.unit-list { display: flex; flex-direction: column; gap: 10px; }
-.unit-item { display: flex; align-items: center; gap: 10px; text-align: left; background: var(--paper); border: 2px solid var(--line); border-radius: 20px; padding: 12px 14px; box-shadow: 0 4px 0 var(--shadow); width: 100%; }
-.unit-item.active { border-color: var(--orange); box-shadow: 0 4px 0 var(--orange-b); }
-.unit-item .ui-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.unit-item .ui-meta { font-size: 12px; font-weight: 800; color: var(--muted); }
-.unit-item .ui-title { font-family: 'Jua', sans-serif; font-size: 20px; }
-
 /* ---------- 단원 선택 · 약점 보강 ---------- */
 .unit-picker { background: var(--paper2); border: 2px dashed var(--line2); border-radius: 20px; padding: 10px; }
 .up-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
@@ -521,7 +493,6 @@ button.unit-badge:active { transform: translateY(2px); }
 .up-item.active { border-color: var(--orange); background: var(--orange-t); box-shadow: 0 3px 0 var(--orange-b); }
 .up-item.active .up-meta { color: var(--orange-d); }
 .weak-card { background: #FFF6E5; border: 2px solid var(--gold); border-radius: 20px; padding: 12px; box-shadow: 0 4px 0 #E9C56E; display: flex; flex-direction: column; gap: 8px; }
-@media (prefers-color-scheme: dark) { .weak-card { background: var(--gold-t); } }
 .weak-head { display: flex; align-items: center; gap: 10px; }
 .weak-emoji { font-size: 30px; line-height: 1; }
 .weak-ht { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
@@ -577,7 +548,6 @@ button.unit-badge:active { transform: translateY(2px); }
 <!-- 🎵 문제 풀 때 나오는 동요 — 효과음과 따로 관리, body 맨 위 단일 audio 라서 화면을 옮겨도 끊기지 않아요 -->
 <audio id="bgmAudio" src="./math-song.mp3" loop preload="none" playsinline></audio>
 <section id="screen-home" class="screen" hidden></section>
-<section id="screen-units" class="screen" hidden></section>
 <section id="screen-daily" class="screen" hidden></section>
 <section id="screen-stages" class="screen" hidden></section>
 <section id="screen-concept" class="screen" hidden></section>
