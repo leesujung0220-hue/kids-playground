@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#256C5E">
 <meta name="color-scheme" content="only light">
-<meta name="description" content="한자 8급~5급 500자 — 주간 코스(8급~5급 51주·353일, 그림책·노트), 급수별 한자, 오답 모아 풀기, 출석부, 한자 첫걸음">
+<meta name="description" content="한자 8급~5급 500자 — 한자 그림책(8급~5급 51주·353일, 그림책·노트), 급수별 한자, 오답 모아 풀기, 출석부, 한자 첫걸음">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -645,17 +645,38 @@ html[data-theme="storybook"] .bgm-btn { background: #FFFCF5; border-color: #EBD5
 
 /* ================= 홈 개편(2027-01-01): 메인 주간 코스 + 4개 메뉴 ================= */
 .mode-grid.solo { grid-template-columns: minmax(0, 1fr); }
-.mode-story.main-story { padding: 16px 15px 15px; gap: 8px; border-radius: 26px; min-height: 228px; }
-.mode-story.main-story .ms-ic { font-size: 30px; }
-.mode-story.main-story .ms-tag { font-size: 13px; padding: 2px 10px; }
-.mode-story.main-story .ms-title { font-size: clamp(28px, 7.6vw, 34px); }
-.mode-story.main-story .ms-sub { font-size: 13px; }
-.mode-story.main-story .ms-prog { font-size: 16px; padding: 3px 12px; }
-.mode-story.main-story .ms-bar { height: 14px; }
-.mode-story.main-story .ms-stars { font-size: 14px; }
-.mode-story.main-story .ms-meta { font-size: 13px; }
-.mode-story.main-story .ms-go { font-size: 19px; padding-top: 2px; }
-.home-menu { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+/* 2027-01-01: 메인 '한자 그림책' 카드 — 바로 아래 '급수별 한자' 행 버튼과 같은 크기·균형(높이·패딩·아이콘 동일) */
+.menu-card.story-main-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(160deg, #FFF9EC 0%, #FFF0D6 58%, #E6F3FB 100%);
+  border-color: #EFC08A;
+  box-shadow: 0 4px 0 #E2AE7E;
+}
+.menu-card.story-main-card:active { box-shadow: 0 2px 0 #E2AE7E; }
+.menu-card.story-main-card .story-title { color: #6B3A17; }
+.menu-card.story-main-card .story-sub { color: #6B3A17; }
+.menu-card.story-main-card .story-sub #homeWkProgressPill { font-weight: 800; color: #8A4E1E; }
+.menu-card.story-main-card .story-bar {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(255, 243, 221, 0.9);
+  pointer-events: none;
+}
+.menu-card.story-main-card .story-bar span {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 0 999px 999px 0;
+  background: linear-gradient(90deg, #F4A259, #7EC8E3);
+  transition: width 0.25s ease;
+}
+@media (max-width: 359px) {
+  .menu-card.story-main-card .story-sub { font-size: 11px; }
+}
 /* ---------- 2027-01-01: 홈 하단 4개 컴팩트 타일 (수학 놀이터 스타일 · 그림책 크림 테마) ---------- */
 .home-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
 @media (min-width: 460px) { .home-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
@@ -1075,7 +1096,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     <header class="hero">
       <div>
         <h1>한자 놀이터</h1>
-        <p>8급 ~ 5급 · 500자 · 주간 코스</p>
+        <p>8급 ~ 5급 · 500자 · 한자 그림책</p>
       </div>
       <div class="hero-stats">
         <div class="pill-stars" aria-label="모은 별 합계">⭐ <span data-total-stars>0</span></div>
@@ -1086,17 +1107,16 @@ html[data-theme="storybook"] { color-scheme: light; }
       </div>
     </header>
 
-    <!-- 메인: 📚 주간 코스 (그림책·노트) -->
-    <section class="mode-grid solo" aria-label="주간 코스">
-      <button type="button" class="mode-card mode-story main-story" id="openWeekCourse">
-        <span class="ms-top"><span class="ms-ic" aria-hidden="true">📚</span><span class="ms-tag">그림책 노트</span></span>
-        <span class="ms-title">주간 코스</span>
-        <span class="ms-sub">8급~5급 500자 · 10자씩 한 주 · 그림일기</span>
-        <span class="ms-prog" id="homeWkProgressPill">0 / 353일</span>
-        <span class="ms-bar" aria-hidden="true"><span id="homeWkBar"></span></span>
-        <span class="ms-stars">퀴즈 · 획순 · 기출</span>
-        <span class="ms-meta" id="homeWkMeta">다음 8급 Day 1 · 日 月</span>
-        <span class="ms-go">코스 들어가기 →</span>
+    <!-- 메인: 📚 한자 그림책 (2027-01-01: 바로 아래 '급수별 한자' 행 버튼과 같은 크기·균형의 한 쌍) -->
+    <section class="mode-grid solo" aria-label="한자 그림책">
+      <button type="button" class="menu-card story-main-card" id="openWeekCourse">
+        <span class="menu-emoji" aria-hidden="true">📚</span>
+        <span class="menu-body">
+          <span class="menu-title story-title">한자 그림책</span>
+          <span class="menu-sub story-sub"><span id="homeWkProgressPill">0 / 353일</span> · <span id="homeWkMeta">다음 8급 Day 1 · 日 月</span></span>
+        </span>
+        <span class="arrow" aria-hidden="true">→</span>
+        <span class="story-bar" aria-hidden="true"><span id="homeWkBar"></span></span>
       </button>
     </section>
 
@@ -1140,7 +1160,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     </nav>
 
     <div class="tip-box">
-      <strong>📚 주간 코스</strong>는 8급~5급 500자를 <strong>10자씩 한 주</strong>로 묶어 <strong>원리 → 획순 따라쓰기 → 어휘 → 미니 퀴즈</strong>, 주말엔 <strong>그림일기·기출 문제</strong>로 복습해요(51주 · 353일). 맞히면 <strong>+1점</strong>, 틀린 한자는 <strong>오답 모아 풀기</strong>에 저장되고 <strong>1,000점</strong>마다 <strong>축하 티켓</strong>이 나와요.
+      <strong>📚 한자 그림책</strong>은 8급~5급 500자를 <strong>10자씩 한 주</strong>로 묶어 원리 → 획순 → 어휘 → 미니 퀴즈, 주말엔 그림일기·기출 문제로 복습해요. 자세한 설명은 눌러서 확인해요.
     </div>
   </section>
 
@@ -1277,7 +1297,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   <section class="screen wk-screen" id="screen-wk" hidden>
     <header class="topbar wk-top">
       <button type="button" class="back-btn wk-back" id="wkBackHome">← 홈</button>
-      <h2 class="topbar-title">📚 주간 코스</h2>
+      <h2 class="topbar-title">📚 한자 그림책</h2>
       <div class="pill-stars wk-pill" aria-label="급수 별 합계">⭐ <span id="wkHomeStars">0</span></div>
       <button type="button" class="sound-btn" data-sound-btn aria-label="소리 켜기 끄기">🔊</button>
       <button type="button" class="bgm-btn" data-bgm-btn aria-label="노래 켜기 또는 끄기" aria-pressed="true">🎵 노래 켜짐</button>
@@ -1288,7 +1308,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   <!-- ================= Screen 6 · 주간 코스 Day ================= -->
   <section class="screen wk-screen" id="screen-wkday" hidden>
     <header class="topbar wk-top">
-      <button type="button" class="back-btn wk-back" id="wkDayBack">← 주간 코스</button>
+      <button type="button" class="back-btn wk-back" id="wkDayBack">← 한자 그림책</button>
       <h2 class="topbar-title" id="wkDayTitle">Day</h2>
       <div class="pill-stars wk-pill" aria-label="급수 별 합계">⭐ <span id="wkDayStars">0</span></div>
       <button type="button" class="sound-btn" data-sound-btn aria-label="소리 켜기 끄기">🔊</button>
@@ -1301,7 +1321,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   <!-- ================= Screen 7 · 한자 첫걸음 가이드 ================= -->
   <section class="screen wk-screen" id="screen-wkguide" hidden>
     <header class="topbar wk-top">
-      <button type="button" class="back-btn wk-back" id="wkGuideBack">← 주간 코스</button>
+      <button type="button" class="back-btn wk-back" id="wkGuideBack">← 한자 그림책</button>
       <h2 class="topbar-title">🌱 한자 첫걸음</h2>
       <button type="button" class="sound-btn" data-sound-btn aria-label="소리 켜기 끄기">🔊</button>
       <button type="button" class="bgm-btn" data-bgm-btn aria-label="노래 켜기 또는 끄기" aria-pressed="true">🎵 노래 켜짐</button>
@@ -3674,7 +3694,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function renderWkHome() {
     var box = document.getElementById('wkHomeBody'); if (!box) return;
-    if (!wkAvailable()) { box.innerHTML = '<div class="wk-card wk-empty">주간 코스 데이터를 불러오지 못했어요. 앱을 다시 열어 주세요.</div>'; return; }
+    if (!wkAvailable()) { box.innerHTML = '<div class="wk-card wk-empty">한자 그림책 데이터를 불러오지 못했어요. 앱을 다시 열어 주세요.</div>'; return; }
     if (!WK_G_BY_KEY[WK_CUR_G]) WK_CUR_G = WK_G[0].key;
     var g = wkCurGrade(), i, j;
     var h = '<div class="wk-grade-chips" role="tablist" aria-label="급수 선택">';
@@ -3687,14 +3707,14 @@ html[data-theme="storybook"] { color-scheme: light; }
 
     /* 상단 요약 카드 — 급수 · 진행률 */
     h += '<div class="wk-hero">';
-    h += '<div class="wk-hero-top"><div><div class="wk-hero-title">' + esc(g.lv) + ' · ' + g.weeks.length + '주 코스</div><div class="wk-hero-sub">한자 ' + g.chars.length + '자 · ' + g.days + '일 그림책 노트</div></div><div class="wk-hero-star">⭐ ' + stars + '</div></div>';
+    h += '<div class="wk-hero-top"><div><div class="wk-hero-title">' + esc(g.lv) + ' · ' + g.weeks.length + '주 그림책</div><div class="wk-hero-sub">한자 ' + g.chars.length + '자 · ' + g.days + '일 그림책 노트</div></div><div class="wk-hero-star">⭐ ' + stars + '</div></div>';
     h += '<div class="wk-progbar"><span style="width:' + pct + '%"></span></div>';
     h += '<div class="wk-hero-meta">' + done + ' / ' + g.days + '일 완료 · ' + wdone + ' / ' + g.weeks.length + '주 완료</div>';
     h += '</div>';
 
     /* 큰 탭 2개: 📅 1일 학습 · 🗂️ 단원별 학습 */
     if (wkHomeTab !== 'units') wkHomeTab = 'daily';
-    h += '<div class="wk-tabs" role="tablist" aria-label="주간 코스 학습 방식">' +
+    h += '<div class="wk-tabs" role="tablist" aria-label="한자 그림책 학습 방식">' +
       '<button type="button" class="wk-tab' + (wkHomeTab === 'daily' ? ' active' : '') + '" role="tab" aria-selected="' + (wkHomeTab === 'daily' ? 'true' : 'false') + '" data-wk-act="home-tab" data-tab="daily"><span class="wk-tab-ic" aria-hidden="true">📅</span><span class="wk-tab-tx"><b>1일 학습</b><span>오늘 할 Day 하나</span></span></button>' +
       '<button type="button" class="wk-tab' + (wkHomeTab === 'units' ? ' active' : '') + '" role="tab" aria-selected="' + (wkHomeTab === 'units' ? 'true' : 'false') + '" data-wk-act="home-tab" data-tab="units"><span class="wk-tab-ic" aria-hidden="true">🗂️</span><span class="wk-tab-tx"><b>단원별 학습</b><span>주차를 골라서</span></span></button>' +
       '</div>';
@@ -3742,13 +3762,13 @@ html[data-theme="storybook"] { color-scheme: light; }
         h += wkUnitWeekHtml(g, selW);
       }
     }
-    h += '<div class="wk-foot-note">맞힌 문제는 +1점, 첫 시도 오답은 바로 오답 노트에 저장되고, 하루 한 번 완료하면 출석 도장 +1점이 찍혀요. 8급 코스는 이 앱에서 새로 지은 설명·그림일기로, 준7급~5급 코스는 급수별 분야와 낱말·연상 그림·획순 데이터로 자동 편성했어요.</div>';
+    h += '<div class="wk-foot-note">맞힌 문제는 +1점, 첫 시도 오답은 바로 오답 노트에 저장되고, 하루 한 번 완료하면 출석 도장 +1점이 찍혀요. 8급 그림책은 이 앱에서 새로 지은 설명·그림일기로, 준7급~5급 그림책은 급수별 분야와 낱말·연상 그림·획순 데이터로 자동 편성했어요.</div>';
     box.innerHTML = h;
     var st = document.getElementById('wkHomeStars'); if (st) st.textContent = String(wkGradeStars(g));
   }
   function renderHomeWeekCard() {
     var meta = document.getElementById('homeWkMeta'), pill = document.getElementById('homeWkProgressPill'), bar = document.getElementById('homeWkBar');
-    if (!wkAvailable()) { if (meta) meta.textContent = '주간 코스 데이터를 불러오지 못했어요'; return; }
+    if (!wkAvailable()) { if (meta) meta.textContent = '한자 그림책 데이터를 불러오지 못했어요'; return; }
     var done = wkOverallDone(), next = wkOverallNext();
     var pct = WK_TOTAL_DAYS ? Math.round(done / WK_TOTAL_DAYS * 100) : 0;
     if (pill) pill.textContent = done + ' / ' + WK_TOTAL_DAYS + '일';
@@ -3758,7 +3778,7 @@ html[data-theme="storybook"] { color-scheme: light; }
         var nd = WK_DAY_BY_KEY[next.g.key + ':' + next.day];
         var sub = nd && nd.kind === 'learn' ? nd.chars.join(' ') : (nd && nd.kind === 'story' ? '그림일기' : '기출·예상');
         meta.textContent = '다음 ' + next.g.lv + ' Day ' + next.day + ' · ' + sub;
-      } else meta.textContent = '🎉 500자 주간 코스 완주!';
+      } else meta.textContent = '🎉 500자 한자 그림책 완주!';
     }
   }
 
@@ -3792,7 +3812,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     h += '</section>';
     h += '<section class="wk-g-section"><div class="wk-g-head"><span class="wk-g-num">②</span><h3>10가지 필순의 법칙</h3></div><p class="wk-g-lead">한자는 획을 긋는 순서가 정해져 있어요. 10가지 법칙만 기억하면 어떤 한자도 차례로 쓸 수 있어요!</p>';
     for (i = 0; i < G.laws.length; i++) h += wkLawHtml(G.laws[i]);
-    h += '<button type="button" class="wk-cta" data-wk-act="wk-home">📚 주간 코스로 돌아가기</button></section>';
+    h += '<button type="button" class="wk-cta" data-wk-act="wk-home">📚 한자 그림책으로 돌아가기</button></section>';
     box.innerHTML = h;
   }
 
@@ -3861,7 +3881,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     if (starsEl) starsEl.textContent = String(wkGradeStars(WK_G_BY_KEY[WK.gkey] || { key: 'h8', days: 0 }));
     var body = document.getElementById('wkDayBody'); if (!body) return;
     var prog = document.getElementById('wkDayProg');
-    if (!WK.dayObj) { body.innerHTML = '<div class="wk-card wk-empty">오늘의 코스를 불러오지 못했어요.</div>'; return; }
+    if (!WK.dayObj) { body.innerHTML = '<div class="wk-card wk-empty">오늘의 한자 그림책을 불러오지 못했어요.</div>'; return; }
     if (WK.done) { body.innerHTML = wkResultHtml(); if (prog) prog.textContent = 'Day ' + WK.day + ' 완성!'; return; }
     var st = WK.steps[WK.stepIdx];
     if (!st) { body.innerHTML = ''; return; }
@@ -4711,10 +4731,10 @@ html[data-theme="storybook"] { color-scheme: light; }
     h += '<div class="wk-result-line">오늘 출석 ' + (isAtt(todayLogDate()) ? '★ 완료' : '◯') + ' · ' + esc(g ? g.lv : '') + ' ' + gDone + ' / ' + (g ? g.days : 0) + '일 완료</div>';
     if (gAll) h += '<div class="wk-round-done"><div class="wk-round-title">🎉 ' + esc(g.lv) + ' 완주! ' + g.chars.length + '자를 모두 만났어요!</div><div class="wk-round-sub">정말 대단해요! 다음 급수에도 도전해 볼까요?</div></div>';
     if (hasNext) h += '<button type="button" class="wk-cta" data-wk-act="open-day" data-grade="' + WK.gkey + '" data-day="' + nextDay + '">다음 Day ' + nextDay + ' 이어서 하기 →</button>';
-    else if (!gAll) h += '<button type="button" class="wk-cta" data-wk-act="wk-home">📚 주간 코스로 (다음 급수 보기)</button>';
+    else if (!gAll) h += '<button type="button" class="wk-cta" data-wk-act="wk-home">📚 한자 그림책으로 (다음 급수 보기)</button>';
     h += '<button type="button" class="wk-ghost-btn" data-wk-act="open-day" data-grade="' + WK.gkey + '" data-day="' + WK.day + '">이 Day 다시 하기</button>';
     if (wrongBankCount() > 0) h += '<button type="button" class="wk-ghost-btn" data-wk-act="wrongbank">📕 오답 모아 풀기 (' + wrongBankCount() + '문제)</button>';
-    h += '<button type="button" class="wk-ghost-btn" data-wk-act="wk-home">📚 주간 코스로</button>';
+    h += '<button type="button" class="wk-ghost-btn" data-wk-act="wk-home">📚 한자 그림책으로</button>';
     h += '</article>';
     return h;
   }
