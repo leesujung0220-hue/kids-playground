@@ -362,8 +362,10 @@ button:disabled { cursor: default; }
 .tool-line .size-row { flex: 0 0 auto; display: flex; gap: 4px; }
 .tool-line .size-row .tool-btn { flex: 0 0 auto; }
 .tool-line .bg-row { flex: 0 0 auto; gap: 5px; flex-wrap: nowrap; }
-.tool-line .btn.mini { flex: 0 0 auto; min-height: 32px; padding: 3px 10px; font-size: 12.5px; border-radius: 10px; box-shadow: 0 2px 0 var(--shadow); font-family: var(--f-head); }
-.tool-line .btn.mini:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow); }
+.btn.mini { flex: 0 0 auto; min-height: 32px; padding: 3px 10px; font-size: 12.5px; border-radius: 10px; box-shadow: 0 2px 0 var(--shadow); font-family: var(--f-head); white-space: nowrap; }
+.btn.mini:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow); }
+.prompt-row { display: flex; align-items: flex-start; gap: 6px; justify-content: flex-end; min-width: 0; }
+.prompt-row .prompt-bubble { flex: 1 1 auto; min-width: 0; }
 
 .sheet-mood-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; flex-wrap: wrap; }
 .sheet-mood-row .chips-label { font-family: var(--f-head); font-size: 14.5px; color: #2E261F; white-space: nowrap; flex: 0 0 auto; }
@@ -598,7 +600,10 @@ button:disabled { cursor: default; }
 
       <!-- 3행: 일기 쓰기 — 손글씨 원고지 (손가락으로만, 키보드 없음) -->
       <div class="sheet-row sheet-write">
-        <div class="prompt-bubble" id="promptBubble" hidden><b>🎲 오늘의 글감</b><span id="promptText"></span></div>
+        <div class="prompt-row">
+          <div class="prompt-bubble" id="promptBubble" hidden><b>🎲 오늘의 글감</b><span id="promptText"></span></div>
+          <button class="btn soft mini" id="btnDice" type="button">🎲 오늘의 글감 뽑기</button>
+        </div>
 
         <div class="hand-panel" id="handPanel">
           <div class="hand-wrap" id="handWrap">
@@ -642,7 +647,6 @@ button:disabled { cursor: default; }
                 <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
                 <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
               </div>
-              <button class="btn soft mini" id="btnDice" type="button">🎲 오늘의 글감</button>
             </div>
             <div class="field-note" id="fieldNote">✏️ 지금 쓰는 칸: 원고지</div>
           </div>
