@@ -759,17 +759,6 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 /* ---------- 주간 코스 공통 ---------- */
 .wk-screen { gap: 10px; }
 .wk-top .topbar-title { font-size: 20px; }
-/* 2027-01-01: 한자 그림책 홈 헤더 컴팩트 — 🎵 노래 칩을 🔊 옆 아이콘 칩으로 올려 헤더 한 줄 */
-#screen-wk .wk-top { flex-wrap: nowrap; gap: 6px; }
-#screen-wk .wk-top .wk-back { padding: 0 11px; }
-#screen-wk .wk-top .topbar-title { flex: 1 1 auto; min-width: 0; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-#screen-wk .wk-top .wk-pill { padding: 5px 9px; font-size: 15px; }
-#screen-wk .wk-top .sound-btn { min-width: 40px; min-height: 40px; font-size: 17px; }
-#screen-wk .wk-top .bgm-btn { min-width: 40px; min-height: 40px; width: 40px; padding: 0; font-size: 0; gap: 0; }
-#screen-wk .wk-top .bgm-btn::before { content: '🎵'; font-size: 17px; line-height: 1; }
-#screen-wk .wk-top .bgm-btn.off::before { content: '🔇'; }
-#screen-wk .wk-top .bgm-btn.off { opacity: 0.55; }
-@media (max-width: 369px) { #screen-wk .wk-top { flex-wrap: wrap; } #screen-wk .wk-top .topbar-title { flex: 1 1 130px; } }
 .wk-prog { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; font-weight: 800; color: #7B6655; padding: 0 2px; flex-wrap: wrap; }
 .wk-grade-chips { display: flex; gap: 6px; overflow-x: auto; padding: 2px 2px 6px; -webkit-overflow-scrolling: touch; }
 .wk-gchip { flex: 0 0 auto; min-height: 46px; border-radius: 14px; border: 2px solid var(--border); background: #FFFCF5; color: #5A3A22; padding: 4px 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; cursor: pointer; box-shadow: 0 3px 0 var(--border); font-family: 'Jua', 'Pretendard', sans-serif; }
@@ -777,15 +766,14 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 .wk-gchip-badge { font-family: 'Pretendard', sans-serif; font-size: 10px; font-weight: 800; color: #7B6655; line-height: 1.2; white-space: nowrap; }
 .wk-gchip.active { background: linear-gradient(160deg, #FFE9C9, #D6EEF9); border-color: #F2A65A; box-shadow: 0 3px 0 #E39B5C; color: #6B3A17; }
 .wk-gchip.active .wk-gchip-badge { color: #B4531E; }
-/* 2027-01-01: 급수 요약 — 1줄 슬림 바 (진행 바 + 7/35일 · ✓ 시작 급수 / ↺ 초기화) */
-.wk-slim { display: flex; flex-direction: column; gap: 6px; }
-.wk-slim-bar { display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 10px; border-radius: 16px; border: 2px solid #F2BE8B; background: linear-gradient(150deg, #FFF9EC 0%, #FFE9C9 55%, #D9EFF9 100%); box-shadow: 0 3px 0 #E7A76B; }
-.wk-slim-prog { flex: 1 1 auto; min-width: 0; display: flex; align-items: center; gap: 7px; }
-.wk-progbar { flex: 1 1 auto; min-width: 20px; height: 10px; border-radius: 999px; background: #FFF3DD; border: 1.5px solid #EFC08A; overflow: hidden; }
+.wk-hero { background: linear-gradient(150deg, #FFF9EC 0%, #FFE9C9 55%, #D9EFF9 100%); border: 2px solid #F2BE8B; border-radius: 24px; padding: 14px 13px; box-shadow: 0 5px 0 #E7A76B; display: flex; flex-direction: column; gap: 8px; }
+.wk-hero-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.wk-hero-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: clamp(21px, 6.2vw, 28px); color: #6B3A17; line-height: 1.15; }
+.wk-hero-sub { font-size: 12.5px; font-weight: 700; color: #7A5236; margin-top: 3px; }
+.wk-hero-star { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; background: #FFFDF5; border: 1.5px solid #F2B880; border-radius: 999px; padding: 4px 10px; color: #8A4E1E; white-space: nowrap; }
+.wk-progbar { height: 14px; border-radius: 999px; background: #FFF3DD; border: 1.5px solid #EFC08A; overflow: hidden; }
 .wk-progbar span { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #F4A259, #7EC8E3); }
-.wk-slim-num { flex: 0 0 auto; font-family: 'Pretendard', sans-serif; font-size: 12.5px; font-weight: 800; color: #7A5236; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.wk-slim-chips { flex: 0 0 auto; display: flex; align-items: center; gap: 5px; }
-.wk-slim-chips .wk-start-badge, .wk-slim-chips .wk-start-btn, .wk-slim-chips .wk-reset-link { min-height: 28px; padding: 3px 9px; }
+.wk-hero-meta { font-size: 12.5px; font-weight: 800; color: #7A5236; }
 .wk-cta { width: 100%; min-height: 54px; border: none; border-radius: 18px; background: linear-gradient(180deg, #F2A65A, #E8874A); color: #FFFDF5; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 19px; cursor: pointer; box-shadow: 0 5px 0 #C56A30; padding: 8px 12px; }
 .wk-cta:active { transform: translateY(3px); box-shadow: 0 2px 0 #C56A30; }
 /* 2027-01-01 (v17): 1일 학습 — 이전 Day 복습 / 오늘 Day 이어서 선택 버튼 2개 나란히 (슬림형) */
@@ -800,6 +788,7 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 .wk-cta-go .wk-cta2-sub { color: #FFF3DD; }
 .wk-cta-go:active { transform: translateY(2px); box-shadow: 0 1px 0 #C56A30; }
 /* 2027-01-01 (v17): 급수·주차별 진도 초기화 + 시작 지점 — 자그마한 칩/필 버튼 */
+.wk-hero-actions { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
 .wk-reset-link, .wk-week-reset, .wk-week-start, .wk-start-btn, .wk-unit-reset { min-height: 30px; padding: 4px 10px; border-radius: 999px; border: 1.5px solid #E9C7A0; background: #FFFDF5; color: #9A5A2E; font-family: 'Pretendard', sans-serif; font-size: 11.5px; font-weight: 800; line-height: 1.2; cursor: pointer; box-shadow: 0 2px 0 #E9C7A0; white-space: nowrap; }
 .wk-start-btn, .wk-week-start { border-color: #F2B26A; background: #FFF3DF; color: #8A4E1E; box-shadow: 0 2px 0 #E9B877; }
 .wk-reset-link:active, .wk-week-reset:active, .wk-week-start:active, .wk-start-btn:active, .wk-unit-reset:active { transform: translateY(2px); box-shadow: none; }
@@ -3883,16 +3872,18 @@ html[data-theme="storybook"] { color-scheme: light; }
       h += '<button type="button" class="wk-gchip' + (act ? ' active' : '') + '" data-wk-act="pick-grade" data-grade="' + gg.key + '" aria-pressed="' + (act ? 'true' : 'false') + '"><span class="wk-gchip-lv">' + esc(gg.lv) + '</span><span class="wk-gchip-badge">' + wd + '주 완료</span></button>';
     }
     h += '</div>';
-    var done = wkGradeDone(g), pct = g.days ? Math.round(done / g.days * 100) : 0, next = wkGradeNext(g);
+    var done = wkGradeDone(g), pct = g.days ? Math.round(done / g.days * 100) : 0, next = wkGradeNext(g), wdone = wkGradeWeeksDone(g), stars = wkGradeStars(g);
 
-    /* 상단 요약 — 1줄 슬림 바 (진행 바 + 7/35일 · ✓ 시작 급수 / ↺ 초기화). 급수·별은 헤더/급수 탭에 이미 있음 */
-    h += '<div class="wk-slim"><div class="wk-slim-bar">';
-    h += '<div class="wk-slim-prog"><div class="wk-progbar" role="progressbar" aria-valuemin="0" aria-valuemax="' + g.days + '" aria-valuenow="' + done + '" aria-label="' + esc(g.lv) + ' 그림책 진행"><span style="width:' + pct + '%"></span></div><span class="wk-slim-num">' + done + '/' + g.days + '일</span></div>';
-    h += '<div class="wk-slim-chips">';
+    /* 상단 요약 카드 — 급수 · 진행률 */
+    h += '<div class="wk-hero">';
+    h += '<div class="wk-hero-top"><div><div class="wk-hero-title">' + esc(g.lv) + ' · ' + g.weeks.length + '주 그림책</div><div class="wk-hero-sub">한자 ' + g.chars.length + '자 · ' + g.days + '일 그림책 노트</div></div><div class="wk-hero-star">⭐ ' + stars + '</div></div>';
+    h += '<div class="wk-progbar"><span style="width:' + pct + '%"></span></div>';
+    h += '<div class="wk-hero-meta">' + done + ' / ' + g.days + '일 완료 · ' + wdone + ' / ' + g.weeks.length + '주 완료</div>';
+    h += '<div class="wk-hero-actions">';
     if (wkStartLv() === g.key) h += '<span class="wk-start-badge">✓ 시작 급수' + (wkStartWeek() > 1 ? ' · ' + wkStartWeek() + '주차' : '') + '</span>';
-    else h += '<button type="button" class="wk-start-btn" data-wk-act="set-start" data-grade="' + g.key + '">📍 여기부터</button>';
-    if (done > 0) h += '<button type="button" class="wk-reset-link" data-wk-act="reset-ask" data-kind="grade" data-grade="' + g.key + '" aria-label="' + esc(g.lv) + ' 그림책 진도 초기화">↺ 초기화</button>';
-    h += '</div></div>';
+    else h += '<button type="button" class="wk-start-btn" data-wk-act="set-start" data-grade="' + g.key + '">📍 여기서부터 시작</button>';
+    if (done > 0) h += '<button type="button" class="wk-reset-link" data-wk-act="reset-ask" data-kind="grade" data-grade="' + g.key + '">↺ 이 급수 진도 초기화</button>';
+    h += '</div>';
     if (wkResetAsk && wkResetAsk.kind === 'grade' && wkResetAsk.gkey === g.key) h += wkResetBarHtml(wkResetAsk, g);
     h += '</div>';
 
@@ -3913,7 +3904,7 @@ html[data-theme="storybook"] { color-scheme: light; }
         h += '<div class="wt-head"><span class="wt-kicker">' + (done === 0 ? '첫날이에요!' : '이어서 하기') + '</span><span class="wt-week">' + esc(nd && nd.wk ? nd.wk + '주차' : '') + '</span></div>';
         h += '<div class="wt-big">Day ' + next + ' <span class="wt-kind">' + nKind + '</span></div>';
         if (nChars) h += '<div class="wt-chars">' + esc(nChars) + '</div>';
-        h += '<div class="wt-meta">남은 날 ' + (g.days - done) + '일</div>';
+        h += '<div class="wt-meta">' + done + ' / ' + g.days + '일 완료 · 남은 날 ' + (g.days - done) + '일</div>';
         var prev = wkPrevDone(g, next);
         if (prev) {
           var pd = WK_DAY_BY_KEY[prev.g.key + ':' + prev.day];
