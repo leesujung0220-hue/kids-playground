@@ -84,7 +84,7 @@
     { id: 'thick', label: '굵게', w: 14 }
   ];
   const HAND_ERASER_SIZE = 46;
-  /* 육하원칙 줄노트 5줄 라벨 (마지막 줄은 '한 문장' 강조 칸) */
+  /* 육하원칙 줄노트 5줄 라벨 (마지막 줄은 '문장 합치기' 칸) */
   const HEX_ROWS = [
     { label: '언제', fill: '#FFD9E2', stroke: '#E58AA2', text: '#8A3350' },
     { label: '어디서', fill: '#FFE0C4', stroke: '#E8965A', text: '#8A4A12' },
@@ -92,7 +92,7 @@
     { label: '무엇을', fill: '#D8F1C9', stroke: '#7DBB69', text: '#2F6A2C' },
     { label: '느낌', fill: '#D2EAFA', stroke: '#72A9D8', text: '#1F4E78' }
   ];
-  const HEX_SUMMARY = { label: '한 문장', fill: '#E9DDF8', stroke: '#A98BD0', text: '#4E3576' };
+  const HEX_SUMMARY = { label: '문장 합치기', lines: ['문장', '합치기'], fill: '#E9DDF8', stroke: '#A98BD0', text: '#4E3576' };
   const HEX_LABEL_W = 196;
   const GUIDE_SECS = [
     { id: 'when', label: '언제' },
@@ -100,11 +100,11 @@
     { id: 'who', label: '누구와' },
     { id: 'what', label: '무엇을' },
     { id: 'feel', label: '느낌' },
-    { id: 'sentence', label: '한 문장' }
+    { id: 'sentence', label: '문장 합치기' }
   ];
   const DEFAULT_GUIDE_ROWS = { when: 1, where: 1, who: 1, what: 1, feel: 2, sentence: 2 };
   const GUIDE_MAX_ROWS = 8;
-  const TITLE_MAX_ROWS = 6;
+  const TITLE_MAX_ROWS = 20;
   const PROMPTS = [
     '오늘 제일 맛있었던 건 뭐였나요?',
     '오늘 나를 웃게 한 일은?',
@@ -909,7 +909,7 @@
     x.restore();
   }
 
-  /* 🌈 언제·어디서 라벨 열 + 합쳐서 한 문장 칸 (눈금 종이와 따로 켜고 끄기) */
+  /* 🌈 언제·어디서 라벨 열 + 문장 합치기 칸 (눈금 종이와 따로 켜고 끄기) */
   function guideRowCount(ed, id) {
     const src = (ed && ed.guideRows) || {};
     return clampRows(src[id], DEFAULT_GUIDE_ROWS[id], GUIDE_MAX_ROWS);
@@ -971,17 +971,24 @@
       x.textAlign = 'center'; x.textBaseline = 'middle';
       x.fillText(r.label, cx, cy + 1);
     }
-    /* 맨 아래: 합쳐서 한 문장 쓰기 라벨 */
+    /* 맨 아래: 문장 합치기 라벨 (2줄: 문장 / 합치기) */
     const sum = lay.secs[5];
     const cy2 = sum.top + sum.height / 2;
-    const ry2 = Math.min(34, Math.max(22, sum.height * 0.3));
-    x.beginPath(); x.ellipse(HEX_LABEL_W / 2, cy2, ry2 * 1.5, ry2, -0.04, 0, Math.PI * 2);
+    const ry2 = Math.min(44, Math.max(22, sum.height * 0.30));
+    const rx2 = Math.min(HEX_LABEL_W / 2 - 6, Math.max(ry2 * 1.62, 54));
+    x.beginPath(); x.ellipse(HEX_LABEL_W / 2, cy2, rx2, ry2, -0.04, 0, Math.PI * 2);
     x.fillStyle = HEX_SUMMARY.fill; x.fill();
     x.strokeStyle = HEX_SUMMARY.stroke; x.lineWidth = 3.5; x.stroke();
     x.fillStyle = HEX_SUMMARY.text;
-    x.font = handLabelFont(Math.round(ry2 * 0.72));
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(HEX_SUMMARY.label, HEX_LABEL_W / 2, cy2 + 1);
+    const sumLines = HEX_SUMMARY.lines || [HEX_SUMMARY.label];
+    const fs = Math.max(11, Math.round(Math.min(ry2 * 0.58, (rx2 * 1.5) / 3.3)));
+    x.font = handLabelFont(fs);
+    const gap = fs * 1.02;
+    for (let k = 0; k < sumLines.length; k++) {
+      const off = sumLines.length > 1 ? ((k === 0 ? -gap / 2 : gap / 2)) : 0;
+      x.fillText(sumLines[k], HEX_LABEL_W / 2, cy2 + off + 1);
+    }
     x.restore();
   }
 
@@ -1003,19 +1010,10 @@
     x.fillRect(0, 0, HAND_W, h);
     if (lay) {
       const gx = HEX_LABEL_W, gw = HAND_W - HEX_LABEL_W;
-      const topRows = Math.max(1, Math.round(lay.topH / lay.cell));
-      drawPaperGrid(x, paper, gx, 0, gw, lay.topH, g.cols, topRows);
+      /* 문장 합치기 칸까지 위와 똑같은 눈금 종이(네모 칸·십자 보조선·줄 노트)로 그려요 */
+      const totalRows = Math.max(1, Math.round(lay.totalH / lay.cell));
+      drawPaperGrid(x, paper, gx, 0, gw, lay.totalH, g.cols, totalRows);
       drawGuideLabelColumn(x, paper, lay);
-      const sum = lay.secs[5];
-      const padY = Math.max(6, Math.min(14, sum.height * 0.1));
-      roundRectPath(x, gx + 10, sum.top + padY, gw - 20, sum.height - padY * 2, 18);
-      x.fillStyle = '#F0E8FA';
-      x.fill();
-      x.save();
-      x.setLineDash([10, 8]);
-      x.strokeStyle = '#AF93D2'; x.lineWidth = 3;
-      x.stroke();
-      x.restore();
     } else {
       drawPaperGrid(x, paper, 0, 0, HAND_W, h, g.cols, g.rows);
     }
@@ -1189,7 +1187,7 @@
     if (empty) {
       el.handHint.textContent = ed.handTool === 'eraser'
         ? '지우고 싶은 곳을 문질러 보세요!'
-        : (ed.useGuide ? '라벨에 맞춰 차례대로, 마지막엔 한 문장으로! 🌈' : '여기에 손가락으로 써 보세요! ✍️');
+        : (ed.useGuide ? '라벨에 맞춰 차례대로, 마지막엔 문장 합치기로! 🌈' : '여기에 손가락으로 써 보세요! ✍️');
     }
   }
 
@@ -2463,7 +2461,7 @@
   async function ensureJuaLoaded() {
     try {
       if (document.fonts && document.fonts.load) {
-        await document.fonts.load('400 48px JuaDiary', '새싹 그림일기 2027년 1월 1일 언제 어디서 누구와 무엇을 느낌 한 문장');
+        await document.fonts.load('400 48px JuaDiary', '새싹 그림일기 2027년 1월 1일 언제 어디서 누구와 무엇을 느낌 문장 합치기');
       }
       if (document.fonts && document.fonts.ready) await document.fonts.ready;
     } catch (e) {}
@@ -2574,9 +2572,11 @@
     let tImgW = 0, tImgH = 0;
     if (hasTitleImg) {
       const avail = innerW - labW - 6;
-      tImgH = 76;
-      tImgW = Math.round(tImgH * titleImg.naturalWidth / titleImg.naturalHeight);
-      if (tImgW > avail) { tImgW = Math.round(avail); tImgH = Math.round(tImgW * titleImg.naturalHeight / titleImg.naturalWidth); }
+      /* 제목 칸 한 줄 높이(76px)를 그대로 유지 — ＋줄로 늘린 만큼 그림이 길어져요 */
+      const s = 76 / (1024 / 10);
+      tImgW = Math.round(titleImg.naturalWidth * s);
+      tImgH = Math.round(titleImg.naturalHeight * s);
+      if (tImgW > avail) { const k = avail / tImgW; tImgW = Math.round(tImgW * k); tImgH = Math.round(tImgH * k); }
     }
 
     /* 행 높이 계산 */
@@ -2666,7 +2666,10 @@
       x.textBaseline = 'middle';
       x.fillStyle = '#2E261F';
       x.font = juaFont(42);
-      x.fillText('제목:', innerX, y + TITLE_H / 2 + 1);
+      const titleLabY = hasTitleImg
+        ? (y + Math.round((TITLE_H - tImgH) / 2) + Math.min(tImgH, 76) / 2 + 1)
+        : (y + TITLE_H / 2 + 1);
+      x.fillText('제목:', innerX, titleLabY);
       if (hasTitleImg) {
         const ix = Math.round(innerX + labW), iy = Math.round(y + (TITLE_H - tImgH) / 2);
         x.save();
