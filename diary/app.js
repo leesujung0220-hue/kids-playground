@@ -224,7 +224,7 @@
       'promptBubble', 'promptText', 'legacyBody', 'fieldNote',
       'titleCanvas', 'titleHint', 'titleWrap',
       'handPanel', 'handWrap',
-      'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips', 'guideAdds', 'btnTitleAdd',
+      'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips', 'guideAdds', 'btnTitleAdd', 'btnTitleSub',
       'handPalette', 'handPen', 'handEraser', 'handSizeGroup', 'handUndo', 'handClear',
       'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readTextDiv', 'btnReadClear',
       'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
@@ -1030,21 +1030,26 @@
     return pat;
   }
 
-  /* 🌈 항목별 +줄 버튼 (캔버스 위 라벨 칸 모서리에 겹쳐 놓아요) */
+  /* 🌈 항목별 ＋/−줄 버튼 (캔버스 위 라벨 칸 모서리에 겹쳐 놓아요) */
   function renderGuideAdds() {
     const ed = state.editor;
     if (!el.guideAdds) return;
     if (!ed || !ed.useGuide) { el.guideAdds.hidden = true; el.guideAdds.innerHTML = ''; return; }
     const lay = guideLayout(ed.handGrid, ed);
+    const leftPct = (HEX_LABEL_W / HAND_W * 100).toFixed(3);
     let html = '';
     for (let i = 0; i < lay.secs.length; i++) {
       const sec = lay.secs[i];
-      const dis = sec.rows >= GUIDE_MAX_ROWS;
-      const cx = HEX_LABEL_W - 13;
-      const cy = Math.max(16, Math.min(lay.totalH - 14, sec.bottom - 13));
-      html += '<button type="button" class="guide-add' + (dis ? ' is-dis' : '') + '" data-gsec="' + sec.id + '"' + (dis ? ' disabled' : '') +
-        ' style="left:' + (cx / HAND_W * 100).toFixed(3) + '%;top:' + (cy / lay.totalH * 100).toFixed(3) + '%;"' +
-        ' aria-label="' + esc(sec.label) + ' 줄 늘리기" title="' + esc(sec.label) + ' 줄 +1">＋</button>';
+      const canAdd = sec.rows < GUIDE_MAX_ROWS;
+      const canSub = sec.rows > 1;
+      /* 마지막 칸은 아래로 잘리지 않게 살짝 위로, 아니면 항목을 나누는 선 위에 올려요 */
+      const cy = sec.bottom >= lay.totalH - 1 ? Math.max(18, lay.totalH - 12) : sec.bottom;
+      html += '<div class="guide-add-pair" style="left:' + leftPct + '%;top:' + (cy / lay.totalH * 100).toFixed(3) + '%;">' +
+        '<button type="button" class="guide-add' + (canSub ? '' : ' is-dis') + '" data-gsec="' + sec.id + '" data-gact="sub"' + (canSub ? '' : ' disabled') +
+        ' aria-label="' + esc(sec.label) + ' 줄 줄이기" title="' + esc(sec.label) + ' 줄 −1">−</button>' +
+        '<button type="button" class="guide-add' + (canAdd ? '' : ' is-dis') + '" data-gsec="' + sec.id + '" data-gact="add"' + (canAdd ? '' : ' disabled') +
+        ' aria-label="' + esc(sec.label) + ' 줄 늘리기" title="' + esc(sec.label) + ' 줄 +1">＋</button>' +
+        '</div>';
     }
     el.guideAdds.innerHTML = html;
     el.guideAdds.hidden = false;
@@ -1072,6 +1077,51 @@
     }
     ed.guideRows = cleanGuideRows(ed.guideRows);
     ed.guideRows[secId] = cur + 1;
+    renderHandCanvas();
+    updateHandHint();
+    markDirty();
+  }
+
+  async function removeGuideRow(secId) {
+    const ed = state.editor;
+    if (!ed || !ed.useGuide) return;
+    const cur = guideRowCount(ed, secId);
+    if (cur <= 1) { toast('더 이상 줄을 줄일 수 없어요.'); return; }
+    const lay = guideLayout(ed.handGrid, ed);
+    let sec = null;
+    for (let i = 0; i < lay.secs.length; i++) if (lay.secs[i].id === secId) sec = lay.secs[i];
+    if (!sec) return;
+    const cell = lay.cell;
+    const rowTop = sec.bottom - cell - 1; /* 없어지는 맨 아래 줄의 윗선 */
+    const belowTop = sec.bottom - 1;      /* 이 선 아래는 다음 항목 — 한 줄만큼 위로 당겨요 */
+    let hit = 0;
+    for (let i = 0; i < ed.handOps.length; i++) {
+      const op = ed.handOps[i];
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { const py = op.points[k][1] * HAND_UNIT; if (py < minY) minY = py; }
+      if (minY >= rowTop && minY < belowTop) hit++;
+    }
+    if (hit) {
+      const ok = await askConfirm({ emoji: '➖', title: '이 줄에 쓴 글씨도 사라져요', msg: '맨 아래 줄에 쓴 글씨 ' + hit + '개가 줄과 함께 지워져요. 줄을 없앨까요?', okLabel: '줄 없애기', okClass: 'danger' });
+      if (!ok || state.editor !== ed) return;
+    }
+    const delta = cell / HAND_UNIT;
+    const keep = [];
+    for (let i = 0; i < ed.handOps.length; i++) {
+      const op = ed.handOps[i];
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { const py = op.points[k][1] * HAND_UNIT; if (py < minY) minY = py; }
+      if (minY >= belowTop) {
+        for (let k = 0; k < op.points.length; k++) op.points[k][1] = Math.round((op.points[k][1] - delta) * 100000) / 100000;
+        keep.push(op);
+      } else if (minY < rowTop) {
+        keep.push(op);
+      }
+    }
+    ed.handOps = keep;
+    if (ed.handCur && keep.indexOf(ed.handCur) < 0) ed.handCur = null;
+    ed.guideRows = cleanGuideRows(ed.guideRows);
+    ed.guideRows[secId] = cur - 1;
     renderHandCanvas();
     updateHandHint();
     markDirty();
@@ -1311,6 +1361,19 @@
     titlePatCache = { ctx: x, pat: pat, rows: rows };
     return pat;
   }
+  function refreshTitleRowBtns(ed) {
+    const rows = titleRowCount(ed);
+    if (el.btnTitleAdd) {
+      const full = rows >= TITLE_MAX_ROWS;
+      el.btnTitleAdd.disabled = full;
+      el.btnTitleAdd.classList.toggle('is-dis', full);
+    }
+    if (el.btnTitleSub) {
+      const one = rows <= 1;
+      el.btnTitleSub.disabled = one;
+      el.btnTitleSub.classList.toggle('is-dis', one);
+    }
+  }
   function renderTitleCanvas() {
     const ed = state.editor;
     if (!ed) return;
@@ -1324,6 +1387,7 @@
     x.drawImage(titleLayer(rows), 0, 0);
     const ef = titleEraserFill(x, rows);
     for (let i = 0; i < ed.titleOps.length; i++) drawHandOp(x, ed.titleOps[i], ef, 1);
+    refreshTitleRowBtns(ed);
   }
   function addTitleRow() {
     const ed = state.editor;
@@ -1331,6 +1395,38 @@
     const cur = titleRowCount(ed);
     if (cur >= TITLE_MAX_ROWS) { toast('제목은 더 이상 줄을 늘릴 수 없어요.'); return; }
     ed.titleRows = cur + 1;
+    renderTitleCanvas();
+    updateTitleHint();
+    markDirty();
+  }
+  async function removeTitleRow() {
+    const ed = state.editor;
+    if (!ed) return;
+    const cur = titleRowCount(ed);
+    if (cur <= 1) { toast('제목은 더 이상 줄을 줄일 수 없어요.'); return; }
+    const cell = TITLE_W / TITLE_COLS;
+    const rowTop = (cur - 1) * cell - 1; /* 없어지는 맨 아래 줄의 윗선 */
+    let hit = 0;
+    for (let i = 0; i < ed.titleOps.length; i++) {
+      const op = ed.titleOps[i];
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { if (op.points[k][1] < minY) minY = op.points[k][1]; }
+      if (minY >= rowTop) hit++;
+    }
+    if (hit) {
+      const ok = await askConfirm({ emoji: '➖', title: '제목 맨 아래 줄에 쓴 글씨도 사라져요', msg: '맨 아래 줄에 쓴 제목 글씨 ' + hit + '개가 줄과 함께 지워져요. 줄을 없앨까요?', okLabel: '줄 없애기', okClass: 'danger' });
+      if (!ok || state.editor !== ed) return;
+    }
+    const keep = [];
+    for (let i = 0; i < ed.titleOps.length; i++) {
+      const op = ed.titleOps[i];
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { if (op.points[k][1] < minY) minY = op.points[k][1]; }
+      if (minY < rowTop) keep.push(op);
+    }
+    ed.titleOps = keep;
+    if (ed.titleCur && keep.indexOf(ed.titleCur) < 0) ed.titleCur = null;
+    ed.titleRows = cur - 1;
     renderTitleCanvas();
     updateTitleHint();
     markDirty();
@@ -3402,10 +3498,12 @@
     // 🎤 내가 쓴 일기 읽어보기
     el.btnRead.addEventListener('click', toggleRead);
     el.btnTitleAdd.addEventListener('click', addTitleRow);
+    el.btnTitleSub.addEventListener('click', removeTitleRow);
     el.guideAdds.addEventListener('click', function (ev) {
       const btn = ev.target.closest ? ev.target.closest('[data-gsec]') : null;
       if (!btn || btn.disabled) return;
-      addGuideRow(btn.dataset.gsec);
+      if (btn.dataset.gact === 'sub') removeGuideRow(btn.dataset.gsec);
+      else addGuideRow(btn.dataset.gsec);
     });
     el.btnReadClear.addEventListener('click', function () {
       const ed = state.editor; if (!ed) return;

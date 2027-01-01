@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-/* v25: 새싹 그림일기 — '문장 합치기' 라벨 + 문장 합치기 칸도 눈금 종이 3종(네모 칸·십자 보조선·줄 노트) 통일, 제목 칸 ＋줄 확장(칸 높이 유지) */
+/* v25: 새싹 그림일기 — '문장 합치기' 라벨 + 문장 합치기 칸도 눈금 종이 3종(네모 칸·십자 보조선·줄 노트) 통일, 제목·항목 ＋줄/−줄 확장(칸 높이 유지) */
 const CACHE_VERSION = 'v25';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
