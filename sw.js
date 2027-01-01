@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-const CACHE_VERSION = 'v18';
+const CACHE_VERSION = 'v19';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -49,8 +49,8 @@ const PRECACHE = [
   './hanja/game-stroke.js',
   './hanja/hanja-data.js',
   './hanja/hanja-song.mp3',
-  /* hanja/audio/h8/h8_01~50.mp3 (8급 원리 학습 목소리, 약 1.8MB)는 첫 로딩이 느려지지 않게
-     미리 받지 않고, 실제로 들을 때 서비스 워커가 하나씩 캐시에 담아요(runtime cache). */
+  /* hanja/audio/h8/h8_01~50.mp3 (8급)·hanja/audio/h7/h7_01~50.mp3 (7급) 원리 학습 목소리는 첫 로딩이
+     느려지지 않게 미리 받지 않고, 실제로 들을 때 서비스 워커가 하나씩 캐시에 담아요(runtime cache). */
   './hanja/icons/apple-touch-icon.png',
   './hanja/icons/favicon-32.png',
   './hanja/icons/icon-192-maskable.png',
@@ -60,6 +60,7 @@ const PRECACHE = [
   './hanja/index.html',
   './hanja/manifest.json',
   './hanja/stroke-data.js',
+  './hanja/week-course-7.js',
   './hanja/week-course-8.js',
   './icons/apple-touch-icon.png',
   './icons/favicon-32.png',

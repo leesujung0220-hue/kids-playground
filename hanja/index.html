@@ -949,7 +949,7 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 .wk-vg-banner.show { display: block; animation: wkBannerIn 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes wkBannerIn { 0% { transform: scale(0.82); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .wk-vg-empty { width: 100%; text-align: center; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 17px; color: #7B6655; background: #FFF6E2; border-radius: 14px; padding: 12px 10px; }
-.wk-vg-cards { display: flex; flex-direction: column; gap: 9px; width: 100%; }
+.wk-vg-cards { display: flex; flex-direction: column; gap: 9px; width: 100%; padding-bottom: 88px; }
 .wk-vg-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 11px; border-radius: 18px; border: 2px solid #F0DCBE; background: #FFF8EC; color: #3F2F24; cursor: pointer; box-shadow: 0 3px 0 #EED9BA; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
 .wk-vg-card.active { border-color: #F2A65A; background: #FFFDF5; box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.28), 0 4px 0 #E39B5C; }
 .wk-vg-card.solved { border-color: #7FC89C; background: linear-gradient(180deg, #EDFAF1, #DDF4E6); box-shadow: 0 3px 0 #8FCBA4; }
@@ -975,7 +975,9 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 @keyframes wkVgExIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .wk-vg-check { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 999px; border: 2px solid #E9CFA5; background: #FFFFFF; color: transparent; font-size: 16px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .wk-vg-card.solved .wk-vg-check { background: #2E9E68; border-color: #237C51; color: #FFFFFF; animation: wkVgPop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-.wk-vg-chips { width: 100%; display: flex; justify-content: center; align-items: stretch; gap: 10px; flex-wrap: wrap; padding: 6px 0 0; }
+/* 2027-01-01 v19: 한자 선택 칩을 화면 하단 sticky 바로 고정 — 카드와 칩이 늘 한 화면에 */
+.wk-vg-chipbar { position: sticky; bottom: 10px; z-index: 6; width: 100%; margin-top: 2px; padding: 8px 9px 9px; background: rgba(255, 250, 240, 0.94); border: 1.5px solid #F0D8B2; border-radius: 20px; box-shadow: 0 6px 16px rgba(150, 100, 40, 0.2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.wk-vg-chips { width: 100%; display: flex; justify-content: center; align-items: stretch; gap: 10px; flex-wrap: wrap; padding: 0; }
 .wk-vg-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 16px 6px 11px; border-radius: 18px; border: 2px solid #E9B96E; background: linear-gradient(180deg, #FFF7E6, #FFEAC4); color: #5A3A22; box-shadow: 0 4px 0 #D9A255; cursor: pointer; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
 .wk-vg-chip:active { transform: translateY(2px); box-shadow: 0 2px 0 #D9A255; }
 .wk-vg-chip b { font-family: 'Hahmlet', 'Batang', serif; font-size: 32px; font-weight: 700; line-height: 1; color: #8A3B12; }
@@ -1503,6 +1505,7 @@ html[data-theme="storybook"] { color-scheme: light; }
 </div>
 
 <script src="week-course-8.js"></script>
+<script src="week-course-7.js"></script>
 <script src="hanja-data.js"></script>
 <script src="game-h8.js"></script>
 <script src="game-j7.js"></script>
@@ -3363,6 +3366,7 @@ html[data-theme="storybook"] { color-scheme: light; }
      12. 주간 코스 (8급~5급 500자 · 그림책·노트 테마)
      ========================================================= */
   var W8 = window.HJ_WEEK8 || null;
+  var W7 = window.HJ_WEEK7 || null;   /* 7급 5주(35일·50자) 큐레이션 — v19 */
   var WK_P = 'hj_wc_';
   var WK_DEFS = [
     { key: 'h8', lv: '8급' }, { key: 'j7', lv: '준7급' }, { key: 'h7', lv: '7급' }, { key: 'h62', lv: '6급Ⅱ' },
@@ -3409,7 +3413,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   function wkCharInfo(ch) {
     if (WK_CHAR_CACHE[ch]) return WK_CHAR_CACHE[ch];
     var e = wkHjAny(ch) || {};
-    var c8 = (W8 && W8.chars8 && W8.chars8[ch]) || null;
+    var c8 = (W8 && W8.chars8 && W8.chars8[ch]) || (W7 && W7.chars7 && W7.chars7[ch]) || null;
     var hun = '', eum = '', note = '';
     if (e && e.k) {
       var pm = /\(([^)]*)\)/.exec(e.k);
@@ -3579,7 +3583,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     return { lines: lines, items: items, title: story.title || '그림일기', emoji: story.emoji || '📖' };
   }
 
-  /* ---------- 자동 편성 (준7급~5급: 분야 목록·단어·이야기·획순 데이터 재활용) ---------- */
+  /* ---------- 자동 편성 (준7급·6급Ⅱ~5급: 분야 목록·단어·이야기·획순 데이터 재활용) ---------- */
   function wkAutoTheme(weekChars, def) {
     var cat = HANJA_CATS[def.key]; if (!cat || !cat.list) return '낱말 모음';
     var counts = [], i, j;
@@ -3661,9 +3665,10 @@ html[data-theme="storybook"] { color-scheme: light; }
       var lvArr = HANJA_BY_LEVEL[def.lv] || [];
       for (i = 0; i < lvArr.length; i++) if (!seen[lvArr[i].h] && wkHjAny(lvArr[i].h)) { seen[lvArr[i].h] = true; chars.push(lvArr[i].h); }
       var weeks = [];
-      if (def.key === 'h8' && W8 && W8.curated8 && W8.curated8.weeks && W8.curated8.weeks.length) {
-        for (i = 0; i < W8.curated8.weeks.length; i++) {
-          var cw = W8.curated8.weeks[i], ls = [];
+      var wkCur = (def.key === 'h8' && W8 && W8.curated8) ? W8.curated8 : ((def.key === 'h7' && W7 && W7.curated7) ? W7.curated7 : null);
+      if (wkCur && wkCur.weeks && wkCur.weeks.length) {
+        for (i = 0; i < wkCur.weeks.length; i++) {
+          var cw = wkCur.weeks[i], ls = [];
           for (j = 0; j < cw.lessons.length; j++) ls.push({ chars: cw.lessons[j].chars.slice() });
           weeks.push({ n: cw.n, title: cw.title, emoji: cw.emoji || '📖', chars: cw.chars.slice(), lessons: ls, story: cw.story, test: cw.test });
         }
@@ -3943,7 +3948,7 @@ html[data-theme="storybook"] { color-scheme: light; }
         h += wkUnitWeekHtml(g, selW);
       }
     }
-    h += '<div class="wk-foot-note">맞힌 문제는 +1점, 첫 시도 오답은 바로 오답 노트에 저장되고, 하루 한 번 완료하면 출석 도장 +1점이 찍혀요. 8급 그림책은 이 앱에서 새로 지은 설명·그림일기로, 준7급~5급 그림책은 급수별 분야와 낱말·연상 그림·획순 데이터로 자동 편성했어요.</div>';
+    h += '<div class="wk-foot-note">맞힌 문제는 +1점, 첫 시도 오답은 바로 오답 노트에 저장되고, 하루 한 번 완료하면 출석 도장 +1점이 찍혀요. 8급·7급 그림책은 이 앱에서 새로 지은 설명·어휘·그림일기로, 준7급과 6급Ⅱ~5급 그림책은 급수별 분야와 낱말·연상 그림·획순 데이터로 자동 편성했어요.</div>';
     box.innerHTML = h;
     var st = document.getElementById('wkHomeStars'); if (st) st.textContent = String(wkGradeStars(g));
   }
@@ -4101,10 +4106,10 @@ html[data-theme="storybook"] { color-scheme: light; }
   /* ---------- 🔎 원리 학습 · 2단계 변신 카드 (2027-01-01 개편: '2 · 단순한 선' 단계 제거) ----------
      · 그림 카드(큰 SVG)를 톡 누르면 큰 한자 + '훈 음'이 짠! 하고 나타나고 Web Speech API(ko-KR)로 읽어 줘요.
      · 다시 누르면 그림 ↔ 한자를 번갈아 볼 수 있고, '🔊 다시 듣기' 버튼도 있어요.
-     · 2027-01-01: 8급 50자는 미리 녹음한 자연스러운 선생님 목소리(ko-kr-assistant-3) MP3를 재생해요.
-       MP3가 없는 급수(준7급~5급)는 아래 Web Speech API(ko-KR)로 읽어 줘요. */
+     · 2027-01-01: 8급 50자·7급 50자는 미리 녹음한 자연스러운 선생님 목소리(ko-kr-assistant-3) MP3를 재생해요.
+       MP3가 없는 급수(준7급·6급Ⅱ~5급)는 아래 Web Speech API(ko-KR)로 읽어 줘요. */
   var wkSayTimer = 0;
-  /* 8급 50자 → 원리 학습 목소리 MP3 (audio/h8/h8_01.mp3 ~ h8_50.mp3 · 주차 순서) */
+  /* 8급 50자 + 7급 50자 → 원리 학습 목소리 MP3 (audio/h8/, audio/h7/ · 주차 순서) */
   var WK_VOICE_MAP = {
     '日': './audio/h8/h8_01.mp3',
     '月': './audio/h8/h8_02.mp3',
@@ -4155,7 +4160,58 @@ html[data-theme="storybook"] { color-scheme: light; }
     '中': './audio/h8/h8_47.mp3',
     '外': './audio/h8/h8_48.mp3',
     '萬': './audio/h8/h8_49.mp3',
-    '年': './audio/h8/h8_50.mp3'
+    '年': './audio/h8/h8_50.mp3',
+    /* 7급 50자 → 원리 학습 목소리 MP3 (audio/h7/h7_01.mp3 ~ h7_50.mp3 · 7급 5주 순서) */
+    '春': './audio/h7/h7_01.mp3',
+    '夏': './audio/h7/h7_02.mp3',
+    '秋': './audio/h7/h7_03.mp3',
+    '冬': './audio/h7/h7_04.mp3',
+    '花': './audio/h7/h7_05.mp3',
+    '草': './audio/h7/h7_06.mp3',
+    '林': './audio/h7/h7_07.mp3',
+    '川': './audio/h7/h7_08.mp3',
+    '夕': './audio/h7/h7_09.mp3',
+    '天': './audio/h7/h7_10.mp3',
+    '村': './audio/h7/h7_11.mp3',
+    '里': './audio/h7/h7_12.mp3',
+    '邑': './audio/h7/h7_13.mp3',
+    '洞': './audio/h7/h7_14.mp3',
+    '住': './audio/h7/h7_15.mp3',
+    '所': './audio/h7/h7_16.mp3',
+    '祖': './audio/h7/h7_17.mp3',
+    '老': './audio/h7/h7_18.mp3',
+    '夫': './audio/h7/h7_19.mp3',
+    '面': './audio/h7/h7_20.mp3',
+    '文': './audio/h7/h7_21.mp3',
+    '字': './audio/h7/h7_22.mp3',
+    '語': './audio/h7/h7_23.mp3',
+    '問': './audio/h7/h7_24.mp3',
+    '歌': './audio/h7/h7_25.mp3',
+    '口': './audio/h7/h7_26.mp3',
+    '心': './audio/h7/h7_27.mp3',
+    '命': './audio/h7/h7_28.mp3',
+    '同': './audio/h7/h7_29.mp3',
+    '旗': './audio/h7/h7_30.mp3',
+    '百': './audio/h7/h7_31.mp3',
+    '千': './audio/h7/h7_32.mp3',
+    '數': './audio/h7/h7_33.mp3',
+    '算': './audio/h7/h7_34.mp3',
+    '少': './audio/h7/h7_35.mp3',
+    '重': './audio/h7/h7_36.mp3',
+    '色': './audio/h7/h7_37.mp3',
+    '紙': './audio/h7/h7_38.mp3',
+    '有': './audio/h7/h7_39.mp3',
+    '主': './audio/h7/h7_40.mp3',
+    '登': './audio/h7/h7_41.mp3',
+    '來': './audio/h7/h7_42.mp3',
+    '入': './audio/h7/h7_43.mp3',
+    '出': './audio/h7/h7_44.mp3',
+    '植': './audio/h7/h7_45.mp3',
+    '育': './audio/h7/h7_46.mp3',
+    '地': './audio/h7/h7_47.mp3',
+    '然': './audio/h7/h7_48.mp3',
+    '便': './audio/h7/h7_49.mp3',
+    '休': './audio/h7/h7_50.mp3'
   };
   var WK_VOICE_DUCK_VOLUME = 0.12;   /* 목소리가 나오는 동안 동요 볼륨을 잠시 낮춰요 */
   var wkVoiceAudio = null;
@@ -4490,8 +4546,10 @@ html[data-theme="storybook"] { color-scheme: light; }
         var bm = w ? wkVocabBlankMatch(ww, info.eum) : null;
         if (!bm) continue;
         var fun = wkVocabFunOf(ww), mean = wkVocabMean(w, info);
-        var ex = (fun && fun.x) ? fun.x : ('‘' + ww + '’! ‘' + ch + '’ ' + info.eum + ' 한자가 들어 있어요.');
-        list.push({ key: ch + ':' + ww, ch: ch, w: ww, eum: bm.v, pos: bm.pos, mean: mean, ex: ex,
+        /* 자동 편성 급수의 낱말(뜻이 일반 문구)은 빈칸을 채우기 전에 훈·음·한자를 드러내지 않아요. */
+        var isAuto = String((w && w.m) || '').indexOf('한자가 들어 있는 낱말이에요') >= 0;
+        var ex = (fun && fun.x) ? fun.x : ('‘' + ww + '’! ‘' + info.hun + ' ' + info.eum + '’ 한자가 들어 있어요.');
+        list.push({ key: ch + ':' + ww, ch: ch, w: ww, eum: bm.v, pos: bm.pos, mean: mean, ex: ex, auto: isAuto,
           emoji: (fun && fun.e) ? fun.e : wkVocabEmoji(ww), info: info });
       }
       per.push(list);
@@ -4580,23 +4638,27 @@ html[data-theme="storybook"] { color-scheme: light; }
       h += '<div class="wk-vg-cards">';
       for (i = 0; i < total; i++) {
         var c = cards[i], sol = !!WK.vocabSolved[c.key], act = (!sol && c.key === activeKey);
-        h += '<button type="button" class="wk-vg-card' + (sol ? ' solved' : '') + (act ? ' active' : '') + '" data-wk-act="vocab-card" data-vkey="' + esc(c.key) + '" data-vch="' + esc(c.ch) + '" data-vw="' + esc(c.w) + '" data-vm="' + esc(c.mean) + '" data-vex="' + esc(c.ex) + '" aria-label="' + esc(sol ? (c.w + ' 완성! 눌러서 다시 들어요') : ('빈칸 낱말 — ' + c.mean)) + '">' +
+        var hideAuto = (!sol && c.auto);
+        var shownMean = hideAuto ? '빈칸에 들어갈 알맞은 한자를 골라 보세요!' : c.mean;
+        var shownEx = sol ? c.ex : '';
+        var cardAria = sol ? (c.w + ' 완성! 눌러서 다시 들어요') : (hideAuto ? '빈칸 낱말 카드 — 알맞은 한자를 골라 보세요' : ('빈칸 낱말 — ' + c.mean));
+        h += '<button type="button" class="wk-vg-card' + (sol ? ' solved' : '') + (act ? ' active' : '') + '" data-wk-act="vocab-card" data-vkey="' + esc(c.key) + '" data-vch="' + esc(c.ch) + '" data-vw="' + esc(hideAuto ? '' : c.w) + '" data-vm="' + esc(shownMean) + '" data-vex="' + esc(shownEx) + '" aria-label="' + esc(cardAria) + '">' +
           '<span class="wk-vg-emoji" aria-hidden="true">' + c.emoji + '</span>' +
           '<span class="wk-vg-body"><span class="wk-vg-word">' + wkVocabWordHtml(c, sol) + '</span>' +
-          '<span class="wk-vg-mean">' + esc(c.mean) + '</span>' +
-          '<span class="wk-vg-ex">' + esc(c.ex) + '</span></span>' +
+          '<span class="wk-vg-mean">' + esc(shownMean) + '</span>' +
+          (shownEx ? '<span class="wk-vg-ex">' + esc(shownEx) + '</span>' : '') + '</span>' +
           '<span class="wk-vg-check" aria-hidden="true">✓</span></button>';
       }
       h += '</div>';
-      h += '<div class="wk-vg-chips" role="group" aria-label="오늘 배우는 한자 칩">';
-      for (i = 0; i < st.chars.length; i++) {
+      if (!allDone) h += '<div class="wk-vg-chipbar" id="wkVocabChipBar" role="group" aria-label="오늘 배우는 한자 칩"><div class="wk-vg-chips">';
+      for (i = 0; i < (allDone ? 0 : st.chars.length); i++) {
         var ch = st.chars[i], has = false, j;
         for (j = 0; j < total; j++) if (cards[j].ch === ch) { has = true; break; }
         if (!has) continue;
         var inf = wkCharInfo(ch);
         h += '<button type="button" class="wk-vg-chip" data-wk-act="vocab-chip" data-ch="' + esc(ch) + '" aria-label="' + esc(ch + ' ' + inf.hun + ' ' + inf.eum + ' 칩') + '"><b>' + esc(ch) + '</b><span>' + esc(inf.hun + ' ' + inf.eum) + '</span></button>';
       }
-      h += '</div>';
+      if (!allDone) h += '</div></div>';
       var msg = WK.vocabMsg || (allDone ? '모두 조립했어요! 이제 다음으로 가요!' : '빈칸을 보고 알맞은 한자 칩을 톡 눌러 보세요!');
       h += '<div class="wk-vg-msg' + (WK.vocabMsgOk ? ' ok' : '') + '" id="wkVocabMsg" role="status" aria-live="polite">' + esc(msg) + '</div>';
     }
@@ -5281,7 +5343,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     wkDaysFor: function (gkey) { var out = [], g = WK_G_BY_KEY[gkey], i; if (!g) return out; for (i = 1; i <= g.days; i++) out.push(WK_DAY_BY_KEY[gkey + ':' + i]); return out; },
     setStoryTheme: setStoryTheme, bgmOn: bgmOn, toggleBgm: toggleBgm, bgmApply: bgmApply, bgmStudyScreen: bgmStudyScreen,
     wkVocabSpeak: wkVocabSpeak, WK_VOCAB_FUN: WK_VOCAB_FUN, wkVocabEmoji: wkVocabEmoji, wkSpeak: wkSpeak, wkOriginFlip: wkOriginFlip,
-    WK_VOICE_MAP: WK_VOICE_MAP, wkVoiceStop: wkVoiceStop, wkVoiceTts: wkVoiceTts,
+    WK_VOICE_MAP: WK_VOICE_MAP, W7: (window.HJ_WEEK7 || null), wkVoiceStop: wkVoiceStop, wkVoiceTts: wkVoiceTts,
     wkVocabHtml: wkVocabHtml, wkVocabCountUpdate: wkVocabCountUpdate, wkVocabCards: wkVocabCards, wkVocabChip: wkVocabChip, wkVocabCardTap: wkVocabCardTap, wkVocabVars: wkVocabVars, wkVocabWordHtml: wkVocabWordHtml, wkStartStep: wkStartStep, renderWkDay: renderWkDay, wkOriginHtml: wkOriginHtml
   };
 
