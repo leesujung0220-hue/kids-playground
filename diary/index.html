@@ -419,6 +419,12 @@ button:disabled { cursor: default; }
 .legacy-body { background: #FFF9EE; border: 1.5px dashed #D9C8A9; border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 700; color: #6B5B49; white-space: pre-wrap; word-break: break-word; }
 .legacy-body::before { content: "⌨️ 예전에 키보드로 쓴 글 (카드에 그대로 나와요)"; display: block; font-family: var(--f-head); font-weight: 400; font-size: 12.5px; color: #A08F79; margin-bottom: 4px; }
 .field-note { font-size: 12px; font-weight: 800; color: #8A7A66; text-align: center; }
+.title-add { flex: 0 0 auto; min-height: 32px; padding: 3px 7px; border-radius: 10px; border: 2px solid #E8923A; background: #FFF3DE; color: #B85E10; font-family: var(--f-head); font-size: 12px; line-height: 1.1; white-space: nowrap; }
+.title-add:active { transform: scale(.94); }
+.guide-adds { position: absolute; inset: 0; pointer-events: none; }
+.guide-add { position: absolute; transform: translate(-50%, -50%); width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #E8923A; background: #FFF3DE; color: #B85E10; font-family: var(--f-head); font-size: 14px; line-height: 1; display: grid; place-items: center; pointer-events: auto; box-shadow: 0 1px 0 #E8923A; }
+.guide-add:active { transform: translate(-50%, -50%) scale(.9); }
+.guide-add.is-dis { opacity: .3; box-shadow: none; }
 .sc-title { flex-wrap: wrap; }
 .sc-title-img { display: block; max-width: 100%; height: clamp(28px, 7vw, 42px); width: auto; border-radius: 6px; border: 1px solid #E3D5BC; }
 .recent-title-img { display: block; max-width: 100%; height: 20px; width: auto; }
@@ -587,6 +593,7 @@ button:disabled { cursor: default; }
           <canvas id="titleCanvas" width="1024" height="102" aria-label="제목 쓰는 네모 칸"></canvas>
           <span class="canvas-hint title-hint" id="titleHint">제목도 손가락으로 쏙! ✏️</span>
         </div>
+        <button class="title-add" id="btnTitleAdd" type="button" aria-label="제목 줄 늘리기" title="제목 줄 +1">＋줄</button>
       </div>
 
       <!-- 3행: 일기 쓰기 — 손글씨 원고지 (손가락으로만, 키보드 없음) -->
@@ -597,6 +604,7 @@ button:disabled { cursor: default; }
           <div class="hand-wrap" id="handWrap">
             <canvas id="handCanvas" width="1024" height="512" aria-label="손글씨 쓰는 눈금 종이"></canvas>
             <span class="canvas-hint hand-hint" id="handHint">여기에 손가락으로 써 보세요! ✍️</span>
+            <div class="guide-adds" id="guideAdds" hidden></div>
           </div>
           <div class="read-box">
             <button class="btn accent big read-btn" id="btnRead" type="button">🎤 내가 쓴 일기 읽어보기</button>

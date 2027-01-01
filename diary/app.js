@@ -94,7 +94,17 @@
   ];
   const HEX_SUMMARY = { label: '한 문장', fill: '#E9DDF8', stroke: '#A98BD0', text: '#4E3576' };
   const HEX_LABEL_W = 196;
-  const HEX_ROWS_COUNT = 5;
+  const GUIDE_SECS = [
+    { id: 'when', label: '언제' },
+    { id: 'where', label: '어디서' },
+    { id: 'who', label: '누구와' },
+    { id: 'what', label: '무엇을' },
+    { id: 'feel', label: '느낌' },
+    { id: 'sentence', label: '한 문장' }
+  ];
+  const DEFAULT_GUIDE_ROWS = { when: 1, where: 1, who: 1, what: 1, feel: 2, sentence: 2 };
+  const GUIDE_MAX_ROWS = 8;
+  const TITLE_MAX_ROWS = 6;
   const PROMPTS = [
     '오늘 제일 맛있었던 건 뭐였나요?',
     '오늘 나를 웃게 한 일은?',
@@ -181,6 +191,20 @@
     for (let i = 0; i < HAND_GRIDS.length; i++) if (HAND_GRIDS[i].id === id) return HAND_GRIDS[i];
     return null;
   }
+  function clampRows(v, def, max) {
+    const n = Number(v);
+    if (!isFinite(n)) return def;
+    return Math.max(1, Math.min(max, Math.round(n)));
+  }
+  function cleanGuideRows(raw) {
+    const out = {};
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    for (let i = 0; i < GUIDE_SECS.length; i++) {
+      const id = GUIDE_SECS[i].id;
+      out[id] = clampRows(src[id], DEFAULT_GUIDE_ROWS[id], GUIDE_MAX_ROWS);
+    }
+    return out;
+  }
 
   /* ---------------- 요소 캐시 ---------------- */
   const el = {};
@@ -200,7 +224,7 @@
       'promptBubble', 'promptText', 'legacyBody', 'fieldNote',
       'titleCanvas', 'titleHint', 'titleWrap',
       'handPanel', 'handWrap',
-      'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips',
+      'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips', 'guideAdds', 'btnTitleAdd',
       'handPalette', 'handPen', 'handEraser', 'handSizeGroup', 'handUndo', 'handClear',
       'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readTextDiv', 'btnReadClear',
       'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
@@ -454,6 +478,7 @@
     }
     /* 손글씨 제목 */
     entry.titleDataUrl = url(raw.titleDataUrl);
+    entry.titleRows = clampRows(raw.titleRows, 1, TITLE_MAX_ROWS);
     if (Array.isArray(raw.titleOps)) {
       const tops = [];
       for (let i = 0; i < raw.titleOps.length && tops.length < 200; i++) {
@@ -462,6 +487,8 @@
       }
       if (tops.length) entry.titleOps = tops;
     }
+    /* 언제·어디서 라벨 줄 수 */
+    entry.guideRows = cleanGuideRows(raw.guideRows);
     /* 손글씨 읽어보기 글 */
     entry.readText = str(raw.readText).slice(0, 600);
     /* 단계별 그림 도우미에서 고른 그림 */
@@ -871,35 +898,57 @@
   }
 
   /* 🌈 언제·어디서 라벨 열 + 합쳐서 한 문장 칸 (눈금 종이와 따로 켜고 끄기) */
-  function handCanvasHeight(gridId, useGuide) {
+  function guideRowCount(ed, id) {
+    const src = (ed && ed.guideRows) || {};
+    return clampRows(src[id], DEFAULT_GUIDE_ROWS[id], GUIDE_MAX_ROWS);
+  }
+
+  function guideLayout(gridId, ed) {
     const g = handGridById(gridId) || HAND_GRIDS[2];
-    if (useGuide) {
-      const cell = (HAND_W - HEX_LABEL_W) / g.cols;
-      const top = cell * HEX_ROWS_COUNT;
-      return Math.round(top + Math.round(cell * 1.5));
+    const cell = (HAND_W - HEX_LABEL_W) / g.cols;
+    let y = 0;
+    const secs = [];
+    for (let i = 0; i < GUIDE_SECS.length; i++) {
+      const gs = GUIDE_SECS[i];
+      const rows = guideRowCount(ed, gs.id);
+      const hh = rows * cell;
+      secs.push({ id: gs.id, label: gs.label, rows: rows, top: y, height: hh, bottom: y + hh });
+      y += hh;
     }
+    const totalH = Math.max(60, Math.round(y));
+    return { cell: cell, secs: secs, topH: secs[4].bottom, totalH: totalH };
+  }
+
+  function handCanvasHeight(gridId, useGuide, ed) {
+    const g = handGridById(gridId) || HAND_GRIDS[2];
+    if (useGuide) return guideLayout(g.id, ed).totalH;
     return Math.round(g.rows * (HAND_W / g.cols));
   }
 
   function syncHandCanvasSize(ed) {
-    const want = handCanvasHeight(ed.handGrid, !!ed.useGuide);
+    const want = handCanvasHeight(ed.handGrid, !!ed.useGuide, ed);
     if (el.handCanvas.width !== HAND_W) el.handCanvas.width = HAND_W;
     if (el.handCanvas.height !== want) el.handCanvas.height = want;
   }
 
-  function drawGuideLabelColumn(x, paper, cell, topH, totalH) {
+  function drawGuideLabelColumn(x, paper, lay) {
+    const cell = lay.cell;
     const lineCol = paper === 'grid' ? '#8E8275' : (paper === 'cross' ? '#B5A998' : '#B6A48C');
-    const ry = Math.max(20, Math.min(32, cell * 0.32));
+    const ry = Math.max(16, Math.min(32, cell * 0.32));
     x.save();
     x.strokeStyle = lineCol;
     x.lineWidth = 3;
     x.beginPath();
-    for (let j = 1; j <= HEX_ROWS_COUNT; j++) { const py = j * cell; x.moveTo(0, py); x.lineTo(HEX_LABEL_W, py); }
-    x.moveTo(HEX_LABEL_W, 0); x.lineTo(HEX_LABEL_W, topH);
+    for (let i = 0; i < lay.secs.length; i++) {
+      const py = lay.secs[i].bottom;
+      if (py < lay.totalH - 1) { x.moveTo(0, py); x.lineTo(HEX_LABEL_W, py); }
+    }
+    x.moveTo(HEX_LABEL_W, 0); x.lineTo(HEX_LABEL_W, lay.topH);
     x.stroke();
-    for (let i = 0; i < HEX_ROWS.length; i++) {
+    for (let i = 0; i < 5; i++) {
       const r = HEX_ROWS[i];
-      const cx = HEX_LABEL_W / 2, cy = (i + 0.5) * cell;
+      const sec = lay.secs[i];
+      const cx = HEX_LABEL_W / 2, cy = sec.top + sec.height / 2;
       const long = r.label.length >= 3;
       const rx = long ? ry * 1.62 : ry * 1.28;
       x.beginPath(); x.ellipse(cx, cy, rx, ry, -0.04, 0, Math.PI * 2);
@@ -911,9 +960,9 @@
       x.fillText(r.label, cx, cy + 1);
     }
     /* 맨 아래: 합쳐서 한 문장 쓰기 라벨 */
-    const sumH = totalH - topH;
-    const cy2 = topH + sumH / 2;
-    const ry2 = Math.min(34, Math.max(22, sumH * 0.3));
+    const sum = lay.secs[5];
+    const cy2 = sum.top + sum.height / 2;
+    const ry2 = Math.min(34, Math.max(22, sum.height * 0.3));
     x.beginPath(); x.ellipse(HEX_LABEL_W / 2, cy2, ry2 * 1.5, ry2, -0.04, 0, Math.PI * 2);
     x.fillStyle = HEX_SUMMARY.fill; x.fill();
     x.strokeStyle = HEX_SUMMARY.stroke; x.lineWidth = 3.5; x.stroke();
@@ -924,25 +973,30 @@
     x.restore();
   }
 
-  function handLayer(paper, gridId, useGuide) {
+  function handRowsSig(gridId, ed) {
+    const lay = guideLayout(gridId, ed);
+    return lay.secs.map(function (sec) { return sec.rows; }).join('-');
+  }
+
+  function handLayer(paper, gridId, useGuide, ed) {
     const g = handGridById(gridId) || HAND_GRIDS[2];
-    const key = paper + '|' + g.id + (useGuide ? '|guide' : '');
+    const lay = useGuide ? guideLayout(g.id, ed) : null;
+    const key = paper + '|' + g.id + (lay ? '|g' + lay.secs.map(function (sec) { return sec.rows; }).join('-') : '');
     if (handLayerCache[key]) return handLayerCache[key];
-    const h = handCanvasHeight(g.id, useGuide);
+    const h = lay ? lay.totalH : Math.round(g.rows * (HAND_W / g.cols));
     const c = document.createElement('canvas');
     c.width = HAND_W; c.height = h;
     const x = c.getContext('2d');
     x.fillStyle = '#FFFDF7';
     x.fillRect(0, 0, HAND_W, h);
-    if (useGuide) {
+    if (lay) {
       const gx = HEX_LABEL_W, gw = HAND_W - HEX_LABEL_W;
-      const cell = gw / g.cols;
-      const topH = cell * HEX_ROWS_COUNT;
-      const sumH = h - topH;
-      drawPaperGrid(x, paper, gx, 0, gw, topH, g.cols, HEX_ROWS_COUNT);
-      drawGuideLabelColumn(x, paper, cell, topH, h);
-      const padY = Math.max(6, Math.min(14, sumH * 0.1));
-      roundRectPath(x, gx + 10, topH + padY, gw - 20, sumH - padY * 2, 18);
+      const topRows = Math.max(1, Math.round(lay.topH / lay.cell));
+      drawPaperGrid(x, paper, gx, 0, gw, lay.topH, g.cols, topRows);
+      drawGuideLabelColumn(x, paper, lay);
+      const sum = lay.secs[5];
+      const padY = Math.max(6, Math.min(14, sum.height * 0.1));
+      roundRectPath(x, gx + 10, sum.top + padY, gw - 20, sum.height - padY * 2, 18);
       x.fillStyle = '#F0E8FA';
       x.fill();
       x.save();
@@ -957,13 +1011,60 @@
     return c;
   }
 
-  function handEraserFill(x, paper, gridId, useGuide) {
+  function handEraserFill(x, paper, gridId, useGuide, ed) {
     const g = handGridById(gridId) || HAND_GRIDS[2];
-    const key = paper + '|' + g.id + (useGuide ? '|guide' : '');
+    const key = paper + '|' + g.id + (useGuide ? '|g' + handRowsSig(g.id, ed) : '');
     if (handPatCache.ctx === x && handPatCache.key === key && handPatCache.pat) return handPatCache.pat;
-    const pat = x.createPattern(handLayer(paper, gridId, useGuide), 'no-repeat') || '#FFFDF7';
+    const pat = x.createPattern(handLayer(paper, gridId, useGuide, ed), 'no-repeat') || '#FFFDF7';
     handPatCache = { ctx: x, key: key, pat: pat };
     return pat;
+  }
+
+  /* 🌈 항목별 +줄 버튼 (캔버스 위 라벨 칸 모서리에 겹쳐 놓아요) */
+  function renderGuideAdds() {
+    const ed = state.editor;
+    if (!el.guideAdds) return;
+    if (!ed || !ed.useGuide) { el.guideAdds.hidden = true; el.guideAdds.innerHTML = ''; return; }
+    const lay = guideLayout(ed.handGrid, ed);
+    let html = '';
+    for (let i = 0; i < lay.secs.length; i++) {
+      const sec = lay.secs[i];
+      const dis = sec.rows >= GUIDE_MAX_ROWS;
+      const cx = HEX_LABEL_W - 13;
+      const cy = Math.max(16, Math.min(lay.totalH - 14, sec.bottom - 13));
+      html += '<button type="button" class="guide-add' + (dis ? ' is-dis' : '') + '" data-gsec="' + sec.id + '"' + (dis ? ' disabled' : '') +
+        ' style="left:' + (cx / HAND_W * 100).toFixed(3) + '%;top:' + (cy / lay.totalH * 100).toFixed(3) + '%;"' +
+        ' aria-label="' + esc(sec.label) + ' 줄 늘리기" title="' + esc(sec.label) + ' 줄 +1">＋</button>';
+    }
+    el.guideAdds.innerHTML = html;
+    el.guideAdds.hidden = false;
+  }
+
+  function addGuideRow(secId) {
+    const ed = state.editor;
+    if (!ed || !ed.useGuide) return;
+    const cur = guideRowCount(ed, secId);
+    if (cur >= GUIDE_MAX_ROWS) { toast('더 이상 줄을 늘릴 수 없어요.'); return; }
+    const lay = guideLayout(ed.handGrid, ed);
+    let sec = null;
+    for (let i = 0; i < lay.secs.length; i++) if (lay.secs[i].id === secId) sec = lay.secs[i];
+    if (!sec) return;
+    const cutPx = sec.bottom - 1;
+    const delta = lay.cell / HAND_UNIT;
+    /* 이 항목보다 아래에 이미 쓴 글씨를 한 줄만큼 아래로 밀어 항목 행 위치를 그대로 지켜요 */
+    for (let i = 0; i < ed.handOps.length; i++) {
+      const op = ed.handOps[i];
+      let minY = Infinity;
+      for (let k = 0; k < op.points.length; k++) { const py = op.points[k][1] * HAND_UNIT; if (py < minY) minY = py; }
+      if (minY >= cutPx) {
+        for (let k = 0; k < op.points.length; k++) op.points[k][1] = Math.round((op.points[k][1] + delta) * 100000) / 100000;
+      }
+    }
+    ed.guideRows = cleanGuideRows(ed.guideRows);
+    ed.guideRows[secId] = cur + 1;
+    renderHandCanvas();
+    updateHandHint();
+    markDirty();
   }
 
   /* unit: 좌표 배율 — 손글씨 원고지는 정규화 좌표(×1024), 제목 캔버스는 픽셀(×1) */
@@ -1005,9 +1106,10 @@
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, c.width, c.height);
-    x.drawImage(handLayer(ed.handPaper, ed.handGrid, !!ed.useGuide), 0, 0);
-    const ef = handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide);
+    x.drawImage(handLayer(ed.handPaper, ed.handGrid, !!ed.useGuide, ed), 0, 0);
+    const ef = handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide, ed);
     for (let i = 0; i < ed.handOps.length; i++) drawHandOp(x, ed.handOps[i], ef, HAND_UNIT);
+    renderGuideAdds();
   }
 
   function paintHandIncrement(op, n) {
@@ -1019,7 +1121,7 @@
     x.lineCap = 'round';
     x.lineJoin = 'round';
     x.lineWidth = op.size;
-    const col = op.eraser ? handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide) : op.color;
+    const col = op.eraser ? handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide, ed) : op.color;
     x.strokeStyle = col;
     x.fillStyle = col;
     if (n === 1) {
@@ -1150,58 +1252,88 @@
     toast('쓴 글씨를 모두 지웠어요.');
   }
 
-  /* ---------------- 손글씨 제목 (네모 칸 1줄) ---------------- */
+  /* ---------------- 손글씨 제목 (네모 칸, 줄 추가 가능) ---------------- */
   let titleCtx2d = null;
   let titleActivePointer = null;
   let titleLayerCv = null;
-  let titlePatCache = { ctx: null, pat: null };
+  let titleLayerRows = 0;
+  let titlePatCache = { ctx: null, pat: null, rows: 0 };
 
   function getTitleCtx() {
     if (!titleCtx2d) titleCtx2d = el.titleCanvas.getContext('2d');
     return titleCtx2d;
   }
-  function titleLayer() {
-    if (titleLayerCv) return titleLayerCv;
+  function titleRowCount(ed) {
+    return clampRows(ed && ed.titleRows, 1, TITLE_MAX_ROWS);
+  }
+  function titleCanvasHeight(rows) {
+    return Math.round((rows || 1) * (TITLE_W / TITLE_COLS));
+  }
+  function syncTitleCanvasSize(ed) {
+    const want = titleCanvasHeight(titleRowCount(ed));
+    if (el.titleCanvas.width !== TITLE_W) el.titleCanvas.width = TITLE_W;
+    if (el.titleCanvas.height !== want) el.titleCanvas.height = want;
+  }
+  function titleLayer(rows) {
+    rows = rows || 1;
+    if (titleLayerCv && titleLayerRows === rows) return titleLayerCv;
+    const h = titleCanvasHeight(rows);
     const c = document.createElement('canvas');
-    c.width = TITLE_W; c.height = TITLE_H;
+    c.width = TITLE_W; c.height = h;
     const x = c.getContext('2d');
     x.fillStyle = '#FFFDF7';
-    x.fillRect(0, 0, TITLE_W, TITLE_H);
+    x.fillRect(0, 0, TITLE_W, h);
+    const cw = TITLE_W / TITLE_COLS;
     x.strokeStyle = '#8E8275';
     x.lineWidth = 3;
     x.beginPath();
-    for (let i = 1; i < TITLE_COLS; i++) { const px = (TITLE_W / TITLE_COLS) * i; x.moveTo(px, 0); x.lineTo(px, TITLE_H); }
+    for (let i = 1; i < TITLE_COLS; i++) { x.moveTo(i * cw, 0); x.lineTo(i * cw, h); }
+    for (let j = 1; j < rows; j++) { x.moveTo(0, j * cw); x.lineTo(TITLE_W, j * cw); }
     x.stroke();
-    x.strokeRect(1.5, 1.5, TITLE_W - 3, TITLE_H - 3);
+    x.strokeRect(1.5, 1.5, TITLE_W - 3, h - 3);
     titleLayerCv = c;
+    titleLayerRows = rows;
     return c;
   }
-  function titleEraserFill(x) {
-    if (titlePatCache.ctx === x && titlePatCache.pat) return titlePatCache.pat;
-    const pat = x.createPattern(titleLayer(), 'no-repeat') || '#FFFDF7';
-    titlePatCache = { ctx: x, pat: pat };
+  function titleEraserFill(x, rows) {
+    if (titlePatCache.ctx === x && titlePatCache.pat && titlePatCache.rows === rows) return titlePatCache.pat;
+    const pat = x.createPattern(titleLayer(rows), 'no-repeat') || '#FFFDF7';
+    titlePatCache = { ctx: x, pat: pat, rows: rows };
     return pat;
   }
   function renderTitleCanvas() {
     const ed = state.editor;
     if (!ed) return;
+    syncTitleCanvasSize(ed);
+    const rows = titleRowCount(ed);
     const c = el.titleCanvas;
     const x = getTitleCtx();
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, c.width, c.height);
-    x.drawImage(titleLayer(), 0, 0);
-    const ef = titleEraserFill(x);
-    for (let i = 0; i < ed.titleOps.length; i++) drawHandOp(x, ed.titleOps[i], ef);
+    x.drawImage(titleLayer(rows), 0, 0);
+    const ef = titleEraserFill(x, rows);
+    for (let i = 0; i < ed.titleOps.length; i++) drawHandOp(x, ed.titleOps[i], ef, 1);
+  }
+  function addTitleRow() {
+    const ed = state.editor;
+    if (!ed) return;
+    const cur = titleRowCount(ed);
+    if (cur >= TITLE_MAX_ROWS) { toast('제목은 더 이상 줄을 늘릴 수 없어요.'); return; }
+    ed.titleRows = cur + 1;
+    renderTitleCanvas();
+    updateTitleHint();
+    markDirty();
   }
   function paintTitleIncrement(op, n) {
+    const ed = state.editor;
     const x = getTitleCtx();
     const pts = op.points;
     x.save();
     x.lineCap = 'round';
     x.lineJoin = 'round';
     x.lineWidth = op.size;
-    const col = op.eraser ? titleEraserFill(x) : op.color;
+    const col = op.eraser ? titleEraserFill(x, titleRowCount(ed)) : op.color;
     x.strokeStyle = col;
     x.fillStyle = col;
     if (n === 1) {
@@ -1634,7 +1766,13 @@
   }
   function stopRead() {
     if (!state.read.listening) return;
-    try { if (state.read.rec) state.read.rec.stop(); } catch (e) {}
+    const rec = state.read.rec;
+    try { if (rec && typeof rec.stop === 'function') rec.stop(); } catch (e) {}
+    /* onend가 늦게 오거나 오지 않는 브라우저(삼성 인터넷 등)에서도 버튼이 바로 완료 상태로 돌아오게 */
+    endReadUI();
+    setTimeout(function () {
+      try { if (rec && typeof rec.abort === 'function') rec.abort(); } catch (e) {}
+    }, 350);
   }
   function endReadUI() {
     state.read.listening = false;
@@ -1883,6 +2021,8 @@
       handDataUrl: hurl,
       titleOps: hasTitle ? compactOps(ed.titleOps) : [],
       titleDataUrl: turl,
+      titleRows: clampRows(ed.titleRows, 1, TITLE_MAX_ROWS),
+      guideRows: cleanGuideRows(ed.guideRows),
       readText: ed.readText || '',
       drawIds: (ed.drawIds || []).slice(0, 3)
     };
@@ -2131,6 +2271,8 @@
       handCur: null,
       titleOps: [],
       titleCur: null,
+      titleRows: existing ? clampRows(existing.titleRows, 1, TITLE_MAX_ROWS) : 1,
+      guideRows: cleanGuideRows(existing ? existing.guideRows : null),
       activeField: 'body',
       readText: existing ? (existing.readText || '') : '',
       drawIds: (existing && Array.isArray(existing.drawIds)) ? existing.drawIds.filter(function (id) { return !!drawElementById(id); }).slice(0, 3) : [],
@@ -3243,6 +3385,12 @@
 
     // 🎤 내가 쓴 일기 읽어보기
     el.btnRead.addEventListener('click', toggleRead);
+    el.btnTitleAdd.addEventListener('click', addTitleRow);
+    el.guideAdds.addEventListener('click', function (ev) {
+      const btn = ev.target.closest ? ev.target.closest('[data-gsec]') : null;
+      if (!btn || btn.disabled) return;
+      addGuideRow(btn.dataset.gsec);
+    });
     el.btnReadClear.addEventListener('click', function () {
       const ed = state.editor; if (!ed) return;
       ed.readText = '';
