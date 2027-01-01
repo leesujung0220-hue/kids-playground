@@ -14,7 +14,12 @@
    · 🌈 육하원칙 가이드(useGuide) OFF일 때도 일반 눈금 종이(네모 칸·십자 보조선·줄 노트)에서 ＋줄/−줄로 본문 줄을 3~20줄까지 조절
    · 🖨️ 인쇄/PDF: 일기 1편 = A4 1장 보장(@page A4 portrait·8mm 여백·190×275mm 안에 비율 유지하며 축소·긴 일기도 1페이지)
    · 🎤 읽어보기: Android Chrome 누적 transcript 중복 제거(mergeSpeechResults) · 🌞 Android 자동 다크모드 반전 방지(color-scheme only light) */
-const CACHE_VERSION = 'v29';
+/* v30: 한자 놀이터 — 한자 그림책 홈 중복 카드 슬림화
+   · 급수 요약 큰 카드(급수·주 그림책 제목, 한자 N자·그림책 노트 부제, ⭐ 배지, N / M일 완료 · N / M주 완료 문구) 제거 → 1줄 슬림 바(42px): 진행 바 + 7/35일 · ✓ 시작 급수(또는 📍 여기부터) · ↺ 초기화 (급수·별은 헤더·급수 칩에 이미 있음, 8급~5급 공통·진도 초기화 확인 바는 슬림 바 아래)
+   · Day 카드 중복 문구 정리: '7 / 35일 완료 · 남은 날 28일' → '남은 날 28일'
+   · 한자 그림책 홈 헤더 컴팩트: 🎵 노래 칩을 🔊 옆 40px 아이콘 칩(🎵/🔇)으로 올려 헤더 한 줄(390·360 폰·800 태블릿, 360 이하는 제목 이모지 숨김) — 다른 화면(Day·가이드 등)의 노래 칩은 그대로
+   · diary v29(자동 그림·획순 연습) 변경은 그대로 포함 */
+const CACHE_VERSION = 'v30';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
