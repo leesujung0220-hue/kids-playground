@@ -3385,6 +3385,12 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
   }
 
   /* ---------- 화면: 주간 코스 홈 ---------- */
+  function wkNextGradeG(g) {
+    var i, cand = [];
+    for (i = 0; i < WK_G.length; i++) if (WK_G[i] !== g && wkGradeFirstUndone(WK_G[i])) cand.push(WK_G[i]);
+    for (i = 0; i < cand.length; i++) if (g && cand[i].gi > g.gi) return cand[i];
+    return cand.length ? cand[0] : null;
+  }
   function renderWkHome() {
     var box = document.getElementById('wkHomeBody'); if (!box) return;
     if (!wkAvailable()) { box.innerHTML = '<div class="wk-card wk-empty">주간 코스 데이터를 불러오지 못했어요. 앱을 다시 열어 주세요.</div>'; return; }
@@ -3407,6 +3413,8 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
       h += '<button type="button" class="wk-cta" data-wk-act="open-day" data-grade="' + g.key + '" data-day="' + next + '">' + (done === 0 ? 'Day 1 시작하기 →' : '이어서 Day ' + next + ' (' + esc(sub) + ') 하기 →') + '</button>';
     } else {
       h += '<div class="wk-alldone">🎉 ' + esc(g.lv) + ' 완주! ' + g.chars.length + '자를 모두 만났어요!</div>';
+      var ngs = wkNextGradeG(g);
+      if (ngs) h += '<button type="button" class="wk-cta" data-wk-act="pick-grade" data-grade="' + ngs.key + '">다음 ' + esc(ngs.lv) + ' 시작하기 →</button>';
     }
     h += '<button type="button" class="wk-guide-btn" data-wk-act="open-guide"><span class="wk-guide-ic">🌱</span><span class="wk-guide-tx"><b>한자 첫걸음</b><span>훈·음·부수와 10가지 필순의 법칙</span></span><span class="arrow" aria-hidden="true">→</span></button>';
     h += '</div>';
@@ -3612,7 +3620,7 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
     var ch = T.chars[T.pos], info = wkCharInfo(ch), si = wkStrokeInfo(ch), n = si ? si.n : 0;
     var h = '<article class="step-card wk-card wk-trace-card">';
     h += '<div class="wk-step-tag">✍️ 획순 따라쓰기 · ' + (T.pos + 1) + ' / ' + T.chars.length + '번째 글자</div>';
-    h += '<div class="wk-trace-head"><span class="wk-trace-ch">' + esc(ch) + '</span><span class="wk-trace-name">' + esc(info.hun + ' ' + info.eum) + '</span><span class="wk-trace-count" id="wkTraceCount">' + (T.done ? 0 : (T.si + 1)) + ' / ' + n + '획</span></div>';
+    h += '<div class="wk-trace-head"><span class="wk-trace-ch">' + esc(ch) + '</span><span class="wk-trace-name">' + esc(info.hun + ' ' + info.eum) + '</span><span class="wk-trace-count" id="wkTraceCount">' + (T.done ? n : (T.si + 1)) + ' / ' + n + '획</span></div>';
     h += '<div class="wk-trace-board" id="wkTraceBoard"><svg id="wkTraceSvg" class="wk-trace-svg" viewBox="0 0 1024 1024" role="img" aria-label="' + esc(ch) + ' 획순 따라쓰기"></svg></div>';
     h += '<div class="wk-trace-msg" id="wkTraceMsg">' + (T.done ? '두 글자 모두 완성! 참 잘했어요!' : ((T.si + 1) + '번 획을 ' + (T.si + 1) + '번 점부터 따라 그어 보세요!')) + '</div>';
     h += '<div class="wk-trace-btns">';
@@ -3633,9 +3641,20 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
   function wkTracePaint() {
     var T = WK.trace; if (!T) return;
     var svg = document.getElementById('wkTraceSvg'); if (!svg) return;
-    if (T.done) { svg.innerHTML = ''; return; }
+    var i;
+    if (T.done) {
+      var chd = T.chars[T.chars.length - 1], sid = wkStrokeInfo(chd);
+      if (sid) {
+        var hd = '<g transform="translate(0,900) scale(1,-1)">';
+        for (i = 0; i < sid.n; i++) hd += '<path class="wt-ink" d="' + sid.s[i] + '"/>';
+        hd += '</g>';
+        svg.innerHTML = hd;
+        var cntd = document.getElementById('wkTraceCount'); if (cntd) cntd.textContent = sid.n + ' / ' + sid.n + '획';
+      }
+      return;
+    }
     var ch = T.chars[T.pos], si = wkStrokeInfo(ch); if (!si) return;
-    var i, h = '<g transform="translate(0,900) scale(1,-1)">';
+    var h = '<g transform="translate(0,900) scale(1,-1)">';
     for (i = 0; i < si.n; i++) {
       var cls = i < T.si ? 'wt-ink' : (i === T.si ? 'wt-hi' : 'wt-ghost');
       h += '<path class="' + cls + '" d="' + si.s[i] + '"/>';
