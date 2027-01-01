@@ -105,11 +105,38 @@ button:disabled { cursor: default; }
 .bgm-btn.bgm-block { min-height: 48px; border-radius: 16px; padding: 8px 16px; font-size: 17px; background: var(--paper); border-color: var(--line2); color: var(--ink); box-shadow: 0 4px 0 var(--shadow); }
 .bgm-btn.bgm-block.off { background: var(--paper2); border-color: var(--line); color: var(--muted); }
 .hero-tools { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-/* ---------- 초1-1 / 초1-2 학기 전환 세그먼트 탭 ---------- */
-.sem-tabs { display: inline-flex; align-items: center; gap: 2px; padding: 3px; background: var(--paper2); border: 2px solid var(--line); border-radius: 999px; box-shadow: 0 3px 0 var(--shadow); }
-.sem-tab { min-height: 38px; min-width: 76px; padding: 0 18px; border: 0; border-radius: 999px; background: transparent; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15px; line-height: 1; color: var(--muted); white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; }
-.sem-tab.active { background: var(--teal); color: #FFFFFF; box-shadow: 0 2px 0 var(--teal-d); }
-.sem-tab:active { transform: translateY(1px); }
+/* ---------- 2027-01-01 홈 개편: 학기 선택 카드(초등수학 1-1 · 1-2) + 학기별 단원 선택 + 단원 학습 화면 ---------- */
+.sem-pick { margin-top: 12px; }
+.sem-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.sem-head .section-label { margin-top: 0 !important; }
+.sem-hint { font-size: 12px; font-weight: 700; color: var(--muted); }
+.sem-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.sem-card { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; min-width: 0; min-height: 150px; padding: 14px 12px; text-align: left; border-radius: 22px; border: 2px solid var(--line); background: var(--paper); box-shadow: 0 5px 0 var(--shadow); }
+.sem-card:active { transform: translateY(2px); }
+.sem-card.active { border-color: var(--teal); background: #F4FBF9; box-shadow: 0 5px 0 var(--teal-b); }
+.sc-emoji { font-size: 30px; line-height: 1; }
+.sc-name { font-family: 'Jua', 'Pretendard', sans-serif; font-size: clamp(16px, 4.9vw, 21px); line-height: 1.2; white-space: nowrap; }
+.sc-meta { font-size: 12.5px; font-weight: 800; color: var(--muted); line-height: 1.3; word-break: keep-all; }
+.sem-card .prog-bar.sm { width: 100%; }
+.sc-done { font-size: 12.5px; font-weight: 800; color: var(--teal-d); white-space: nowrap; }
+.sc-go { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; color: var(--teal); margin-top: auto; }
+/* 학기 선택 · 단원 학습 화면 상단 (← 홈으로 / ← 단원 목록 + 긴 제목 두 줄) */
+.nav-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.back-chip { min-height: 44px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper); padding: 0 14px; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15px; white-space: nowrap; box-shadow: 0 3px 0 var(--shadow); display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; }
+.back-chip:active { transform: translateY(2px); }
+.screen-title { font-size: 25px; line-height: 1.22; margin-top: 10px !important; word-break: keep-all; }
+.screen-sub { font-size: 13px; font-weight: 700; color: var(--muted); margin-top: 3px !important; line-height: 1.45; }
+.unit-list { display: flex; flex-direction: column; gap: 10px; }
+.unit-card { display: flex; align-items: center; gap: 10px; width: 100%; min-width: 0; min-height: 82px; padding: 12px; text-align: left; border-radius: 20px; border: 2px solid var(--line); background: var(--paper); box-shadow: 0 4px 0 var(--shadow); }
+.unit-card:active { transform: translateY(2px); }
+.unit-card.done { background: #F6FBF0; border-color: var(--green-b); box-shadow: 0 4px 0 var(--green-b); }
+.uc-no { flex-shrink: 0; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 13.5px; line-height: 1.1; color: #FFFFFF; background: var(--navy); border-radius: 999px; padding: 5px 9px; white-space: nowrap; }
+.unit-card.done .uc-no { background: var(--green); }
+.uc-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.uc-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 19px; line-height: 1.2; word-break: keep-all; }
+.uc-meta { font-size: 12.5px; font-weight: 800; color: var(--muted); line-height: 1.3; }
+.uc-ok { color: var(--ok); font-weight: 800; }
+.uc-go { flex-shrink: 0; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 20px; color: var(--teal); }
 .planned-strip { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; background: var(--paper2); border: 1.5px dashed var(--line2); border-radius: 16px; padding: 8px 10px; font-size: 12.5px; font-weight: 700; color: var(--muted); }
 .planned-strip .ps-chip { background: var(--paper); border: 1.5px solid var(--line); border-radius: 999px; padding: 2px 9px; white-space: nowrap; color: var(--muted); }
 .section-label { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15px; color: var(--muted); margin-top: 10px !important; }
@@ -484,19 +511,7 @@ button.unit-badge:active { transform: translateY(2px); }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* ---------- 단원 선택 · 약점 보강 ---------- */
-.unit-picker { background: var(--paper2); border: 2px dashed var(--line2); border-radius: 20px; padding: 10px; }
-.up-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin-bottom: 6px; }
-.up-head .section-label { margin-top: 0 !important; }
 .up-hint { font-size: 12px; font-weight: 700; color: var(--muted); }
-.up-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 6px; }
-.up-item { display: flex; flex-direction: column; align-items: stretch; gap: 3px; text-align: left; min-height: 76px; padding: 8px 8px; border-radius: 14px; border: 2px solid var(--line); background: var(--paper); box-shadow: 0 3px 0 var(--shadow); min-width: 0; }
-.up-item:active { transform: translateY(2px); }
-.up-item .up-meta { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 12.5px; color: var(--navy-d); line-height: 1.15; }
-.up-item .up-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14.5px; line-height: 1.2; word-break: keep-all; }
-.up-item .up-prog { font-size: 11px; font-weight: 800; color: var(--muted); white-space: nowrap; }
-.up-item .prog-bar.sm { height: 7px; }
-.up-item.active { border-color: var(--orange); background: var(--orange-t); box-shadow: 0 3px 0 var(--orange-b); }
-.up-item.active .up-meta { color: var(--orange-d); }
 .weak-card { background: #FFF6E5; border: 2px solid var(--gold); border-radius: 20px; padding: 12px; box-shadow: 0 4px 0 #E9C56E; display: flex; flex-direction: column; gap: 8px; }
 .weak-head { display: flex; align-items: center; gap: 10px; }
 .weak-emoji { font-size: 30px; line-height: 1; }
@@ -553,6 +568,8 @@ button.unit-badge:active { transform: translateY(2px); }
 <!-- 🎵 문제 풀 때 나오는 동요 — 효과음과 따로 관리, body 맨 위 단일 audio 라서 화면을 옮겨도 끊기지 않아요 -->
 <audio id="bgmAudio" src="./math-song.mp3" loop preload="none" playsinline></audio>
 <section id="screen-home" class="screen" hidden></section>
+<section id="screen-sem" class="screen" hidden></section>
+<section id="screen-unit" class="screen" hidden></section>
 <section id="screen-daily" class="screen" hidden></section>
 <section id="screen-stages" class="screen" hidden></section>
 <section id="screen-concept" class="screen" hidden></section>

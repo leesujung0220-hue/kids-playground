@@ -13,7 +13,7 @@
   var SYMS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ'];
   var SHAPE_NAME = { box: '상자 모양', cyl: '원기둥 모양', ball: '공 모양' };
   var COLOR_CLASS = { orange: 'c-orange', green: 'c-green', teal: 'c-teal', navy: 'c-navy' };
-  var SCREENS = ['home', 'daily', 'stages', 'concept', 'quiz', 'result', 'wrong', 'att', 'settings'];
+  var SCREENS = ['home', 'sem', 'unit', 'daily', 'stages', 'concept', 'quiz', 'result', 'wrong', 'att', 'settings'];
   var K = {
     score: 'ms_score_total', bank: 'ms_wrongbank', tickets: 'ms_tickets',
     start: 'ms_start_date', pin: 'ms_parent_pin', sound: 'ms_sound_off', cur: 'ms_cur_unit',
@@ -55,19 +55,29 @@
   var unitQ = {};
   var unitSub = {};
   UNITS.forEach(function (u) { unitMap[u.id] = u; });
-  /* ---------- 학기(초1-1 · 초1-2) — 학기 전환 세그먼트 탭으로 단원 목록을 바꿔요 ---------- */
-  var SEM_LIST = ['1-1', '1-2'];
-  var SEM_LABEL = { '1-1': '초1-1', '1-2': '초1-2' };
-  var SEM_NAME = { '1-1': '초등 1-1', '1-2': '초등 1-2' };
+  /* ---------- 학기(초등수학 1-1 · 1-2) — 2027-01-01 개편: 홈에서 학기 카드를 고르면 단원 선택 화면으로 들어가요 ----------
+     학기 목록은 등록된 단원(gradeLabel)에서 자동으로 모아요 — 2-1, 2-2 단원을 더하면 학기 카드도 저절로 늘어나요. */
+  var SEM_META = {
+    '1-1': { emoji: '📘', name: '초등수학 1-1' },
+    '1-2': { emoji: '📗', name: '초등수학 1-2' }
+  };
   function semOf(u) { return (u && u.gradeLabel) || '1-1'; }
   function unitsOf(sem) { return UNITS.filter(function (u) { return semOf(u) === sem; }); }
-  function semTabHtml(active) {
-    var h = '<div class="sem-tabs" role="tablist" aria-label="학기 선택">';
-    SEM_LIST.forEach(function (s) {
-      var on = s === active;
-      h += '<button type="button" class="sem-tab' + (on ? ' active' : '') + '" role="tab" data-sem="' + s + '" aria-selected="' + (on ? 'true' : 'false') + '">' + SEM_LABEL[s] + '</button>';
+  var SEM_LIST = [];
+  UNITS.forEach(function (u) { var s = semOf(u); if (SEM_LIST.indexOf(s) < 0) SEM_LIST.push(s); });
+  SEM_LIST.sort();
+  function semMeta(sem) {
+    var m = SEM_META[sem];
+    return m || { emoji: '📙', name: '초등수학 ' + sem };
+  }
+  function semStats(sem) {
+    var list = unitsOf(sem), total = 0, answered = 0;
+    list.forEach(function (u) {
+      prep(u);
+      var pr = progress(u, u.questions.map(function (q) { return q.id; }));
+      total += pr.total; answered += pr.answered;
     });
-    return h + '</div>';
+    return { units: list.length, total: total, answered: answered, pct: total ? Math.round(answered / total * 100) : 0 };
   }
   function prep(unit) {
     if (unitQ[unit.id]) return;
@@ -205,8 +215,8 @@
     }
     return out.slice(0, 4);
   }
-  function weakCardHtml() {
-    var weak = weakSkills(state.sem);
+  function weakCardHtml(sem) {
+    var weak = weakSkills(sem || null);
     if (!weak.length) return '';
     var h = '<section class="weak-card" aria-label="약점 보강">' +
       '<div class="weak-head"><span class="weak-emoji" aria-hidden="true">🎯</span>' +
@@ -221,8 +231,8 @@
     h += '</div><p class="weak-note">같은 유형을 <b>연속 3문제</b> 맞히면 <b>약점 극복!</b>이 돼요.</p></section>';
     return h;
   }
-  function masteredHtml() {
-    var ms = masteredSkills(state.sem);
+  function masteredHtml(sem) {
+    var ms = masteredSkills(sem || null);
     if (!ms.length) return '';
     var h = '<div class="mastered-strip" role="status"><span class="ms-badge">🏅 약점 극복!</span>';
     ms.forEach(function (m) { h += '<span class="ms-chip">' + esc(m.label) + '</span>'; });
@@ -417,6 +427,15 @@
       bgmBtnHtml() +
       '</div>';
   }
+  /* 학기 선택 화면·단원 학습 화면 상단 — 글자 많은 제목이 뭉개지지 않게 ← 뒤로 칩 + 제목 두 줄 구성 */
+  function navHeaderHtml(back, backLabel, titleHtml, sub) {
+    return '<div class="nav-top">' +
+      '<button type="button" class="back-chip" data-nav="' + back + '">← ' + esc(backLabel) + '</button>' +
+      '<span class="score-pill">⭐ <span class="sp-num">' + fmtNum(totalScore()) + '점</span></span>' +
+      '</div>' +
+      '<h2 class="screen-title">' + titleHtml + '</h2>' +
+      (sub ? '<p class="screen-sub">' + esc(sub) + '</p>' : '');
+  }
   function stageTabsHtml(unit, activeStageId, indicatorOnly) {
     var h = '<div class="stage-tabs' + (indicatorOnly ? ' indicator' : '') + '" role="tablist" aria-label="학습 단계">';
     unit.stages.forEach(function (st) {
@@ -445,41 +464,90 @@
     return { q: (mn === mx ? mn + '문항' : mn + '~' + mx + '문항'), min: (tmin === tmax ? tmin + '분' : tmin + '~' + tmax + '분') };
   }
   function renderHome() {
-    var unit = state.unit; prep(unit);
-    var total7 = unit.days.length, done7 = daysDone(unit);
-    var allDone = done7 === total7;
-    var rec = recommendedDay(unit);
     var bank = bankCount();
     var attToday = isAtt(todayStr());
-    var dm = dayMeta(unit);
     var h = '';
     h += '<header class="hero">';
     h += '<div class="hero-top"><span class="app-name">📐 수학 놀이터</span>' +
       '<span class="score-pill" id="homeScore">⭐ ' + fmtNum(totalScore()) + '점</span>' +
       '<button type="button" class="icon-btn" id="soundBtn" aria-label="소리 켜기 또는 끄기">' + (soundOn() ? '🔊' : '🔇') + '</button></div>';
-    h += '<div class="hero-tools">' + semTabHtml(state.sem) + bgmBtnHtml() + '</div>';
+    h += '<div class="hero-tools">' + bgmBtnHtml() + '</div>';
     h += '</header>';
 
-    /* 단원 선택 — 지금 고른 학기(초1-1 / 초1-2)의 단원을 카드로 자유롭게 전환 */
-    var semUnits = unitsOf(state.sem);
-    if (!semUnits.length) semUnits = unitsOf('1-1');
-    h += '<section class="unit-picker" aria-label="단원 선택"><div class="up-head"><span class="section-label">단원 선택</span><span class="up-hint">' + (SEM_NAME[state.sem] || '초등 1-1') + ' · ' + semUnits.length + '개 단원</span></div><div class="up-grid">';
-    semUnits.forEach(function (u) {
-      var st = unitStats(u), on = u.id === unit.id;
-      h += '<button type="button" class="up-item' + (on ? ' active' : '') + '" data-unit="' + u.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
-        '<span class="up-meta">' + esc(u.unitLabel) + (on ? ' ✔' : '') + '</span>' +
-        '<span class="up-title">' + esc(u.title) + '</span>' +
-        '<span class="prog-bar sm"><i style="width:' + st.pr.pct + '%"></i></span>' +
-        '<span class="up-prog">' + st.pr.answered + '/' + st.pr.total + ' · ' + st.done + '/' + st.total + '일</span>' +
+    /* 2027-01-01 개편: 홈에는 학기 카드(초등수학 1-1 / 1-2) 두 개만 크게 — 단원 카드는 학기 화면으로 완전히 분리 */
+    h += '<section class="sem-pick" aria-label="학기 선택">' +
+      '<div class="sem-head"><span class="section-label">학기 선택</span><span class="sem-hint">학기를 누르면 단원을 골라요</span></div>' +
+      '<div class="sem-grid">';
+    SEM_LIST.forEach(function (sem) {
+      var meta = semMeta(sem), st = semStats(sem), on = sem === state.sem;
+      h += '<button type="button" class="sem-card' + (on ? ' active' : '') + '" data-sem="' + sem + '" aria-label="' + esc(meta.name) + ' 단원 선택">' +
+        '<span class="sc-emoji" aria-hidden="true">' + meta.emoji + '</span>' +
+        '<span class="sc-name">' + esc(meta.name) + '</span>' +
+        '<span class="sc-meta">' + st.units + '개 단원 · ' + st.total + '문제</span>' +
+        '<span class="prog-bar sm"><i style="width:' + st.pct + '%"></i></span>' +
+        '<span class="sc-done">완료 ' + st.answered + '/' + st.total + '</span>' +
+        '<span class="sc-go">단원 선택 →</span>' +
         '</button>';
     });
     h += '</div></section>';
 
-    /* 2027-01-01: 위 '단원 선택' 카드와 겹치던 단원 소개 카드(교과서 여는 질문·설명·단원 목록 보기)는 삭제 */
+    h += weakCardHtml(null);
+    h += masteredHtml(null);
 
-    h += weakCardHtml();
-    h += masteredHtml();
+    h += '<div class="menu-grid">' +
+      '<button type="button" class="menu-card" data-nav="wrong"><span class="mc-emoji" aria-hidden="true">📕</span><span class="mc-title">오답 모아 풀기</span><span class="mc-sub' + (bank ? ' alert' : '') + '">' + (bank ? '남은 오답 ' + bank + '개' : '오답 없음') + '</span></button>' +
+      '<button type="button" class="menu-card" data-nav="att"><span class="mc-emoji" aria-hidden="true">🗓️</span><span class="mc-title">출석부</span><span class="mc-sub">' + (attToday ? '오늘 출석 완료!' : '오늘 아직 안 찍었어요') + '</span></button>' +
+      '<button type="button" class="menu-card" data-nav="settings"><span class="mc-emoji" aria-hidden="true">⭐</span><span class="mc-title">점수 · 설정</span><span class="mc-sub">1,000점 보상 티켓</span></button>' +
+      '</div>';
 
+    var el = $('screen-home'); el.innerHTML = h;
+    var sb = $('soundBtn'); if (sb) sb.addEventListener('click', toggleSound);
+  }
+  function toggleSound() {
+    setLS(K.sound, soundOn() ? '1' : '0');
+    if (state.screen === 'home') renderHome();
+    else if (state.screen === 'settings') renderSettings();
+    toast(soundOn() ? '소리를 켰어요' : '소리를 껐어요');
+  }
+
+  /* =====================================================================
+     학기 선택 화면 (초등수학 1-1 · 1-2) — 그 학기의 단원 카드 목록
+     ===================================================================== */
+  function renderSem() {
+    var sem = state.sem;
+    if (SEM_LIST.indexOf(sem) < 0) sem = SEM_LIST[0];
+    var meta = semMeta(sem), st = semStats(sem);
+    var h = navHeaderHtml('home', '홈으로', meta.emoji + ' ' + esc(meta.name),
+      st.units + '개 단원 · ' + st.total + '문제 · 완료 ' + st.answered + '/' + st.total);
+    h += '<div class="unit-list">';
+    unitsOf(sem).forEach(function (u) {
+      prep(u);
+      var us = unitStats(u), pr = us.pr, done = pr.done;
+      h += '<button type="button" class="unit-card' + (done ? ' done' : '') + '" data-unit="' + u.id + '">' +
+        '<span class="uc-no">' + esc(u.unitLabel) + '</span>' +
+        '<span class="uc-main">' +
+          '<span class="uc-title">' + esc(u.title) + '</span>' +
+          '<span class="uc-meta">' + pr.answered + '/' + pr.total + ' · ' + us.done + '/' + us.total + '일' +
+            (done ? ' · <b class="uc-ok">✔ 완료</b>' : '') + '</span>' +
+          '<span class="prog-bar sm"><i style="width:' + pr.pct + '%"></i></span>' +
+        '</span>' +
+        '<span class="uc-go" aria-hidden="true">' + (done ? '🏆' : '→') + '</span>' +
+        '</button>';
+    });
+    h += '</div>';
+    $('screen-sem').innerHTML = h;
+  }
+
+  /* =====================================================================
+     단원 학습 화면 — 7일 진행 바 + 1일 학습지(주황) · 단계별 학습(남색)
+     ===================================================================== */
+  function renderUnit() {
+    var unit = state.unit; prep(unit);
+    var total7 = unit.days.length, done7 = daysDone(unit);
+    var allDone = done7 === total7;
+    var rec = recommendedDay(unit);
+    var dm = dayMeta(unit);
+    var h = navHeaderHtml('sem', '단원 목록', '초' + esc(unit.badge), '문제 ' + unit.questions.length + '개 · ' + unit.stages.length + '단계');
     h += '<section class="week-progress" aria-label="7일 학습 진행">' +
       '<div class="wp-head"><b>📅 ' + total7 + '일 중 <em>' + done7 + '일</em> 완료' + (allDone ? ' · 🎉 완주!' : '') + '</b><span>' + total7 + '일 코스 · 문제 ' + unit.questions.length + '개</span></div>' +
       '<span class="prog-bar"><i style="width:' + Math.round(done7 / total7 * 100) + '%"></i></span>' +
@@ -499,34 +567,10 @@
       '<span class="mb-today">' + unit.stages.length + '단계 · ' + unit.stages.reduce(function (n, s) { return n + s.subunits.length; }, 0) + '개 소단원</span></span>' +
       '<span class="mb-arrow" aria-hidden="true">→</span></button>';
 
-    h += '<div class="menu-grid">' +
-      '<button type="button" class="menu-card" data-nav="wrong"><span class="mc-emoji" aria-hidden="true">📕</span><span class="mc-title">오답 모아 풀기</span><span class="mc-sub' + (bank ? ' alert' : '') + '">' + (bank ? '남은 오답 ' + bank + '개' : '오답 없음') + '</span></button>' +
-      '<button type="button" class="menu-card" data-nav="att"><span class="mc-emoji" aria-hidden="true">🗓️</span><span class="mc-title">출석부</span><span class="mc-sub">' + (attToday ? '오늘 출석 완료!' : '오늘 아직 안 찍었어요') + '</span></button>' +
-      '<button type="button" class="menu-card" data-nav="settings"><span class="mc-emoji" aria-hidden="true">⭐</span><span class="mc-title">점수 · 설정</span><span class="mc-sub">1,000점 보상 티켓</span></button>' +
-      '</div>';
-
-    var el = $('screen-home'); el.innerHTML = h;
-    var sb = $('soundBtn'); if (sb) sb.addEventListener('click', toggleSound);
-  }
-  function toggleSound() {
-    setLS(K.sound, soundOn() ? '1' : '0');
-    if (state.screen === 'home') renderHome();
-    else if (state.screen === 'settings') renderSettings();
-    toast(soundOn() ? '소리를 켰어요' : '소리를 껐어요');
+    $('screen-unit').innerHTML = h;
   }
 
-  /* ---------- 단원 전환 — 홈 맨 위 '단원 선택' 카드(data-unit)에서 바로 바꿔요 ---------- */
-  /* (2027-01-01: '단원 목록 보기' 별도 화면·renderUnits 는 삭제) */
-  function selectUnit(id) {
-    if (!unitMap[id]) return;
-    state.unit = unitMap[id]; prep(state.unit);
-    state.sem = semOf(state.unit);
-    ssSet(K.sem, state.sem);
-    ssSet(K.cur + '_' + state.sem, id);
-    if (state.sem === '1-1') ssSet(K.cur, id);   /* 기존 초1-1 저장 키 그대로 유지 */
-    navTo('home');
-  }
-  /* 학기 전환 세그먼트 탭(초1-1 ↔ 초1-2) — 그 학기에서 마지막으로 보던 단원(없으면 첫 단원)으로 가요 */
+  /* ---------- 학기 카드(홈) → 학기 선택 화면 — 그 학기에서 마지막으로 보던 단원(없으면 첫 단원)을 기억해요 ---------- */
   function setSem(sem) {
     if (SEM_LIST.indexOf(sem) < 0) return;
     var list = unitsOf(sem);
@@ -539,7 +583,17 @@
     prep(state.unit);
     ssSet(K.cur + '_' + sem, state.unit.id);
     if (sem === '1-1') ssSet(K.cur, state.unit.id);
-    navTo('home');
+    navTo('sem');
+  }
+  /* ---------- 단원 카드(학기 화면) → 단원 학습 화면 ---------- */
+  function selectUnit(id) {
+    if (!unitMap[id]) return;
+    state.unit = unitMap[id]; prep(state.unit);
+    state.sem = semOf(state.unit);
+    ssSet(K.sem, state.sem);
+    ssSet(K.cur + '_' + state.sem, id);
+    if (state.sem === '1-1') ssSet(K.cur, id);   /* 기존 초1-1 저장 키 그대로 유지 */
+    navTo('unit');
   }
 
   /* =====================================================================
@@ -551,7 +605,7 @@
     var allDone = done7 === total7;
     var rec = recommendedDay(unit);
     var dm = dayMeta(unit);
-    var h = topbarHtml('1일 학습지', unit.badge + ' · ' + total7 + '일 완성', 'home');
+    var h = topbarHtml('1일 학습지', unit.badge + ' · ' + total7 + '일 완성', 'unit');
     h += '<section class="week-progress"><div class="wp-head"><b>' + total7 + '일 중 <em>' + done7 + '일</em> 완료' + (allDone ? ' · 🎉 완주!' : '') + '</b><span>하루 ' + dm.q + ' · 약 ' + dm.min + '</span></div>' +
       '<span class="prog-bar"><i style="width:' + Math.round(done7 / total7 * 100) + '%"></i></span>' +
       (allDone ? '<p class="wp-note">' + total7 + '일을 모두 끝냈어요! 원하는 Day를 다시 풀거나 <b>오답 모아 풀기</b>로 마무리해요.</p>' : '') + '</section>';
@@ -588,7 +642,7 @@
      ===================================================================== */
   function renderStages() {
     var unit = state.unit; prep(unit);
-    var h = topbarHtml('단계별 학습', unit.badge, 'home');
+    var h = topbarHtml('단계별 학습', unit.badge, 'unit');
     h += stageTabsHtml(unit, null, false);
     unit.stages.forEach(function (st) {
       var allIds = stageQids(unit, st);
@@ -1403,7 +1457,7 @@
   function renderWrong() {
     var entries = validBankEntries();
     var h = topbarHtml('오답 모아 풀기', '첫 시도에 맞혀야 오답에서 졸업해요', 'home');
-    h += weakCardHtml();
+    h += weakCardHtml(null);
     if (!entries.length) {
       h += '<div class="empty-card"><div class="empty-emoji" aria-hidden="true">🎉</div><h3>오답이 없어요!</h3><p>지금까지 푼 문제를 모두 잘 풀었어요.<br>새로운 문제를 풀다 틀리면 여기에 모여요.</p>' +
         '<button type="button" class="btn btn-primary" data-nav="daily">1일 학습지 풀러 가기</button></div>';
@@ -1713,7 +1767,9 @@
      화면 이동 · 전역 이벤트
      ===================================================================== */
   function navTo(name) {
-    if (name === 'daily') { renderDaily(); show('daily'); }
+    if (name === 'sem') { renderSem(); show('sem'); }
+    else if (name === 'unit') { renderUnit(); show('unit'); }
+    else if (name === 'daily') { renderDaily(); show('daily'); }
     else if (name === 'stages') { renderStages(); show('stages'); }
     else if (name === 'wrong') { renderWrong(); show('wrong'); }
     else if (name === 'att') { renderAtt(); show('att'); }
