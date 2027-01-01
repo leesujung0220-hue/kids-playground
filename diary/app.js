@@ -183,6 +183,25 @@
     for (let i = 0; i < MOODS.length; i++) if (MOODS[i].id === id) return MOODS[i];
     return null;
   }
+  /* 기분은 여러 개 고를 수 있어요 — 모르는 값·중복은 걸러요 */
+  function cleanMoods(raw) {
+    const out = [];
+    const src = Array.isArray(raw) ? raw : [];
+    for (let i = 0; i < src.length && out.length < 6; i++) {
+      const id = src[i];
+      if (moodById(id) && out.indexOf(id) < 0) out.push(id);
+    }
+    return out;
+  }
+  function entryMoodIds(e) {
+    if (!e) return [];
+    const list = cleanMoods(e.moods);
+    if (list.length) return list;
+    return moodById(e.mood) ? [e.mood] : [];
+  }
+  function entryMoodDefs(e) {
+    return entryMoodIds(e).map(function (id) { return moodById(id); }).filter(function (m) { return !!m; });
+  }
   function handPaperById(id) {
     for (let i = 0; i < HAND_PAPERS.length; i++) if (HAND_PAPERS[i].id === id) return HAND_PAPERS[i];
     return null;
@@ -438,12 +457,14 @@
     if (!isValidKey(date)) return null;
     const str = function (v) { return typeof v === 'string' ? v : ''; };
     const url = function (v) { return (typeof v === 'string' && /^data:image\/(png|jpeg|jpg|webp);base64,/i.test(v)) ? v : ''; };
+    const moodIds = (Array.isArray(raw.moods) && raw.moods.length) ? cleanMoods(raw.moods) : (moodById(raw.mood) ? [raw.mood] : []);
     const entry = {
       date: date,
       title: str(raw.title).slice(0, 120),
       body: str(raw.body).slice(0, 40000),
       weather: weatherById(raw.weather) ? raw.weather : '',
-      mood: moodById(raw.mood) ? raw.mood : '',
+      moods: moodIds,
+      mood: moodIds[0] || '',
       artMode: raw.artMode === 'photo' ? 'photo' : 'draw',
       drawingDataUrl: url(raw.drawingDataUrl),
       photoDataUrl: url(raw.photoDataUrl),
@@ -557,7 +578,8 @@
     return n;
   }
   function entryStamp(e) {
-    const m = moodById(e.mood); if (m) return m.emoji;
+    const ms = entryMoodDefs(e);
+    if (ms.length) return ms.map(function (m) { return m.emoji; }).join('');
     const w = weatherById(e.weather); if (w) return w.emoji;
     return '📝';
   }
@@ -609,11 +631,14 @@
       if (e) cls.push('has-entry');
       if (future) cls.push('is-future');
       let label = (state.calMonth + 1) + '월 ' + d + '일 ' + WEEKDAYS[dow];
+      let stampHtml = '';
       if (e) {
-        const m = moodById(e.mood), w = weatherById(e.weather);
+        const ms = entryMoodDefs(e), w = weatherById(e.weather);
         label += ', 일기 있음';
-        if (m) label += ' (' + m.label + ')';
+        if (ms.length) label += ' (' + ms.map(function (m) { return m.label; }).join(', ') + ')';
         else if (w) label += ' (' + w.label + ')';
+        const stampText = ms.length ? ms.slice(0, 2).map(function (m) { return m.emoji; }).join('') : entryStamp(e);
+        stampHtml = '<span class="cal-stamp' + (ms.length > 1 ? ' is-two' : '') + '" aria-hidden="true">' + esc(stampText) + '</span>';
       } else {
         label += ', 일기 없음';
       }
@@ -621,7 +646,7 @@
         '<button type="button" class="' + cls.join(' ') + '" data-date="' + key + '"' + (future ? ' disabled' : '') +
         ' aria-label="' + esc(label) + '">' +
           '<span class="cal-num">' + d + '</span>' +
-          (e ? '<span class="cal-stamp" aria-hidden="true">' + esc(entryStamp(e)) + '</span>' : '') +
+          stampHtml +
         '</button>'
       );
     }
@@ -650,7 +675,7 @@
           '<span class="recent-date">' + esc(shortDate(e.date)) + '</span>' +
           (snip ? '<span class="recent-snip">' + esc(snip) + '</span>' : '') +
         '</span>' +
-        '<span class="recent-emoji" aria-hidden="true">' + esc(em) + '</span>' +
+        '<span class="recent-emoji' + (entryMoodDefs(e).length > 1 ? ' is-multi' : '') + '" aria-hidden="true">' + esc(em) + '</span>' +
       '</button>';
     }).join('');
   }
@@ -1036,19 +1061,20 @@
     if (!el.guideAdds) return;
     if (!ed || !ed.useGuide) { el.guideAdds.hidden = true; el.guideAdds.innerHTML = ''; return; }
     const lay = guideLayout(ed.handGrid, ed);
-    const leftPct = (HEX_LABEL_W / HAND_W * 100).toFixed(3);
+    const leftPct = ((HEX_LABEL_W / 2) / HAND_W * 100).toFixed(3);
     let html = '';
     for (let i = 0; i < lay.secs.length; i++) {
       const sec = lay.secs[i];
       const canAdd = sec.rows < GUIDE_MAX_ROWS;
       const canSub = sec.rows > 1;
-      /* 마지막 칸은 아래로 잘리지 않게 살짝 위로, 아니면 항목을 나누는 선 위에 올려요 */
-      const cy = sec.bottom >= lay.totalH - 1 ? Math.max(18, lay.totalH - 12) : sec.bottom;
-      html += '<div class="guide-add-pair" style="left:' + leftPct + '%;top:' + (cy / lay.totalH * 100).toFixed(3) + '%;">' +
-        '<button type="button" class="guide-add' + (canSub ? '' : ' is-dis') + '" data-gsec="' + sec.id + '" data-gact="sub"' + (canSub ? '' : ' disabled') +
-        ' aria-label="' + esc(sec.label) + ' 줄 줄이기" title="' + esc(sec.label) + ' 줄 −1">−</button>' +
+      /* 칸 크기와 상관없이 그 항목 라벨(동그라미) 바로 밑 중앙에 ＋ − 나란히 */
+      const ry = (i === 5) ? Math.min(44, Math.max(22, sec.height * 0.30)) : Math.max(16, Math.min(32, lay.cell * 0.32));
+      const labelBottom = sec.top + sec.height / 2 + ry;
+      html += '<div class="guide-add-pair" style="left:' + leftPct + '%;top:' + (labelBottom / lay.totalH * 100).toFixed(3) + '%;">' +
         '<button type="button" class="guide-add' + (canAdd ? '' : ' is-dis') + '" data-gsec="' + sec.id + '" data-gact="add"' + (canAdd ? '' : ' disabled') +
         ' aria-label="' + esc(sec.label) + ' 줄 늘리기" title="' + esc(sec.label) + ' 줄 +1">＋</button>' +
+        '<button type="button" class="guide-add' + (canSub ? '' : ' is-dis') + '" data-gsec="' + sec.id + '" data-gact="sub"' + (canSub ? '' : ' disabled') +
+        ' aria-label="' + esc(sec.label) + ' 줄 줄이기" title="' + esc(sec.label) + ' 줄 −1">−</button>' +
         '</div>';
     }
     el.guideAdds.innerHTML = html;
@@ -1316,49 +1342,62 @@
   let titleCtx2d = null;
   let titleActivePointer = null;
   let titleLayerCv = null;
-  let titleLayerRows = 0;
-  let titlePatCache = { ctx: null, pat: null, rows: 0 };
+  let titleLayerKey = '';
+  let titlePatCache = { ctx: null, pat: null, key: '' };
+  const TITLE_REF_CELL = TITLE_W / TITLE_COLS; /* 102.4 — 제목 좌표의 기준 칸 높이(정규화 기준) */
 
   function getTitleCtx() {
     if (!titleCtx2d) titleCtx2d = el.titleCanvas.getContext('2d');
     return titleCtx2d;
   }
+  /* 제목 칸은 본문 칸 크기(handGrid cols)와 똑같이 — 아주 크게(6칸)면 제목 칸도 큼직하게 */
+  function titleCols(ed) {
+    const g = ed ? handGridById(ed.handGrid) : null;
+    return g ? g.cols : TITLE_COLS;
+  }
+  function titleCell(ed) { return TITLE_W / titleCols(ed); }
+  /* 제목 좌표의 y는 기준 칸(102.4px) 단위로 저장해요 — 칸이 커지면 y만 같은 비율로 커져요 */
+  function titleYScale(ed) { return titleCell(ed) / TITLE_REF_CELL; }
   function titleRowCount(ed) {
     return clampRows(ed && ed.titleRows, 1, TITLE_MAX_ROWS);
   }
-  function titleCanvasHeight(rows) {
-    return Math.round((rows || 1) * (TITLE_W / TITLE_COLS));
+  function titleCanvasHeight(rows, ed) {
+    const cell = ed ? titleCell(ed) : TITLE_REF_CELL;
+    return Math.round((rows || 1) * cell);
   }
   function syncTitleCanvasSize(ed) {
-    const want = titleCanvasHeight(titleRowCount(ed));
+    const want = titleCanvasHeight(titleRowCount(ed), ed);
     if (el.titleCanvas.width !== TITLE_W) el.titleCanvas.width = TITLE_W;
     if (el.titleCanvas.height !== want) el.titleCanvas.height = want;
   }
-  function titleLayer(rows) {
+  function titleLayer(rows, cols) {
     rows = rows || 1;
-    if (titleLayerCv && titleLayerRows === rows) return titleLayerCv;
-    const h = titleCanvasHeight(rows);
+    cols = cols || TITLE_COLS;
+    const key = rows + 'x' + cols;
+    if (titleLayerCv && titleLayerKey === key) return titleLayerCv;
+    const cw = TITLE_W / cols;
+    const h = Math.round(rows * cw);
     const c = document.createElement('canvas');
     c.width = TITLE_W; c.height = h;
     const x = c.getContext('2d');
     x.fillStyle = '#FFFDF7';
     x.fillRect(0, 0, TITLE_W, h);
-    const cw = TITLE_W / TITLE_COLS;
     x.strokeStyle = '#8E8275';
     x.lineWidth = 3;
     x.beginPath();
-    for (let i = 1; i < TITLE_COLS; i++) { x.moveTo(i * cw, 0); x.lineTo(i * cw, h); }
-    for (let j = 1; j < rows; j++) { x.moveTo(0, j * cw); x.lineTo(TITLE_W, j * cw); }
+    for (let i = 1; i < cols; i++) { x.moveTo(Math.round(i * cw), 0); x.lineTo(Math.round(i * cw), h); }
+    for (let j = 1; j < rows; j++) { x.moveTo(0, Math.round(j * cw)); x.lineTo(TITLE_W, Math.round(j * cw)); }
     x.stroke();
     x.strokeRect(1.5, 1.5, TITLE_W - 3, h - 3);
     titleLayerCv = c;
-    titleLayerRows = rows;
+    titleLayerKey = key;
     return c;
   }
-  function titleEraserFill(x, rows) {
-    if (titlePatCache.ctx === x && titlePatCache.pat && titlePatCache.rows === rows) return titlePatCache.pat;
-    const pat = x.createPattern(titleLayer(rows), 'no-repeat') || '#FFFDF7';
-    titlePatCache = { ctx: x, pat: pat, rows: rows };
+  function titleEraserFill(x, rows, cols) {
+    const key = (rows || 1) + 'x' + (cols || TITLE_COLS);
+    if (titlePatCache.ctx === x && titlePatCache.pat && titlePatCache.key === key) return titlePatCache.pat;
+    const pat = x.createPattern(titleLayer(rows, cols), 'no-repeat') || '#FFFDF7';
+    titlePatCache = { ctx: x, pat: pat, key: key };
     return pat;
   }
   function refreshTitleRowBtns(ed) {
@@ -1374,19 +1413,48 @@
       el.btnTitleSub.classList.toggle('is-dis', one);
     }
   }
+  function drawTitleOp(x, op, eraserFill, ys) {
+    const pts = op.points;
+    if (!pts || !pts.length) return;
+    x.save();
+    x.lineCap = 'round';
+    x.lineJoin = 'round';
+    x.lineWidth = op.size;
+    const col = op.eraser ? eraserFill : op.color;
+    x.strokeStyle = col;
+    x.fillStyle = col;
+    if (pts.length === 1) {
+      x.beginPath();
+      x.arc(pts[0][0], pts[0][1] * ys, op.size / 2, 0, Math.PI * 2);
+      x.fill();
+    } else {
+      x.beginPath();
+      x.moveTo(pts[0][0], pts[0][1] * ys);
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i][0] + pts[i + 1][0]) / 2;
+        const my = (pts[i][1] + pts[i + 1][1]) / 2 * ys;
+        x.quadraticCurveTo(pts[i][0], pts[i][1] * ys, mx, my);
+      }
+      x.lineTo(pts[pts.length - 1][0], pts[pts.length - 1][1] * ys);
+      x.stroke();
+    }
+    x.restore();
+  }
   function renderTitleCanvas() {
     const ed = state.editor;
     if (!ed) return;
     syncTitleCanvasSize(ed);
     const rows = titleRowCount(ed);
+    const cols = titleCols(ed);
+    const ys = titleYScale(ed);
     const c = el.titleCanvas;
     const x = getTitleCtx();
     x.setTransform(1, 0, 0, 1, 0, 0);
     x.globalCompositeOperation = 'source-over';
     x.clearRect(0, 0, c.width, c.height);
-    x.drawImage(titleLayer(rows), 0, 0);
-    const ef = titleEraserFill(x, rows);
-    for (let i = 0; i < ed.titleOps.length; i++) drawHandOp(x, ed.titleOps[i], ef, 1);
+    x.drawImage(titleLayer(rows, cols), 0, 0);
+    const ef = titleEraserFill(x, rows, cols);
+    for (let i = 0; i < ed.titleOps.length; i++) drawTitleOp(x, ed.titleOps[i], ef, ys);
     refreshTitleRowBtns(ed);
   }
   function addTitleRow() {
@@ -1404,8 +1472,7 @@
     if (!ed) return;
     const cur = titleRowCount(ed);
     if (cur <= 1) { toast('제목은 더 이상 줄을 줄일 수 없어요.'); return; }
-    const cell = TITLE_W / TITLE_COLS;
-    const rowTop = (cur - 1) * cell - 1; /* 없어지는 맨 아래 줄의 윗선 */
+    const rowTop = (cur - 1) * TITLE_REF_CELL - 1; /* 없어지는 맨 아래 줄의 윗선(제목 좌표 기준) */
     let hit = 0;
     for (let i = 0; i < ed.titleOps.length; i++) {
       const op = ed.titleOps[i];
@@ -1435,27 +1502,28 @@
     const ed = state.editor;
     const x = getTitleCtx();
     const pts = op.points;
+    const ys = titleYScale(ed);
     x.save();
     x.lineCap = 'round';
     x.lineJoin = 'round';
     x.lineWidth = op.size;
-    const col = op.eraser ? titleEraserFill(x, titleRowCount(ed)) : op.color;
+    const col = op.eraser ? titleEraserFill(x, titleRowCount(ed), titleCols(ed)) : op.color;
     x.strokeStyle = col;
     x.fillStyle = col;
     if (n === 1) {
       x.beginPath();
-      x.arc(pts[0][0], pts[0][1], op.size / 2, 0, Math.PI * 2);
+      x.arc(pts[0][0], pts[0][1] * ys, op.size / 2, 0, Math.PI * 2);
       x.fill();
     } else if (n === 2) {
       x.beginPath();
-      x.moveTo(pts[0][0], pts[0][1]);
-      x.lineTo(pts[1][0], pts[1][1]);
+      x.moveTo(pts[0][0], pts[0][1] * ys);
+      x.lineTo(pts[1][0], pts[1][1] * ys);
       x.stroke();
     } else {
       const p0 = pts[n - 3], p1 = pts[n - 2], p2 = pts[n - 1];
       x.beginPath();
-      x.moveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2);
-      x.quadraticCurveTo(p1[0], p1[1], (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2);
+      x.moveTo((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2 * ys);
+      x.quadraticCurveTo(p1[0], p1[1] * ys, (p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2 * ys);
       x.stroke();
     }
     x.restore();
@@ -1472,13 +1540,16 @@
     return { x: px, y: py };
   }
   function addTitlePoint(op, x, y) {
+    const ed = state.editor;
+    const ys = (state.editor && titleYScale(state.editor)) || 1;
+    const cy = y / ys; /* 기준 칸 단위로 저장 */
     const pts = op.points;
     if (pts.length) {
       const last = pts[pts.length - 1];
-      const dx = x - last[0], dy = y - last[1];
+      const dx = x - last[0], dy = cy - last[1];
       if (dx * dx + dy * dy < 1.2) return;
     }
-    pts.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10]);
+    pts.push([Math.round(x * 10) / 10, Math.round(cy * 10) / 10]);
     paintTitleIncrement(op, pts.length);
   }
 
@@ -2105,12 +2176,14 @@
     }
     const stickers = [];
     for (let i = 0; i < ed.ops.length; i++) if (ed.ops[i].type === 'stamp') stickers.push(ed.ops[i].emoji);
+    const moodIds = cleanMoods(ed.moods);
     return {
       date: ed.date,
       title: ed.title || '',
       body: ed.body || '',
       weather: ed.weather || '',
-      mood: ed.mood || '',
+      moods: moodIds,
+      mood: moodIds[0] || '',
       artMode: ed.artMode === 'photo' ? 'photo' : 'draw',
       drawingDataUrl: durl,
       photoDataUrl: ed.photoDataUrl || '',
@@ -2138,7 +2211,7 @@
   function entryHasContent(e) {
     return !!(String(e.title || '').trim() || String(e.body || '').trim() || String(e.readText || '').trim() ||
       e.drawingDataUrl || e.photoDataUrl || e.handDataUrl || (e.handOps && e.handOps.length) ||
-      e.titleDataUrl || (e.titleOps && e.titleOps.length) || e.weather || e.mood);
+      e.titleDataUrl || (e.titleOps && e.titleOps.length) || e.weather || e.mood || (e.moods && e.moods.length));
   }
 
   function saveEditor(manual, ed) {
@@ -2325,7 +2398,7 @@
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
     el.moodChips.querySelectorAll('.chip').forEach(function (c) {
-      const on = c.dataset.mood === ed.mood;
+      const on = (ed.moods || []).indexOf(c.dataset.mood) >= 0;
       c.classList.toggle('is-on', on);
       c.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
@@ -2355,7 +2428,7 @@
       title: existing ? (existing.title || '') : '',
       body: existing ? (existing.body || '') : '',
       weather: existing ? (existing.weather || '') : '',
-      mood: existing ? (existing.mood || '') : '',
+      moods: existing ? entryMoodIds(existing) : [],
       artMode: (existing && existing.artMode === 'photo') ? 'photo' : 'draw',
       ops: [],
       drawBg: (existing && existing.drawBg) ? existing.drawBg : DEFAULT_BG,
@@ -2481,9 +2554,11 @@
       el.pvBody.textContent = '';
       el.pvBody.classList.remove('card-empty');
     }
-    const m = moodById(entry.mood);
-    if (m) {
-      el.pvTags.innerHTML = '<span class="card-tag">' + m.emoji + ' 오늘 기분 · ' + esc(m.label) + '</span>';
+    const mlist = entryMoodDefs(entry);
+    if (mlist.length) {
+      el.pvTags.innerHTML = mlist.map(function (m, i) {
+        return '<span class="card-tag">' + m.emoji + (i === 0 ? ' 오늘 기분 · ' : ' ') + esc(m.label) + '</span>';
+      }).join('');
       el.pvMoodRow.hidden = false;
     } else {
       el.pvTags.innerHTML = '';
@@ -2617,7 +2692,7 @@
     const innerX = frameX + padX;
     const innerW = frameW - padX * 2;
     const dateStr = prettyDate(entry.date);
-    const mDef = moodById(entry.mood);
+    const moodList = entryMoodDefs(entry);
     const src = pickEntryImage(entry);
     let img = null;
     if (src) { try { img = await loadImage(src); } catch (e) { img = null; } }
@@ -2675,13 +2750,28 @@
       if (tImgW > avail) { const k = avail / tImgW; tImgW = Math.round(tImgW * k); tImgH = Math.round(tImgH * k); }
     }
 
+    /* 기분 배지 — 고른 기분을 모두 한 줄에, 넘치면 다음 줄로 */
+    let moodH = 0;
+    if (moodList.length) {
+      meas.font = juaFont(34);
+      let mx = 0, mln = 1;
+      for (let i = 0; i < moodList.length; i++) {
+        const mm = moodList[i];
+        const mtxt = mm.emoji + '  ' + (i === 0 ? '오늘 기분 · ' : '') + mm.label;
+        const mpw = Math.min(innerW, meas.measureText(mtxt).width + 44);
+        if (mx > 0 && mx + mpw > innerW) { mln++; mx = 0; }
+        mx += mpw + 12;
+      }
+      moodH = mln * 50 + (mln - 1) * 10 + 26;
+    }
+
     /* 행 높이 계산 */
     const HEAD_H = 94;
     const PIC_H = img ? imgH + 28 : 0;
     const TITLE_H = hasTitleRow ? (hasTitleImg ? Math.max(88, tImgH + 16) : 82) : 0;
     const HAND_ROW_H = handImg ? handDrawH + 22 : 0;
     const BODY_H = bodyLines.length ? bodyLines.length * 62 + 34 : 0;
-    const MOOD_H = mDef ? 76 : 0;
+    const MOOD_H = moodH;
     const GRASS_H = 96;
     const frameTop = MX;
     const frameH = HEAD_H + PIC_H + TITLE_H + HAND_ROW_H + BODY_H + MOOD_H + GRASS_H;
@@ -2820,23 +2910,29 @@
       dividers.push(y);
     }
 
-    /* 6행: 오늘 기분 */
-    if (mDef) {
-      const txt = mDef.emoji + '  오늘 기분 · ' + mDef.label;
+    /* 6행: 오늘 기분 (고른 기분을 모두 배지로) */
+    if (moodList.length) {
       x.font = juaFont(34);
-      const tw = x.measureText(txt).width;
-      const pw = Math.min(innerW, tw + 44), ph = 50;
-      const px = innerX, py = y + (MOOD_H - ph) / 2;
-      roundRectPath(x, px, py, pw, ph, 25);
-      x.fillStyle = '#FFF1D8';
-      x.fill();
-      x.strokeStyle = '#F0CFA0';
-      x.lineWidth = 3;
-      x.stroke();
-      x.fillStyle = '#7A4A12';
-      x.textAlign = 'left';
-      x.textBaseline = 'middle';
-      x.fillText(txt, px + 22, py + ph / 2 + 2);
+      const ph = 50;
+      let px = innerX, py = y + 13;
+      for (let i = 0; i < moodList.length; i++) {
+        const mm = moodList[i];
+        const txt = mm.emoji + '  ' + (i === 0 ? '오늘 기분 · ' : '') + mm.label;
+        const tw = x.measureText(txt).width;
+        const pw = Math.min(innerW, tw + 44);
+        if (px > innerX && px + pw > innerX + innerW) { px = innerX; py += ph + 10; }
+        roundRectPath(x, px, py, pw, ph, 25);
+        x.fillStyle = '#FFF1D8';
+        x.fill();
+        x.strokeStyle = '#F0CFA0';
+        x.lineWidth = 3;
+        x.stroke();
+        x.fillStyle = '#7A4A12';
+        x.textAlign = 'left';
+        x.textBaseline = 'middle';
+        x.fillText(txt, px + 22, py + ph / 2 + 2);
+        px += pw + 12;
+      }
       y += MOOD_H;
       dividers.push(y);
     }
@@ -3190,9 +3286,11 @@
       const ed = state.editor;
       if (!btn || !ed) return;
       const id = btn.dataset.mood;
-      ed.mood = (ed.mood === id) ? '' : id;
+      if (!Array.isArray(ed.moods)) ed.moods = [];
+      const mi = ed.moods.indexOf(id);
+      if (mi >= 0) ed.moods.splice(mi, 1); else ed.moods.push(id);
       el.moodChips.querySelectorAll('.chip').forEach(function (c) {
-        const on = c.dataset.mood === ed.mood;
+        const on = ed.moods.indexOf(c.dataset.mood) >= 0;
         c.classList.toggle('is-on', on);
         c.setAttribute('aria-pressed', on ? 'true' : 'false');
       });
@@ -3338,6 +3436,7 @@
         ed.handGrid = btn.dataset.grid;
         refreshHandToolUI();
         renderHandCanvas();
+        renderTitleCanvas();
         updateHandHint();
         markDirty();
       }
