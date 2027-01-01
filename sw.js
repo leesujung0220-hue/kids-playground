@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-const CACHE_VERSION = 'v5';
+const CACHE_VERSION = 'v6';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -48,6 +48,7 @@ const PRECACHE = [
   './hanja/game-j7.js',
   './hanja/game-stroke.js',
   './hanja/hanja-data.js',
+  './hanja/hanja-song.mp3',
   './hanja/icons/apple-touch-icon.png',
   './hanja/icons/favicon-32.png',
   './hanja/icons/icon-192-maskable.png',
@@ -64,6 +65,25 @@ const PRECACHE = [
   './icons/icon-192.png',
   './icons/icon-512-maskable.png',
   './icons/icon-512.png',
+  './math/',
+  './math/icons/apple-touch-icon.png',
+  './math/icons/favicon-32.png',
+  './math/icons/icon-192-maskable.png',
+  './math/icons/icon-192.png',
+  './math/icons/icon-512-maskable.png',
+  './math/icons/icon-512.png',
+  './math/index.html',
+  './math/manifest.json',
+  './math/math-song.mp3',
+  './math/ms-app.js',
+  './math/ms-art.js',
+  './math/ms-drill.js',
+  './math/unit-addsub.js',
+  './math/unit-compare.js',
+  './math/unit-nums50.js',
+  './math/unit-nums9.js',
+  './math/unit-shapes.js',
+  './math/units-planned.js',
   './study/',
   './study/daily-data.js',
   './study/daily-strokes.js',
