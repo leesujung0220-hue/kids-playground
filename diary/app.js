@@ -59,11 +59,10 @@
   ];
   /* 손글씨 눈금 종이 · 칸 크기 · 펜 */
   const HAND_PAPERS = [
-    { id: 'grid', label: '원고지 칸' },
-    { id: 'cross', label: '십자 원고지' },
-    { id: 'line', label: '큰 가로줄' },
-    { id: 'hex', label: '🌈 언제·어디서' },
-    { id: 'blank', label: '빈 종이' }
+    { id: 'grid', label: '네모 칸(원고지)' },
+    { id: 'cross', label: '십자 보조선' },
+    { id: 'line', label: '줄 노트' },
+    { id: 'hex', label: '🌈 언제·어디서' }
   ];
   const HAND_GRIDS = [
     { id: '6x3', cols: 6, rows: 3, label: '아주 크게' },
@@ -518,6 +517,8 @@
     if (t) return t;
     const b = String(e.body || '').trim().split('\n')[0] || '';
     if (b.trim()) return b.trim().slice(0, 24);
+    const r = String(e.readText || '').trim();
+    if (r) return r.slice(0, 24);
     if (e.handDataUrl || (e.handOps && e.handOps.length)) return '손글씨 일기';
     return '그림일기';
   }
@@ -582,7 +583,7 @@
     el.recentList.innerHTML = top.map(function (e) {
       const th = entryThumb(e);
       const em = entryStamp(e);
-      const snip = String(e.body || '').trim().replace(/\s+/g, ' ').slice(0, 40) || (e.handDataUrl ? '✍️ 손글씨로 쓴 그림일기' : '');
+      const snip = String(e.body || '').trim().replace(/\s+/g, ' ').slice(0, 40) || String(e.readText || '').trim().slice(0, 40) || (e.handDataUrl ? '✍️ 손글씨로 쓴 그림일기' : '');
       return '<button type="button" class="recent-item" data-date="' + e.date + '">' +
         '<span class="recent-thumb">' + (th ? '<img src="' + th + '" alt="">' : '🖼️') + '</span>' +
         '<span class="recent-info">' +
@@ -1692,8 +1693,8 @@
   }
 
   function entryHasContent(e) {
-    return !!(String(e.title || '').trim() || String(e.body || '').trim() || e.drawingDataUrl || e.photoDataUrl ||
-      e.handDataUrl || (e.handOps && e.handOps.length) || e.weather || e.mood);
+    return !!(String(e.title || '').trim() || String(e.body || '').trim() || String(e.readText || '').trim() ||
+      e.drawingDataUrl || e.photoDataUrl || e.handDataUrl || (e.handOps && e.handOps.length) || e.weather || e.mood);
   }
 
   function saveEditor(manual, ed) {
@@ -1857,8 +1858,8 @@
       b.classList.toggle('is-on', on);
       b.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
-    /* 칸 크기 조절은 원고지·줄노트에만 해당 (육하원칙 줄노트와 빈 종이는 모양이 정해져 있어요) */
-    if (el.handGridRow) el.handGridRow.hidden = (ed.handPaper === 'hex' || ed.handPaper === 'blank');
+    /* 칸 크기 조절은 원고지·줄노트에만 해당 (육하원칙 줄노트는 모양이 정해져 있어요) */
+    if (el.handGridRow) el.handGridRow.hidden = (ed.handPaper === 'hex');
   }
 
   function setWriteModeUI(mode) {
