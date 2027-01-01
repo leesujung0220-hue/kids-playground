@@ -181,12 +181,14 @@
     return out;
   }
 
-  /* ---------- 따라쓰기 판정 (study/game-num.js 의 한자·숫자 획 판정 방식을 한글 획 길이에 맞게 조정) ----------
-     - 시작점·끝점이 목표 획의 시작·끝 근처여야 함
-     - 그은 길이가 목표 획 길이의 30% 이상이어야 함 (콕 찍기·짧은 긋기 거부)
-     - 처음 나아가는 방향이 목표 획의 시작 쪽에서 벗어나지 않아야 함
-     - 그은 점들이 목표 획 경로에서 너무 멀어지면 안 됨
-     - 목표 획 전체를 고르게 덮어야 함 (표본 72% 이상이 그은 선 근처) */
+  /* ---------- 따라쓰기 판정 (v29: 한자 놀이터의 획순 따라쓰기(wkValidateStroke)처럼 쉽고 시원하게!) ----------
+     한자 놀이터 검증을 그대로 옮겨 온 기준:
+       · 아주 짧은 획(길이 170 미만): 그은 점 중 하나라도 획에서 180 안쪽이면 통과 (방향·시작점 따지지 않음)
+       · 굽은 획(시작↔끝 직선거리 160 미만, ㅇ·ㄱ·ㅅ처럼 휘는 획): 시작점만 획에서 240 안쪽 + 길이 45% 이상
+         + 평균 이탈 190·최대 이탈 330 안쪽 → 시계·반시계·시작 위치 어디든 OK, 방향·덮음 검사 없음
+       · 곧은 획: 길이 30% 이상, 시작 220·끝 240 안쪽, 시작→끝 방향(코사인 0.10 이상), 평균 190·최대 330 안쪽
+     여기에 하나만 더: 콕 찍기 거부(점 3개 이하 또는 길이 15% 미만) → reason 'dot' / 'short'
+     결과: { ok, reason, score }  reason: 'dot' | 'short' | 'start' | 'end' | 'off' | 'direction' | 'wander' | 'target' | 'ok' */
   function toXY(p) { return (p && p.x !== undefined) ? { x: p.x, y: p.y } : { x: p[0], y: p[1] }; }
   function polyLen(drawn) {
     var L = 0;
@@ -204,18 +206,6 @@
     for (var i = 1; i < pts.length; i++) cum.push(cum[i - 1] + Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]));
     return { pts: pts, cum: cum, len: cum[cum.length - 1] || 0 };
   }
-  function nearestAlong(px, py, st) {
-    var pts = st.pts, cum = st.cum, best = Infinity, bestAlong = 0;
-    for (var i = 1; i < pts.length; i++) {
-      var ax = pts[i - 1][0], ay = pts[i - 1][1], bx = pts[i][0], by = pts[i][1];
-      var vx = bx - ax, vy = by - ay, l2 = vx * vx + vy * vy;
-      var t = l2 ? ((px - ax) * vx + (py - ay) * vy) / l2 : 0;
-      t = Math.max(0, Math.min(1, t));
-      var d = Math.hypot(px - (ax + vx * t), py - (ay + vy * t));
-      if (d < best - 1e-9) { best = d; bestAlong = cum[i - 1] + t * (cum[i] - cum[i - 1]); }
-    }
-    return bestAlong;
-  }
   function distToPoly(px, py, pts) {
     if (pts.length === 1) return Math.hypot(px - pts[0][0], py - pts[0][1]);
     var best = Infinity;
@@ -225,82 +215,87 @@
     }
     return best;
   }
-  function samplePoly(pts, step) {
-    var out = [pts[0]], carry = 0;
-    for (var i = 1; i < pts.length; i++) {
-      var a = pts[i - 1], b = pts[i];
-      var d = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (d < 0.001) continue;
-      var pos = step - carry;
-      while (pos <= d) {
-        var t = pos / d;
-        out.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
-        pos += step;
-      }
-      carry = d - (pos - step);
-    }
-    out.push(pts[pts.length - 1]);
-    return out;
+  function targetLen(pts) {
+    var L = 0;
+    for (var i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
+    return L;
   }
-  function clamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
 
-  function validateStroke(drawnRaw, targetRaw) {
-    if (!targetRaw || targetRaw.length < 2 || !drawnRaw || !drawnRaw.length) return false;
+  function validateStrokeDetail(drawnRaw, targetRaw) {
+    if (!targetRaw || targetRaw.length < 2 || !drawnRaw || !drawnRaw.length) return { ok: false, reason: 'target', score: 0 };
+    /* 아주 가까운 점(1.5 미만)은 합쳐서 정리 */
     var drawn = [];
-    for (var k = 0; k < drawnRaw.length; k++) drawn.push(toXY(drawnRaw[k]));
-    var st = enrich(targetRaw);
-    var pts = st.pts, mLen = st.len;
-    if (mLen < 1) return false;
+    for (var k = 0; k < drawnRaw.length; k++) {
+      var q = toXY(drawnRaw[k]);
+      if (!q || !isFinite(q.x) || !isFinite(q.y)) continue;
+      if (drawn.length) {
+        var lp = drawn[drawn.length - 1];
+        if (Math.hypot(q.x - lp.x, q.y - lp.y) < 1.5) continue;
+      }
+      drawn.push({ x: q.x, y: q.y });
+    }
+    if (!drawn.length) return { ok: false, reason: 'dot', score: 0 };
+    var pts = targetRaw, mLen = targetLen(pts);
+    if (mLen < 1) return { ok: false, reason: 'target', score: 0 };
+
     var pS = drawn[0], pE = drawn[drawn.length - 1];
-    var startTol = clamp(mLen * 0.30, 26, 200);
-    var endTol = clamp(mLen * 0.32, 28, 230);
-    if (Math.hypot(pS.x - pts[0][0], pS.y - pts[0][1]) > startTol) return false;
-    if (Math.hypot(pE.x - pts[pts.length - 1][0], pE.y - pts[pts.length - 1][1]) > endTol) return false;
     var dLen = polyLen(drawn);
-    if (dLen < Math.max(22, mLen * 0.30)) return false;           /* 콕 찍기·아주 짧은 선 거부 */
-    if (dLen > Math.max(mLen * 3.8, mLen + 500)) return false;   /* 너무 크게 빙 돌아 그은 선 거부 */
-    var dCheck = Math.min(mLen * 0.12, 160);
-    var acc = 0, early = drawn[drawn.length - 1];
-    for (var i = 1; i < drawn.length; i++) {
-      acc += Math.hypot(drawn[i].x - drawn[i - 1].x, drawn[i].y - drawn[i - 1].y);
-      if (acc >= dCheck) { early = drawn[i]; break; }
+
+    /* ① 콕 찍기 거부: 점이 3개 이하이거나, 길이가 목표 획의 15%도 안 되는 아주 짧은 선 */
+    if (drawn.length <= 3 && dLen < Math.max(80, mLen * 0.3)) return { ok: false, reason: 'dot', score: 0 };
+    if (dLen < Math.max(16, mLen * 0.15)) {
+      return { ok: false, reason: dLen < Math.max(14, mLen * 0.06) ? 'dot' : 'short', score: 0 };
     }
-    var ea = nearestAlong(early.x, early.y, st);
-    if (ea > Math.max(mLen * 0.30, 70)) return false;             /* 처음 방향이 목표 획 시작 쪽인지 */
-    var chord = Math.hypot(pts[pts.length - 1][0] - pts[0][0], pts[pts.length - 1][1] - pts[0][1]);
-    if (chord > 120) {
-      var ux = pE.x - pS.x, uy = pE.y - pS.y;
-      var mx = pts[pts.length - 1][0] - pts[0][0], my = pts[pts.length - 1][1] - pts[0][1];
-      var uL = Math.hypot(ux, uy), mL = Math.hypot(mx, my);
-      if (uL < 1 || mL < 1) return false;
-      if ((ux * mx + uy * my) / (uL * mL) < 0.10) return false;   /* 반대 방향으로 그으면 거부 */
+
+    /* ② 아주 짧은 획(170 미만): 점 하나라도 획에서 180 안쪽이면 통과 — 시작점·방향을 따지지 않아요 */
+    if (mLen < 170) {
+      var near = Infinity;
+      for (var i0 = 0; i0 < drawn.length; i0++) {
+        var dn = distToPoly(drawn[i0].x, drawn[i0].y, pts);
+        if (dn < near) near = dn;
+      }
+      if (near <= 180) return { ok: true, reason: 'ok', score: 1 };
+      return { ok: false, reason: 'off', score: 0 };
     }
+
+    var dxy = [pE.x - pS.x, pE.y - pS.y];
+    var dChord = Math.hypot(dxy[0], dxy[1]);
+    var mx = pts[pts.length - 1][0] - pts[0][0], my = pts[pts.length - 1][1] - pts[0][1];
+    var mChord = Math.hypot(mx, my);
+
+    /* ③ 굽은 획(시작↔끝이 가까운 ㅇ·ㄱ·ㅅ 같은 획): 방향·끝점 검사 없이 넉넉하게 */
+    if (mChord < 160) {
+      if (distToPoly(pS.x, pS.y, pts) > 240) return { ok: false, reason: 'start', score: 0 };
+      if (dLen < mLen * 0.45) return { ok: false, reason: 'short', score: 0 };
+      if (dLen > Math.max(mLen * 3.6, mLen + 900)) return { ok: false, reason: 'wander', score: 0 };
+      var sumC = 0, maxC = 0;
+      for (var ic = 0; ic < drawn.length; ic++) {
+        var dc = distToPoly(drawn[ic].x, drawn[ic].y, pts);
+        sumC += dc;
+        if (dc > maxC) maxC = dc;
+      }
+      if (sumC / drawn.length > 190 || maxC > 330) return { ok: false, reason: 'off', score: 0 };
+      return { ok: true, reason: 'ok', score: 1 };
+    }
+
+    /* ④ 곧은 획: 시작·끝이 획 근처인지 + 진행 방향이 시작→끝인지 + 너무 멀리 벗어나지 않았는지 */
+    if (dLen < mLen * 0.30) return { ok: false, reason: 'short', score: 0 };
+    if (dLen > Math.max(mLen * 4, mLen + 600)) return { ok: false, reason: 'wander', score: 0 };
+    if (distToPoly(pS.x, pS.y, pts) > 220) return { ok: false, reason: 'start', score: 0 };
+    if (distToPoly(pE.x, pE.y, pts) > 240) return { ok: false, reason: 'end', score: 0 };
+    if (dChord < 1) return { ok: false, reason: 'dot', score: 0 };
+    if ((dxy[0] * mx + dxy[1] * my) / (dChord * mChord) < 0.10) return { ok: false, reason: 'direction', score: 0 };
     var sum = 0, max = 0;
     for (var j = 0; j < drawn.length; j++) {
       var dd = distToPoly(drawn[j].x, drawn[j].y, pts);
       sum += dd;
       if (dd > max) max = dd;
     }
-    if (sum / drawn.length > clamp(mLen * 0.34, 34, 195)) return false;
-    if (max > clamp(mLen * 0.62, 55, 330)) return false;
-    /* 목표 획 전체를 고르게 덮었는지 */
-    var step = Math.max(18, mLen / 12);
-    var samples = samplePoly(pts, step);
-    var covTol = clamp(mLen * 0.22, 22, 140);
-    if (samples.length > 2) {
-      var hit = 0;
-      for (var a = 0; a < samples.length; a++) {
-        var best = Infinity;
-        for (var b = 1; b < drawn.length; b++) {
-          var d2 = segDist(samples[a][0], samples[a][1], drawn[b - 1].x, drawn[b - 1].y, drawn[b].x, drawn[b].y);
-          if (d2 < best) best = d2;
-        }
-        if (drawn.length === 1) best = Math.hypot(samples[a][0] - drawn[0].x, samples[a][1] - drawn[0].y);
-        if (best <= covTol) hit++;
-      }
-      if (hit / samples.length < 0.72) return false;
-    }
-    return true;
+    if (sum / drawn.length > 190 || max > 330) return { ok: false, reason: 'off', score: 0 };
+    return { ok: true, reason: 'ok', score: 1 };
+  }
+  function validateStroke(drawnRaw, targetRaw) {
+    return validateStrokeDetail(drawnRaw, targetRaw).ok;
   }
 
   /* 한 글자의 모든 획 길이 합 (진행률 표시용) */
@@ -315,6 +310,7 @@
     strokesFor: strokesFor,
     extractChars: extractChars,
     validateStroke: validateStroke,
+    validateStrokeDetail: validateStrokeDetail,
     strokeLen: strokeLen
   };
   root.DiaryHangulStrokes = api;

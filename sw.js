@@ -5,13 +5,16 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-/* v28: 새싹 그림일기 — ✍️ 내 일기 글자 획순 연습하기(읽어보기 결과 바로 아래 버튼 → 한글 조합형·쌍자음·겹받침·숫자 획순 자동 생성, 실제 따라쓰기 판정, 👀 시범 보기·↺ 다시 쓰기·이전/다음 글자, 완료 별 축하)
+/* v29: 새싹 그림일기 — 🪄 자동 그림 그려주기 ON/OFF(③ 그림 그리기 맨 위 토글 · 일기 내용·날씨·기분·고른 그림 주제를 분석해 동화책풍 컬러 장면을 도화지 배경 레이어로 합성 · 내 손그림 drawOps는 그대로 보존, OFF면 깔끔히 사라짐 · 🔄 다른 느낌으로 · 한 줄 설명 · 카드 미리보기·PNG·인쇄에도 포함 · diary/auto-scene.js 새 파일)
+   · ✍️ 획순 연습하기 실기기 인식 수정: 모달 안에서는 펜·손가락 모두 받음(펜만 모드에 손가락이 막히거나 넓은 손가락 접촉(pointer width)이 무시되던 문제 해결 · S펜이 보이면 그때부터 손바닥만 자동 무시) · 실시간 진한 파랑 잉크 선(부드러운 곡선) · 판정 완화(시작·끝 185~235/1000 · 덮음 45% · 닫힌 ㅁ원은 방향 자유·40% · 경로 이탈 여유) · 콕 찍기 거부 유지 · 실패한 선은 빨갛게 보였다 부드럽게 사라지고 이유를 짧게 안내
+   · ✍️ 획순 모달을 한자 놀이터 획순처럼: 펜만 모드여도 모달은 손가락+펜 늘 허용 · 번호 동그라미 작게·획 시작점 옆으로 비켜 놓기(캔버스에 그림·터치 가로챔 없음) · 지금 획은 또렷한 노란 획 · 판정 완화(한자 wkValidateStroke 기준) · 모달 전용 실로폰 효과음(획 통과 도→도 상승 딩동·글자 완성 아르페지오·콕 찍기 통~·완주 팡파레, Web Audio 합성) + 무보컬 실로폰 노래 diary/stroke-song.mp3(0.28·loop·열었을 때만·닫으면 정지·🔊/🔇 토글 localStorage)
+   · 이전 v28: ✍️ 내 일기 글자 획순 연습하기(읽어보기 결과 바로 아래 버튼 → 한글 조합형·쌍자음·겹받침·숫자 획순 자동 생성, 실제 따라쓰기 판정, 👀 시범 보기·↺ 다시 쓰기·이전/다음 글자, 완료 별 축하)
    · 👀 위 글 보며 쓰기 초슬림 복원: 문장 합치기 칸이 화면에 보일 때만·우측 하단도 아닌 도구막대 바로 아래 아답하게(106~124px)·언제~느낌 전체 한눈에 자동 축소(fitWidth·fitHeight, 내부 스크롤 0)·접기/펼치기·③ 그림 구간과 위쪽 작성 중엔 자동 숨김
    · diary/hangul-strokes.js 새 파일 추가(study/daily-strokes.js 자모 24자 · study/game-num.js 숫자 0~9 획 좌표를 그대로 옮겨 온 독립 모듈)
    · 🌈 육하원칙 가이드(useGuide) OFF일 때도 일반 눈금 종이(네모 칸·십자 보조선·줄 노트)에서 ＋줄/−줄로 본문 줄을 3~20줄까지 조절
    · 🖨️ 인쇄/PDF: 일기 1편 = A4 1장 보장(@page A4 portrait·8mm 여백·190×275mm 안에 비율 유지하며 축소·긴 일기도 1페이지)
    · 🎤 읽어보기: Android Chrome 누적 transcript 중복 제거(mergeSpeechResults) · 🌞 Android 자동 다크모드 반전 방지(color-scheme only light) */
-const CACHE_VERSION = 'v28';
+const CACHE_VERSION = 'v29';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -47,6 +50,7 @@ const PRECACHE = [
   './diary/',
   './diary/app.js',
   './diary/apple-touch-icon.png',
+  './diary/auto-scene.js',
   './diary/favicon-32.png',
   './diary/fonts/Jua-subset.woff2',
   './diary/hangul-strokes.js',
@@ -56,6 +60,7 @@ const PRECACHE = [
   './diary/icon-512.png',
   './diary/index.html',
   './diary/manifest.json',
+  './diary/stroke-song.mp3',
   './hanja/',
   './hanja/game-h5.js',
   './hanja/game-h52.js',
