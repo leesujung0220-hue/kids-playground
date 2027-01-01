@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>📔 나의 그림일기</title>
+<meta name="description" content="매일 쓰는 나의 그림일기 — 크레파스 그림판·사진·날씨·기분과 함께 이 기기에 자동 저장되고, 백업·복원과 그림일기 카드 저장·인쇄까지 할 수 있는 무료 웹앱">
+<meta name="theme-color" content="#FBF3E2">
+<meta name="color-scheme" content="only light">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="그림일기">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" type="image/png" sizes="32x32" href="./favicon-32.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<style>
+/* ============================================================
+   나의 그림일기 — 따뜻한 크림 · 원고지 그림책 테마
+   color-scheme: only light (다크모드에서도 밝은 크림톤 고정)
+   ============================================================ */
+@font-face {
+  font-family: 'JuaDiary';
+  src: url('./fonts/Jua-subset.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+:root {
+  color-scheme: only light;
+  --bg: #FBF3E2;
+  --paper: #FFFDF7;
+  --paper2: #FFF8EB;
+  --ink: #2E261F;
+  --ink2: #3A2F25;
+  --muted: #7A6A57;
+  --line: #E8DAC0;
+  --line2: #D6C19D;
+  --shadow: #E3D0AD;
+  --orange: #E67E1F;
+  --orange-d: #B85E10;
+  --orange-t: #FFF1DC;
+  --orange-b: #F2BE86;
+  --pink: #D9534F;
+  --pink-d: #A63A37;
+  --teal: #1F7A6C;
+  --teal-d: #155C51;
+  --ok: #2E7D4F;
+  --ok-bg: #E6F5EB;
+  --ok-br: #A9D5B8;
+  --danger: #C7443A;
+  --danger-d: #95332B;
+  --f-head: 'JuaDiary', 'Jua', 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  --f-body: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+}
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html { margin: 0; padding: 0; background: #FBF3E2; -webkit-text-size-adjust: 100%; }
+html, body { overflow-x: clip; }
+body {
+  margin: 0; min-height: 100vh; min-height: 100dvh;
+  background-color: #FBF3E2;
+  background-image: radial-gradient(circle at 10% -4%, rgba(255,255,255,.65), transparent 42%), radial-gradient(circle at 94% 102%, rgba(240,167,60,.20), transparent 46%);
+  background-attachment: fixed;
+  color: var(--ink); font-family: var(--f-body); font-size: 16px; line-height: 1.5;
+}
+h1, h2, h3, h4 { font-family: var(--f-head); font-weight: 400; margin: 0; letter-spacing: -.01em; }
+p { margin: 0; }
+button { font-family: inherit; font-size: inherit; color: inherit; cursor: pointer; }
+button:disabled { cursor: default; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid #1B3A8C; outline-offset: 2px; }
+@keyframes pop { 0% { transform: scale(.82); } 60% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+.screen {
+  max-width: 760px; margin: 0 auto; min-width: 0;
+  padding: max(14px, env(safe-area-inset-top)) 14px max(64px, calc(env(safe-area-inset-bottom) + 44px));
+  display: flex; flex-direction: column; gap: 12px;
+}
+@media (min-width: 640px) {
+  .screen { padding-left: 22px; padding-right: 22px; gap: 14px; }
+}
+
+/* ---------- 공통 버튼 ---------- */
+.btn {
+  min-height: 48px; border-radius: 16px; border: 2px solid var(--line2); background: var(--paper);
+  padding: 8px 16px; font-family: var(--f-head); font-size: 17px; font-weight: 400; color: var(--ink);
+  box-shadow: 0 4px 0 var(--shadow); transition: transform .08s ease, box-shadow .08s ease;
+  touch-action: manipulation;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--shadow); }
+.btn:disabled { opacity: .45; box-shadow: none; }
+.btn.big { width: 100%; min-height: 56px; font-size: 20px; border-radius: 20px; }
+.btn.primary { background: linear-gradient(180deg, #F39A42, #E67E1F 62%, #DE7418); border-color: var(--orange-d); color: #FFFFFF; box-shadow: 0 4px 0 var(--orange-d), 0 8px 14px rgba(200,110,20,.16); text-shadow: 0 1px 0 rgba(120,60,0,.25); }
+.btn.primary:active { box-shadow: 0 1px 0 var(--orange-d); }
+.btn.accent { background: linear-gradient(180deg, #E9697E, #D9534F 62%, #CF4B55); border-color: var(--pink-d); color: #FFFFFF; box-shadow: 0 4px 0 var(--pink-d), 0 8px 14px rgba(190,70,80,.16); text-shadow: 0 1px 0 rgba(120,30,30,.25); }
+.btn.accent:active { box-shadow: 0 1px 0 var(--pink-d); }
+.btn.soft { background: var(--paper); color: #5B4A38; }
+.btn.danger { background: linear-gradient(180deg, #D65A4E, #C7443A); border-color: var(--danger-d); color: #FFFFFF; box-shadow: 0 4px 0 var(--danger-d); }
+.btn.danger-ghost { background: #FFF6F4; border-color: #E7B0A8; color: #A5301F; box-shadow: 0 4px 0 #E7B0A8; }
+.btn.danger-ghost:active { box-shadow: 0 1px 0 #E7B0A8; }
+
+.back-btn {
+  width: 46px; height: 46px; flex: 0 0 46px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper);
+  font-size: 21px; line-height: 1; color: #5D4A36; box-shadow: 0 3px 0 var(--shadow); display: grid; place-items: center; padding: 0;
+}
+.back-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--shadow); }
+.topbar { display: flex; align-items: center; gap: 9px; }
+.tb-text { flex: 1; min-width: 0; }
+.tb-title { font-family: var(--f-head); font-size: 21px; line-height: 1.2; color: #33261B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-sub { font-size: 12.5px; font-weight: 700; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+
+/* ============================================================
+   ① 홈 · 달력
+   ============================================================ */
+.home-head { padding-top: 4px; display: flex; flex-direction: column; gap: 9px; }
+.home-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.home-title { font-family: var(--f-head); font-size: clamp(23px, 6.6vw, 30px); color: #3A2A1E; line-height: 1.15; white-space: nowrap; }
+.icon-btn {
+  flex: 0 0 auto; display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 6px 12px; border-radius: 999px;
+  border: 2px solid var(--line); background: var(--paper); box-shadow: 0 3px 0 var(--shadow);
+  font-family: var(--f-head); font-size: 14.5px; color: #5B4A38; white-space: nowrap;
+}
+.icon-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--shadow); }
+.icon-btn .ib-emoji { font-size: 16px; line-height: 1; }
+.home-badges { display: flex; flex-wrap: wrap; gap: 7px; }
+.badge-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 5px 12px; border-radius: 999px;
+  border: 2px solid var(--line); background: var(--paper); box-shadow: 0 2px 0 var(--shadow);
+  font-size: 13.5px; font-weight: 800; color: var(--muted); white-space: nowrap;
+}
+.badge-pill b { font-family: var(--f-head); font-weight: 400; font-size: 17px; color: var(--orange-d); }
+.badge-streak { background: #FFF4E2; border-color: #F3CD9E; color: #8A4B10; }
+.badge-streak b { color: #C25E0C; }
+.badge-total { background: #EEF7F1; border-color: #BCDCC8; color: #35634A; }
+.badge-total b { color: #23744A; }
+
+.btn-today {
+  width: 100%; min-height: 62px; border-radius: 22px; border: 2px solid var(--orange-d);
+  background: linear-gradient(180deg, #F7A54A, #E67E1F 60%, #DB7216);
+  color: #FFFFFF; font-family: var(--f-head); font-size: clamp(20px, 5.6vw, 24px);
+  box-shadow: 0 5px 0 var(--orange-d), 0 12px 20px rgba(200,110,20,.20); text-shadow: 0 1px 0 rgba(120,60,0,.28);
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.btn-today:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--orange-d); }
+.btn-today .today-sub { display: inline-block; font-family: var(--f-body); font-size: 12px; font-weight: 800; opacity: .92; vertical-align: 2px; margin-left: 4px; }
+
+.cal-card { background: var(--paper); border: 2px solid var(--line); border-radius: 24px; padding: 10px 10px 14px; box-shadow: 0 4px 0 var(--shadow); }
+.cal-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 6px; }
+.cal-month { font-family: var(--f-head); font-size: 22px; color: #3A2A1E; text-align: center; flex: 1; min-width: 0; white-space: nowrap; }
+.cal-nav { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 999px; border: 2px solid var(--line); background: var(--paper2); font-size: 15px; color: #7A5B34; box-shadow: 0 2px 0 var(--shadow); padding: 0; }
+.cal-nav:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow); }
+.cal-nav:disabled { opacity: .28; box-shadow: none; }
+.cal-today-jump { border: 2px solid var(--orange-b); background: var(--orange-t); color: #8A4B10; font-family: var(--f-head); font-size: 13.5px; padding: 5px 10px; border-radius: 999px; min-height: 36px; box-shadow: 0 2px 0 var(--orange-b); white-space: nowrap; flex: 0 0 auto; }
+.cal-weekdays { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; font-size: 12.5px; font-weight: 800; color: var(--muted); padding: 2px 0 5px; }
+.cal-weekdays .sun { color: #D0483A; }
+.cal-weekdays .sat { color: #3B72B5; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+.cal-day {
+  position: relative; min-width: 0; aspect-ratio: 1 / 1.04; border-radius: 14px; border: 2px solid transparent; background: #FFF9EE;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 4px 0 0; font-family: inherit;
+  transition: transform .08s ease;
+}
+.cal-day:active { transform: scale(.94); }
+.cal-day.is-empty { background: transparent; border-color: transparent; pointer-events: none; visibility: hidden; }
+.cal-day.is-future { opacity: .32; pointer-events: none; }
+.cal-day .cal-num { font-size: 12.5px; font-weight: 800; line-height: 1.15; color: #5D4E3E; font-variant-numeric: tabular-nums; }
+.cal-day.is-sun .cal-num { color: #D0483A; }
+.cal-day.is-sat .cal-num { color: #3B72B5; }
+.cal-day .cal-stamp { font-size: clamp(18px, 5.2vw, 30px); line-height: 1.05; margin-top: 1px; }
+.cal-day.has-entry { background: #FFF1D8; border-color: #F3C98F; }
+.cal-day.is-today { border-color: var(--orange); background: #FFE7C9; box-shadow: 0 0 0 2px rgba(230,126,31,.20); }
+.cal-day.is-today .cal-num { color: var(--orange-d); font-weight: 900; }
+.cal-day.is-today .cal-num::after { content: ""; display: block; width: 14px; height: 3px; border-radius: 3px; background: var(--orange); margin: 1px auto 0; }
+.cal-day.is-today.has-entry .cal-num::after { display: none; }
+.cal-legend { margin: 8px 2px 0; font-size: 11.5px; font-weight: 700; color: #A08F79; text-align: center; }
+@media (min-width: 640px) {
+  .cal-day { aspect-ratio: auto; height: 78px; padding-top: 8px; border-radius: 16px; }
+  .cal-day .cal-num { font-size: 15px; }
+  .cal-day .cal-stamp { font-size: 30px; margin-top: 2px; }
+  .cal-grid { gap: 6px; }
+}
+
+.recent { display: flex; flex-direction: column; gap: 9px; }
+.sec-title { font-family: var(--f-head); font-size: 19px; color: #3A2A1E; margin: 2px 2px 0; }
+.recent-list { display: flex; flex-direction: column; gap: 9px; }
+.recent-item {
+  display: flex; align-items: center; gap: 11px; padding: 9px 11px; border-radius: 20px; border: 2px solid var(--line);
+  background: var(--paper); box-shadow: 0 3px 0 var(--shadow); text-align: left; width: 100%; font-family: inherit; color: inherit;
+  transition: transform .08s ease, box-shadow .08s ease;
+}
+.recent-item:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--shadow); }
+.recent-thumb { width: 62px; height: 62px; flex: 0 0 62px; border-radius: 14px; overflow: hidden; background: #FFF1D8; display: grid; place-items: center; font-size: 28px; border: 1.5px solid var(--line); }
+.recent-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.recent-info { flex: 1; min-width: 0; }
+.recent-title { display: block; font-family: var(--f-head); font-size: 17px; color: #33261B; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.25; }
+.recent-date { display: block; font-size: 12.5px; font-weight: 800; color: var(--muted); margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.recent-snip { display: block; font-size: 12.5px; color: #8B7A66; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+.recent-emoji { font-size: 21px; flex: 0 0 auto; }
+.empty-note { text-align: center; font-size: 14px; font-weight: 700; color: var(--muted); line-height: 1.6; padding: 18px 12px; background: var(--paper); border: 2px dashed var(--line2); border-radius: 20px; }
+.recent-more { text-align: center; font-size: 12px; font-weight: 700; color: #A08F79; }
+
+/* ============================================================
+   ② 일기 작성 · 편집
+   ============================================================ */
+.save-badge {
+  flex: 0 0 auto; font-size: 12.5px; font-weight: 800; padding: 6px 10px; border-radius: 999px;
+  background: var(--ok-bg); border: 1.5px solid var(--ok-br); color: #236B43; white-space: nowrap;
+}
+.save-badge.is-saving { background: #FFF4DE; border-color: #F0CE97; color: #8A5A12; }
+.save-badge.is-error { background: #FDEBE8; border-color: #E8ADA4; color: #A5301F; }
+.save-badge.pop { animation: pop .28s ease; }
+
+.chips-row { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; background: var(--paper); border: 2px solid var(--line); border-radius: 18px; padding: 7px 9px; }
+.chips-label { font-family: var(--f-head); font-size: 14.5px; color: #5D4A36; white-space: nowrap; flex: 0 0 auto; }
+.chips { display: flex; gap: 5px; flex-wrap: wrap; flex: 1 1 200px; min-width: 0; }
+.chip {
+  display: inline-flex; align-items: center; gap: 3px; min-height: 40px; padding: 5px 9px; border-radius: 999px;
+  border: 2px solid var(--line); background: var(--paper2); font-family: inherit; font-size: 13px; font-weight: 800; color: #5B4A38; white-space: nowrap;
+  transition: transform .08s ease;
+}
+.chip .chip-emoji { font-size: 17px; line-height: 1; }
+.chip:active { transform: scale(.95); }
+.chip.is-on { background: #FFE3BE; border-color: #E8923A; color: #7A3E08; box-shadow: inset 0 0 0 1px rgba(232,146,58,.35); transform: translateY(-1px); }
+
+.art-card { background: var(--paper); border: 2px solid var(--line); border-radius: 22px; padding: 10px; box-shadow: 0 4px 0 var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.art-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; background: #F6ECDA; border-radius: 16px; padding: 5px; }
+.art-tab { min-height: 44px; border-radius: 12px; border: 2px solid transparent; background: transparent; font-family: var(--f-head); font-size: 17px; color: #7A6A57; padding: 4px 8px; }
+.art-tab.is-on { background: var(--paper); border-color: var(--line2); color: #3A2A1E; box-shadow: 0 2px 0 var(--shadow); }
+
+.canvas-wrap { position: relative; border-radius: 18px; overflow: hidden; border: 2px solid var(--line2); background: #FFFDF7; box-shadow: inset 0 2px 6px rgba(120,80,30,.08); }
+#drawCanvas { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; touch-action: none; cursor: crosshair; background: #FFFDF7; }
+.canvas-hint { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 13px; font-weight: 800; color: #C3B198; pointer-events: none; text-align: center; white-space: nowrap; transition: opacity .2s; }
+.canvas-hint.is-hidden { opacity: 0; }
+
+.tool-label { display: block; font-size: 12px; font-weight: 800; color: var(--muted); margin: 0 2px 4px; }
+.sticker-list { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.sticker-btn { height: 40px; width: 100%; min-width: 0; border-radius: 12px; border: 2px solid var(--line); background: var(--paper2); font-size: 20px; line-height: 1; display: grid; place-items: center; padding: 0; }
+.sticker-btn.is-on { background: #FFE3BE; border-color: #E8923A; transform: translateY(-2px); box-shadow: 0 2px 0 #E8923A; }
+
+.palette { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 5px; }
+.color-btn { justify-self: center; width: 100%; max-width: 42px; aspect-ratio: 1; border-radius: 50%; border: 3px solid #FFFFFF; background: var(--c); padding: 0; box-shadow: 0 0 0 2px var(--line), 0 2px 0 2px rgba(90,60,20,.08); transition: transform .08s ease; }
+.color-btn:active { transform: scale(.9); }
+.color-btn.is-on { box-shadow: 0 0 0 3px #3A2A1E, 0 3px 0 2px rgba(90,60,20,.15); transform: scale(1.08); }
+
+.tool-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.tool-row .tool-btn { flex: 1 1 0; }
+.tool-btn {
+  min-height: 42px; min-width: 0; padding: 6px 4px; border-radius: 12px; border: 2px solid var(--line); background: var(--paper2);
+  font-family: inherit; font-size: 13.5px; font-weight: 800; color: #5B4A38; white-space: nowrap; transition: transform .08s ease;
+}
+.tool-btn:active { transform: translateY(1px); }
+.tool-btn.is-on { background: #FFE3BE; border-color: #E8923A; color: #7A3E08; box-shadow: 0 2px 0 #E8923A; }
+.size-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.size-row .tool-btn.is-on { background: #FFE3BE; border-color: #E8923A; color: #7A3E08; box-shadow: 0 2px 0 #E8923A; }
+
+.bg-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.bg-row .tool-label { margin: 0; flex: 0 0 auto; }
+.bg-list { display: flex; gap: 7px; flex-wrap: wrap; }
+.bg-btn { width: 32px; height: 32px; border-radius: 50%; border: 3px solid #FFFFFF; background: var(--c); padding: 0; box-shadow: 0 0 0 2px var(--line), 0 1px 0 2px rgba(90,60,20,.06); }
+.bg-btn.is-on { box-shadow: 0 0 0 3px #E8923A, 0 2px 0 2px rgba(90,60,20,.12); transform: scale(1.06); }
+
+.art-panel { display: flex; flex-direction: column; gap: 8px; }
+
+.photo-empty { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 24px 12px; text-align: center; color: var(--muted); font-weight: 700; background: #FFF9EE; border-radius: 16px; border: 2px dashed var(--line2); }
+.photo-empty p { font-size: 15px; }
+.photo-preview-wrap img { display: block; width: 100%; max-height: 430px; object-fit: contain; border-radius: 16px; background: #FFF9EE; border: 2px solid var(--line); }
+.photo-actions { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.photo-actions .btn { flex: 1 1 auto; min-height: 44px; font-size: 14.5px; padding: 6px 8px; border-radius: 14px; box-shadow: 0 3px 0 var(--shadow); }
+
+.writing { display: flex; flex-direction: column; gap: 8px; }
+.title-input {
+  width: 100%; font-family: var(--f-head); font-size: 21px; color: #33261B; padding: 11px 14px; border-radius: 16px;
+  border: 2px solid var(--line2); background: var(--paper); box-shadow: inset 0 2px 4px rgba(120,80,30,.06);
+}
+.title-input::placeholder { color: #B9A88F; }
+.body-input {
+  display: block; width: 100%; font-family: var(--f-body); font-size: 18px; line-height: 34px; color: #33291F;
+  padding: 8px 14px; border-radius: 16px; border: 2px solid var(--line2);
+  background-color: var(--paper);
+  background-image: repeating-linear-gradient(to bottom, transparent 0px, transparent 33px, #EFE2CB 33px, #EFE2CB 34px);
+  background-origin: padding-box; background-attachment: local;
+  box-shadow: inset 0 2px 4px rgba(120,80,30,.06); resize: none; min-height: 220px; overflow: hidden;
+}
+.body-input::placeholder { color: #B9A88F; }
+.prompt-bubble { background: #FFF1D8; border: 2px dashed #EAB673; border-radius: 16px; padding: 10px 12px; font-size: 15px; font-weight: 800; color: #6E4514; line-height: 1.5; word-break: keep-all; }
+.prompt-bubble b { font-family: var(--f-head); font-weight: 400; color: #A2560D; margin-right: 4px; }
+.write-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.write-tools .btn { flex: 1 1 140px; min-height: 46px; font-size: 16px; padding: 6px 10px; }
+.mic-status { text-align: center; font-size: 13.5px; font-weight: 800; color: #B0482C; padding: 2px 0; animation: blink 1.2s ease-in-out infinite; }
+
+.editor-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 2px; }
+.editor-actions .btn.danger-ghost { min-height: 46px; font-size: 16px; }
+.offline-note { font-size: 12px; font-weight: 700; color: #A08F79; text-align: center; }
+
+/* ============================================================
+   ③ 그림일기 카드 미리보기
+   ============================================================ */
+#printArea { width: 100%; }
+.diary-card {
+  position: relative; background: #FFFDF7; border: 2px solid #EADBC2; border-radius: 26px; padding: 22px 18px 16px;
+  box-shadow: 0 6px 0 #E6D5B8, 0 16px 30px rgba(120,80,30,.12);
+}
+.diary-card::before {
+  content: ""; position: absolute; top: -9px; left: 50%; transform: translateX(-50%) rotate(-2deg); width: 116px; height: 24px;
+  background: repeating-linear-gradient(45deg, #F7C98B 0 8px, #FBE2BC 8px 16px); opacity: .95; border-radius: 5px; box-shadow: 0 1px 2px rgba(120,80,30,.15);
+}
+.card-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; border-bottom: 2px dashed #E7D8BF; padding-bottom: 10px; margin-bottom: 12px; }
+.card-date { font-family: var(--f-head); font-size: 21px; color: #3A2A1E; }
+.card-tags { display: flex; gap: 5px; flex-wrap: wrap; }
+.card-tag { font-size: 13px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: #FFF1D8; border: 1.5px solid #F0CFA0; color: #7A4A12; white-space: nowrap; }
+.card-pic { margin: 2px 0 14px; border-radius: 18px; overflow: hidden; border: 2px solid #EDDFC7; background: #FFF8EA; }
+.card-pic img { display: block; width: 100%; height: auto; max-height: 440px; object-fit: contain; background: #FFF8EA; }
+.card-title { font-family: var(--f-head); font-size: 25px; color: #2E261F; line-height: 1.3; margin-bottom: 8px; word-break: keep-all; overflow-wrap: anywhere; }
+.card-body { font-size: 17.5px; line-height: 1.8; color: #3A2F25; white-space: pre-wrap; word-break: break-word; overflow-wrap: anywhere; }
+.card-empty { color: #A08F79; font-weight: 700; }
+.card-foot { margin-top: 16px; padding-top: 8px; border-top: 2px dashed #E7D8BF; text-align: center; font-size: 12px; font-weight: 800; color: #B29C80; letter-spacing: .02em; }
+.preview-actions { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.preview-actions .btn.soft { min-height: 48px; font-size: 16px; }
+
+/* ============================================================
+   ④ 백업 · 설정
+   ============================================================ */
+.notice { background: #FFF6E4; border: 2px solid #F1D3A2; border-radius: 18px; padding: 12px 14px; font-size: 14px; font-weight: 700; line-height: 1.6; color: #6B4A1C; word-break: keep-all; }
+.bk-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.bk-stat { background: var(--paper); border: 2px solid var(--line); border-radius: 16px; padding: 9px 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.bk-stat span { font-size: 12px; font-weight: 800; color: var(--muted); }
+.bk-stat b { font-family: var(--f-head); font-weight: 400; font-size: 16.5px; color: #3A2A1E; overflow-wrap: anywhere; }
+.bk-hint { font-size: 12.5px; color: var(--muted); text-align: center; margin: -4px 0 0; font-weight: 600; }
+.restore-preview { background: #EEF7F0; border: 2px solid #BFDCC8; border-radius: 18px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.restore-preview h3 { font-family: var(--f-head); font-weight: 400; font-size: 18px; color: #23553A; }
+.restore-preview p { font-size: 13.5px; font-weight: 700; color: #3D5B4A; line-height: 1.55; word-break: keep-all; }
+.restore-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 2px; }
+.restore-btns .btn { min-height: 48px; font-size: 16px; border-radius: 14px; }
+.bk-danger { border-top: 2px dashed var(--line); padding-top: 12px; margin-top: 2px; display: flex; flex-direction: column; gap: 8px; }
+.bk-danger-title { font-family: var(--f-head); font-size: 16px; color: #8A4B10; }
+
+/* ---------- 확인 대화상자 ---------- */
+.overlay { position: fixed; inset: 0; z-index: 60; background: rgba(46,38,31,.48); display: flex; align-items: center; justify-content: center; padding: 20px; }
+.confirm-box { width: 100%; max-width: 360px; background: var(--paper); border: 2px solid var(--line2); border-radius: 24px; padding: 20px 18px 16px; box-shadow: 0 8px 0 #D9C5A2, 0 22px 40px rgba(60,40,10,.3); text-align: center; animation: pop .2s ease; }
+.confirm-emoji { font-size: 40px; line-height: 1; }
+.confirm-box h3 { font-family: var(--f-head); font-weight: 400; font-size: 21px; margin: 8px 0 6px; color: #33261B; }
+.confirm-box p { font-size: 14px; font-weight: 700; color: var(--muted); line-height: 1.6; white-space: pre-line; word-break: keep-all; }
+.confirm-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.confirm-btns .btn { min-height: 48px; font-size: 17px; }
+
+/* ---------- 토스트 ---------- */
+.toast {
+  position: fixed; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 14px)); transform: translate(-50%, 16px); z-index: 80;
+  background: #33291F; color: #FFF8EC; font-size: 14px; font-weight: 800; padding: 12px 18px; border-radius: 999px;
+  box-shadow: 0 8px 20px rgba(0,0,0,.25); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease;
+  max-width: calc(100vw - 32px); text-align: center; line-height: 1.4; white-space: normal;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============================================================
+   인쇄 / PDF — 그림일기 카드 한 장만 깔끔하게
+   ============================================================ */
+@media print {
+  @page { size: A4 portrait; margin: 12mm; }
+  html, body { background: #FFFFFF !important; min-height: 0 !important; }
+  .no-print { display: none !important; }
+  #toast, #confirmOverlay { display: none !important; }
+  #screen-calendar, #screen-editor, #screen-backup { display: none !important; }
+  #screen-preview { display: block !important; max-width: none !important; padding: 0 !important; margin: 0 !important; }
+  #screen-preview[hidden] { display: none !important; }
+  #printArea { padding: 0 !important; margin: 0 !important; }
+  .diary-card { box-shadow: none !important; border-radius: 18px !important; border: 2px solid #D9C7A7 !important; width: 100% !important; padding: 18px 16px 14px !important; break-inside: avoid; page-break-inside: avoid; }
+  .diary-card::before { display: none !important; }
+  .card-pic img { max-height: 118mm !important; object-fit: contain !important; }
+  * { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ================= ① 홈 / 달력 ================= -->
+  <section class="screen" id="screen-calendar" data-screen="calendar" aria-label="홈 달력">
+    <header class="home-head">
+      <div class="home-title-row">
+        <h1 class="home-title">📔 나의 그림일기</h1>
+        <button class="icon-btn" id="btnBackup" type="button" aria-label="백업 · 설정 열기"><span class="ib-emoji" aria-hidden="true">💾</span> 백업·설정</button>
+      </div>
+      <div class="home-badges">
+        <span class="badge-pill badge-streak" id="badgeStreak">🔥 연속 <b id="streakNum">0</b>일</span>
+        <span class="badge-pill badge-total" id="badgeTotal">📚 총 <b id="totalNum">0</b>편</span>
+      </div>
+    </header>
+
+    <button class="btn-today" id="btnTodayWrite" type="button">✏️ 오늘 일기 쓰기</button>
+
+    <section class="cal-card" aria-label="일기 달력">
+      <div class="cal-top">
+        <button class="cal-nav" id="calPrev" type="button" aria-label="이전 달">◀</button>
+        <div class="cal-month" id="calMonth">2027년 1월</div>
+        <button class="cal-today-jump" id="calTodayJump" type="button" hidden>오늘</button>
+        <button class="cal-nav" id="calNext" type="button" aria-label="다음 달">▶</button>
+      </div>
+      <div class="cal-weekdays" aria-hidden="true">
+        <span class="sun">일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span class="sat">토</span>
+      </div>
+      <div class="cal-grid" id="calGrid"></div>
+      <p class="cal-legend">일기를 쓴 날에는 그날의 기분 도장이 찍혀요!</p>
+    </section>
+
+    <section class="recent" aria-label="최근 일기">
+      <h2 class="sec-title">📖 최근 일기</h2>
+      <div class="recent-list" id="recentList"></div>
+      <p class="empty-note" id="recentEmpty" hidden>아직 쓴 일기가 없어요.<br>오늘부터 첫 그림일기를 써 볼까요? ✏️</p>
+      <p class="recent-more" id="recentMore" hidden></p>
+    </section>
+  </section>
+
+  <!-- ================= ② 일기 작성 · 편집 ================= -->
+  <section class="screen" id="screen-editor" data-screen="editor" aria-label="일기 쓰기" hidden>
+    <header class="topbar">
+      <button class="back-btn" id="btnEdBack" type="button" aria-label="달력으로 돌아가기">←</button>
+      <div class="tb-text">
+        <div class="tb-title" id="edDateTitle">오늘</div>
+        <div class="tb-sub" id="edDateSub"></div>
+      </div>
+      <span class="save-badge" id="saveBadge" hidden>✓ 저장됨</span>
+    </header>
+
+    <div class="chips-row">
+      <span class="chips-label">☀️ 날씨</span>
+      <div class="chips" id="weatherChips" role="group" aria-label="오늘 날씨"></div>
+    </div>
+    <div class="chips-row">
+      <span class="chips-label">😊 기분</span>
+      <div class="chips" id="moodChips" role="group" aria-label="오늘 기분"></div>
+    </div>
+
+    <div class="art-card">
+      <div class="art-tabs" role="tablist" aria-label="그림 또는 사진">
+        <button class="art-tab is-on" id="tabDraw" type="button" role="tab" aria-selected="true">🎨 그림판</button>
+        <button class="art-tab" id="tabPhoto" type="button" role="tab" aria-selected="false">📷 사진</button>
+      </div>
+
+      <!-- 그림판 -->
+      <div class="art-panel" id="panelDraw" role="tabpanel" aria-label="그림판">
+        <div class="canvas-wrap" id="canvasWrap">
+          <canvas id="drawCanvas" width="1024" height="768" aria-label="그림 그리는 곳"></canvas>
+          <span class="canvas-hint" id="canvasHint">손가락으로 그려 보세요! 🖍️</span>
+        </div>
+
+        <div>
+          <span class="tool-label">스티커 — 붙이고 싶은 곳을 톡!</span>
+          <div class="sticker-list" id="stickerList"></div>
+        </div>
+
+        <div class="palette" id="palette" role="group" aria-label="크레파스 색"></div>
+
+        <div class="tool-row">
+          <button class="tool-btn is-on" id="toolPen" type="button">🖍️ 크레파스</button>
+          <button class="tool-btn" id="toolEraser" type="button">🧽 지우개</button>
+        </div>
+        <div class="size-row" id="sizeGroup" role="group" aria-label="선 굵기"></div>
+        <div class="tool-row">
+          <button class="tool-btn" id="btnUndo" type="button">↶ 실행취소</button>
+          <button class="tool-btn" id="btnClear" type="button">🗑 전체 지우기</button>
+        </div>
+
+        <div class="bg-row">
+          <span class="tool-label">종이색</span>
+          <div class="bg-list" id="bgList" role="group" aria-label="종이색"></div>
+        </div>
+      </div>
+
+      <!-- 사진 -->
+      <div class="art-panel" id="panelPhoto" role="tabpanel" aria-label="사진" hidden>
+        <div class="photo-empty" id="photoEmpty">
+          <p>📷 사진을 골라 일기에 붙여 보세요!</p>
+          <button class="btn primary" id="btnPickPhoto" type="button">📷 사진 고르기</button>
+        </div>
+        <input type="file" id="photoInput" accept="image/*" hidden>
+        <div class="photo-preview-wrap" id="photoPreviewWrap" hidden>
+          <img id="photoPreview" alt="일기에 붙일 사진">
+          <div class="photo-actions">
+            <button class="btn soft" id="btnRotatePhoto" type="button">🔄 돌리기</button>
+            <button class="btn soft" id="btnChangePhoto" type="button">📷 다른 사진</button>
+            <button class="btn soft danger-ghost" id="btnDeletePhoto" type="button">🗑 사진 빼기</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="writing">
+      <input class="title-input" id="titleInput" type="text" placeholder="제목 (예: 놀이터에서)" maxlength="60" autocomplete="off" enterkeyhint="next">
+      <div class="prompt-bubble" id="promptBubble" hidden><b>🎲 오늘의 글감</b><span id="promptText"></span></div>
+      <textarea class="body-input" id="bodyInput" placeholder="오늘 무슨 일이 있었나요?" rows="6" spellcheck="false"></textarea>
+      <div class="write-tools">
+        <button class="btn soft" id="btnDice" type="button">🎲 오늘의 글감 뽑기</button>
+        <button class="btn soft" id="btnMic" type="button" hidden>🎤 말로 쓰기</button>
+      </div>
+      <div class="mic-status" id="micStatus" hidden>🎤 듣고 있어요… 편하게 말해 보세요!</div>
+    </div>
+
+    <div class="editor-actions">
+      <button class="btn primary big" id="btnSave" type="button">✓ 저장하기</button>
+      <button class="btn accent big" id="btnPreview" type="button">🖼️ 그림일기 카드로 보기</button>
+      <button class="btn danger-ghost" id="btnDelete" type="button" hidden>🗑 이 일기 지우기</button>
+    </div>
+  </section>
+
+  <!-- ================= ③ 그림일기 카드 보기 ================= -->
+  <section class="screen" id="screen-preview" data-screen="preview" aria-label="그림일기 카드" hidden>
+    <header class="topbar no-print">
+      <button class="back-btn" id="btnPvBack" type="button" aria-label="일기로 돌아가기">←</button>
+      <div class="tb-text">
+        <div class="tb-title">🖼️ 그림일기 카드</div>
+        <div class="tb-sub">한 장으로 예쁘게 보기</div>
+      </div>
+    </header>
+
+    <div id="printArea">
+      <article class="diary-card" id="diaryCard" aria-label="그림일기 카드">
+        <div class="card-head">
+          <div class="card-date" id="pvDate"></div>
+          <div class="card-tags" id="pvTags"></div>
+        </div>
+        <div class="card-pic" id="pvPicWrap" hidden><img id="pvPic" alt="그림일기 그림"></div>
+        <h2 class="card-title" id="pvTitle" hidden></h2>
+        <div class="card-body" id="pvBody"></div>
+        <div class="card-foot">📔 나의 그림일기</div>
+      </article>
+    </div>
+
+    <div class="preview-actions no-print">
+      <button class="btn primary big" id="btnSavePng" type="button">📸 그림일기 이미지 저장(PNG)</button>
+      <button class="btn accent big" id="btnPrint" type="button">🖨️ 인쇄 / PDF</button>
+      <button class="btn soft" id="btnPvEdit" type="button">✏️ 이어서 고치기</button>
+    </div>
+  </section>
+
+  <!-- ================= ④ 백업 · 복원 · 설정 ================= -->
+  <section class="screen" id="screen-backup" data-screen="backup" aria-label="백업과 설정" hidden>
+    <header class="topbar">
+      <button class="back-btn" id="btnBkBack" type="button" aria-label="달력으로 돌아가기">←</button>
+      <div class="tb-text">
+        <div class="tb-title">💾 백업 · 설정</div>
+        <div class="tb-sub">일기를 안전하게 지켜요</div>
+      </div>
+    </header>
+
+    <p class="notice">일기는 이 기기 안에 안전하게 저장돼요. 기기를 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일로 저장해 두세요!</p>
+
+    <div class="bk-stats">
+      <div class="bk-stat"><span>쓰고 있는 일기</span><b id="bkCount">0편</b></div>
+      <div class="bk-stat"><span>마지막 백업</span><b id="bkLast">아직 없음</b></div>
+    </div>
+
+    <button class="btn primary big" id="btnBackupSave" type="button">💾 전체 백업 저장 (JSON)</button>
+    <p class="bk-hint">글·날씨·기분·그림·사진이 모두 파일 하나에 담겨요.</p>
+
+    <button class="btn accent big" id="btnBackupLoad" type="button">📂 백업 불러오기 (JSON)</button>
+    <input type="file" id="restoreInput" accept=".json,application/json" hidden>
+    <div class="restore-preview" id="restorePreview" hidden></div>
+
+    <div class="bk-danger">
+      <div class="bk-danger-title">🧹 처음부터 다시 쓰고 싶다면</div>
+      <button class="btn danger-ghost big" id="btnClearAll" type="button">전체 일기 지우기</button>
+    </div>
+  </section>
+</div>
+
+<!-- 확인 대화상자 -->
+<div class="overlay" id="confirmOverlay" hidden>
+  <div class="confirm-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMsg">
+    <div class="confirm-emoji" id="confirmEmoji" aria-hidden="true">🤔</div>
+    <h3 id="confirmTitle"></h3>
+    <p id="confirmMsg"></p>
+    <div class="confirm-btns">
+      <button class="btn soft" id="confirmCancel" type="button">취소</button>
+      <button class="btn danger" id="confirmOk" type="button">확인</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="./app.js"></script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('../sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
