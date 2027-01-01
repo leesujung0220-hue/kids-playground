@@ -334,6 +334,37 @@ button:disabled { cursor: default; }
 .grid-chip .gc-sub { font-size: 10.5px; font-weight: 800; opacity: .78; }
 .hand-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 2px 6px; }
 .guide-chip.is-on { background: linear-gradient(90deg,#FFD9E2,#FFE0C4,#FFF4B8,#D8F1C9,#D2EAFA); border-color: #E8923A; color: #4A3A2A; box-shadow: inset 0 0 0 1px rgba(232,146,58,.35); }
+.sub-panel.compact { gap: 6px; padding: 7px 8px; }
+.sub-panel.compact .opt-label { font-size: 12.5px; line-height: 32px; }
+.sub-panel.compact .opt-row { align-items: flex-start; gap: 5px; }
+.sub-panel.compact .opt-chips { gap: 4px; flex: 1 1 180px; }
+.sub-panel.compact .chip { min-height: 32px; padding: 3px 8px; font-size: 12.5px; gap: 2px; }
+.sub-panel.compact .chip .chip-emoji { font-size: 14px; }
+.sub-panel.compact .grid-chip { padding: 2px 6px; }
+.sub-panel.compact .grid-chip .gc-name { font-size: 12.5px; }
+.sub-panel.compact .grid-chip .gc-sub { font-size: 10px; }
+.sub-panel.compact .tool-btn { min-height: 32px; padding: 3px 7px; font-size: 12.5px; border-radius: 10px; }
+.sub-panel.compact .tool-label { font-size: 11.5px; margin-bottom: 3px; }
+.sub-panel.compact .tool-label.tight { margin: 0; font-size: 12px; font-weight: 800; color: var(--muted); line-height: 32px; }
+.sub-panel.compact .sticker-list { gap: 4px; }
+.sub-panel.compact .sticker-btn { height: 32px; font-size: 17px; border-radius: 10px; }
+.sub-panel.compact .palette { gap: 4px; }
+.sub-panel.compact .color-btn { max-width: 30px; border-width: 2px; }
+.sub-panel.compact .bg-list { gap: 5px; }
+.sub-panel.compact .bg-btn { width: 26px; height: 26px; border-width: 2px; }
+.sub-panel.compact .field-note { margin-top: 1px; }
+.tool-line { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; min-width: 0; }
+.tool-line .palette { flex: 0 0 auto; display: grid; gap: 4px; padding: 0 1px; }
+.tool-line .palette.hand-palette { grid-template-columns: repeat(4, 30px); }
+.tool-line .palette.eight { grid-template-columns: repeat(8, 28px); }
+.tool-line .tool-row { flex: 0 0 auto; gap: 4px; }
+.tool-line .tool-row.tight .tool-btn { flex: 0 0 auto; }
+.tool-line .size-row { flex: 0 0 auto; display: flex; gap: 4px; }
+.tool-line .size-row .tool-btn { flex: 0 0 auto; }
+.tool-line .bg-row { flex: 0 0 auto; gap: 5px; flex-wrap: nowrap; }
+.tool-line .btn.mini { flex: 0 0 auto; min-height: 32px; padding: 3px 10px; font-size: 12.5px; border-radius: 10px; box-shadow: 0 2px 0 var(--shadow); font-family: var(--f-head); }
+.tool-line .btn.mini:active { transform: translateY(2px); box-shadow: 0 0 0 var(--shadow); }
+
 .sheet-mood-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; flex-wrap: wrap; }
 .sheet-mood-row .chips-label { font-family: var(--f-head); font-size: 14.5px; color: #2E261F; white-space: nowrap; flex: 0 0 auto; }
 
@@ -577,7 +608,7 @@ button:disabled { cursor: default; }
             </div>
           </div>
           <div class="legacy-body" id="legacyBody" hidden></div>
-          <div class="sub-panel">
+          <div class="sub-panel compact">
             <div class="opt-row">
               <span class="opt-label">라벨</span>
               <div class="opt-chips" id="useGuideChips" role="group" aria-label="언제·어디서 라벨">
@@ -585,29 +616,28 @@ button:disabled { cursor: default; }
               </div>
             </div>
             <div class="opt-row">
-              <span class="opt-label">눈금 종이</span>
+              <span class="opt-label">눈금</span>
               <div class="opt-chips" id="handPaperChips" role="group" aria-label="눈금 종이"></div>
             </div>
             <div class="opt-row" id="handGridRow">
               <span class="opt-label">칸 크기</span>
               <div class="opt-chips" id="handGridChips" role="group" aria-label="한 칸 크기와 글자수"></div>
             </div>
-            <div class="palette hand-palette" id="handPalette" role="group" aria-label="펜 색"></div>
-            <div class="tool-row">
-              <button class="tool-btn is-on" id="handPen" type="button">✏️ 연필</button>
-              <button class="tool-btn" id="handEraser" type="button">🧽 지우개</button>
-            </div>
-            <div class="size-row" id="handSizeGroup" role="group" aria-label="글씨 굵기"></div>
-            <div class="tool-row">
-              <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
-              <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
+            <div class="tool-line">
+              <div class="palette hand-palette" id="handPalette" role="group" aria-label="펜 색"></div>
+              <div class="tool-row tight">
+                <button class="tool-btn is-on" id="handPen" type="button">✏️ 연필</button>
+                <button class="tool-btn" id="handEraser" type="button">🧽 지우개</button>
+              </div>
+              <div class="size-row tight" id="handSizeGroup" role="group" aria-label="글씨 굵기"></div>
+              <div class="tool-row tight">
+                <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
+                <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
+              </div>
+              <button class="btn soft mini" id="btnDice" type="button">🎲 오늘의 글감</button>
             </div>
             <div class="field-note" id="fieldNote">✏️ 지금 쓰는 칸: 원고지</div>
           </div>
-        </div>
-
-        <div class="write-tools">
-          <button class="btn soft" id="btnDice" type="button">🎲 오늘의 글감 뽑기</button>
         </div>
       </div>
 
@@ -631,7 +661,7 @@ button:disabled { cursor: default; }
                 </div>
               </div>
               <div class="dh-rec" id="dhRec" hidden></div>
-              <input class="dh-search" id="dhSearch" type="search" placeholder="그림 찾기 (예: 하마)" autocomplete="off" aria-label="그림 주제 찾기">
+              <input class="dh-search" id="dhSearch" type="search" inputmode="none" placeholder="그림 찾기 (예: 하마)" autocomplete="off" aria-label="그림 주제 찾기">
               <div class="dh-topics" id="dhTopics" role="group" aria-label="그림 주제 고르기"></div>
               <div class="dh-scenes" id="dhScenes" role="group" aria-label="장면 예시"></div>
               <div class="step-cards" id="stepCards" hidden></div>
@@ -643,26 +673,27 @@ button:disabled { cursor: default; }
               <span class="canvas-hint" id="canvasHint">손가락으로 그려 보세요! 🖍️</span>
             </div>
 
-            <div class="sub-panel">
+            <div class="sub-panel compact">
               <div>
                 <span class="tool-label">스티커 — 붙이고 싶은 곳을 톡!</span>
                 <div class="sticker-list" id="stickerList"></div>
               </div>
-
-              <div class="palette" id="palette" role="group" aria-label="크레파스 색"></div>
-
-              <div class="tool-row">
-                <button class="tool-btn is-on" id="toolPen" type="button">🖍️ 크레파스</button>
-                <button class="tool-btn" id="toolEraser" type="button">🧽 지우개</button>
+              <div class="tool-line">
+                <div class="palette eight" id="palette" role="group" aria-label="크레파스 색"></div>
               </div>
-              <div class="size-row" id="sizeGroup" role="group" aria-label="선 굵기"></div>
-              <div class="tool-row">
-                <button class="tool-btn" id="btnUndo" type="button">↶ 실행취소</button>
-                <button class="tool-btn" id="btnClear" type="button">🗑 전체 지우기</button>
+              <div class="tool-line">
+                <div class="tool-row tight">
+                  <button class="tool-btn is-on" id="toolPen" type="button">🖍️ 크레파스</button>
+                  <button class="tool-btn" id="toolEraser" type="button">🧽 지우개</button>
+                </div>
+                <div class="size-row tight" id="sizeGroup" role="group" aria-label="선 굵기"></div>
+                <div class="tool-row tight">
+                  <button class="tool-btn" id="btnUndo" type="button">↶ 실행취소</button>
+                  <button class="tool-btn" id="btnClear" type="button">🗑 전체 지우기</button>
+                </div>
               </div>
-
-              <div class="bg-row">
-                <span class="tool-label">종이색</span>
+              <div class="tool-line">
+                <span class="tool-label tight">종이색</span>
                 <div class="bg-list" id="bgList" role="group" aria-label="종이색"></div>
                 <button class="tool-btn grid-toggle" id="btnDrawGrid" type="button" aria-pressed="false" title="모눈 종이">⊞ 모눈</button>
               </div>
