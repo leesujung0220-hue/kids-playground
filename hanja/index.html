@@ -105,6 +105,18 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
 .cal-quick:active { transform: translateY(2px); }
 .cal-quick.sm { min-height: 38px; font-size: 13px; padding: 0 11px; margin-left: 0; border-color: var(--border); background: var(--surface); color: var(--ink); box-shadow: 0 3px 0 var(--border); }
 
+/* 하루 글자 수 선택 칩 (5·10·15·20개) */
+.size-pick { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 0 10px 10px; }
+.size-pick-label { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; font-weight: 400; color: #5E3F05; margin-right: 1px; white-space: nowrap; }
+.size-chip { flex: 1 1 0; min-width: 54px; min-height: 46px; padding: 0 6px; border-radius: 14px; border: 2px solid rgba(51,36,10,0.30); background: rgba(255,251,240,0.88); color: #33240A; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 17px; font-weight: 400; cursor: pointer; box-shadow: 0 3px 0 rgba(51,36,10,0.22); white-space: nowrap; }
+.size-chip.active { background: #3B4A44; border-color: #3B4A44; color: #FFFBF0; box-shadow: 0 3px 0 #26322E; }
+.size-chip:active { transform: translateY(2px); }
+.primary-range { font-size: 12.5px; font-weight: 800; line-height: 1.35; color: #5E3F05; }
+.round-done { background: #FFF3CF; border: 2px solid #E9C25A; border-radius: 18px; padding: 12px 10px; text-align: center; display: flex; flex-direction: column; gap: 4px; }
+.round-done-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 23px; color: #7A5200; }
+.round-done-sub { font-size: 13.5px; font-weight: 700; color: #7A5200; line-height: 1.4; }
+.next-hint { font-size: 13px; font-weight: 700; color: var(--muted); text-align: center; }
+
 .review-pill { min-height: 44px; border-radius: 16px; border: 2px solid #E9C25A; background: #FFF3CF; color: #6E4A00; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; cursor: pointer; padding: 6px 14px; box-shadow: 0 4px 0 #E2C170; text-align: center; }
 .review-pill:active { transform: translateY(2px); }
 .review-pill[hidden] { display: none; }
@@ -598,7 +610,7 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
     <header class="hero">
       <div>
         <h1>한자 놀이터</h1>
-        <p>8급 ~ 5급 · 7급수 500자 · 매일 오늘의 한자</p>
+        <p>8급 ~ 5급 · 7급수 500자 · 하루 5·10·15·20자 선택</p>
       </div>
       <div class="hero-stats">
         <div class="pill-stars" aria-label="모은 별 합계">⭐ <span data-total-stars>0</span></div>
@@ -615,12 +627,20 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
           <span class="primary-body">
             <span class="primary-title">오늘의 한자 <span class="plan-chip" id="homeTodayChip">5문제</span></span>
             <span class="primary-sub" id="homeTodaySub">오늘의 한자: 뜻과 음 맞히기 5문제</span>
+            <span class="primary-range" id="homeTodayRange">현재 1~5번 / 총 500자 (남은 일수: 선택 글자 수 기준 약 100일)</span>
             <span class="primary-meta" id="todayMeta">오늘 출석 전 · 출석 0일 · 연속 0일</span>
           </span>
           <span class="arrow" aria-hidden="true">→</span>
         </button>
+        <div class="size-pick" id="sizePick" role="group" aria-label="하루에 할 글자 수 선택">
+          <span class="size-pick-label">하루 글자 수</span>
+          <button type="button" class="size-chip active" data-size="5" aria-pressed="true">5개</button>
+          <button type="button" class="size-chip" data-size="10" aria-pressed="false">10개</button>
+          <button type="button" class="size-chip" data-size="15" aria-pressed="false">15개</button>
+          <button type="button" class="size-chip" data-size="20" aria-pressed="false">20개</button>
+        </div>
         <div class="daily-foot">
-          <span class="grade-badge" id="homeTodayBadge">1/1</span>
+          <span class="grade-badge" id="homeTodayBadge">1~5번</span>
           <span class="miss-badge" id="homeMissed" hidden>안 한 날 0일</span>
           <button type="button" class="cal-quick" id="openCalFromHome">🗓 출석부 · 학습 보고</button>
         </div>
@@ -710,7 +730,7 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
     <button type="button" class="stk-home-btn" id="openStickers">🧸 스티커 도감 <span id="stkCountHome">0/46</span></button>
 
     <div class="tip-box">
-      <strong>오늘의 한자</strong> 5문제를 다 풀면 <strong>출석 도장 ★</strong>이 찍히고 +1점! 첫 시도에 맞히면 <strong>+1점</strong>, 틀리면 0점이에요. 틀린 한자는 바로 <strong>오답 모아 풀기</strong>에 저장되고, <strong>첫 시도에 맞혀야</strong> 오답 노트에서 지워져요. 급수 카드를 누르면 분야(숫자·자연·사람 등)를 고르고 맞히기·찾기·카드·획순으로 놀 수 있어요. 게임에서 별을 모으면 별 하나마다 +1점, <strong>1,000점</strong>마다 <strong>축하 티켓</strong>이 나와요. 게임 안에서는 왼쪽 위 <strong>← 홈</strong> 버튼으로 돌아오고, <strong>🗓 출석부</strong>에서 날짜를 누르면 그날 학습 보고를 볼 수 있어요.
+      <strong>오늘의 한자</strong>는 하루 <strong>5·10·15·20개</strong> 중 골라서 할 수 있어요. 한 세트를 다 풀면 <strong>출석 도장 ★</strong>이 찍히고 +1점! 완료 화면의 <strong>다음 N글자 이어서 하기 →</strong>를 누르면 같은 날에도 10개·20개·원하는 만큼 다음 글자로 계속 나가요. 첫 시도에 맞히면 <strong>+1점</strong>, 틀리면 0점이에요. 틀린 한자는 바로 <strong>오답 모아 풀기</strong>에 저장되고, <strong>첫 시도에 맞혀야</strong> 오답 노트에서 지워져요. 급수 카드를 누르면 분야(숫자·자연·사람 등)를 고르고 맞히기·찾기·카드·획순으로 놀 수 있어요. 게임에서 별을 모으면 별 하나마다 +1점, <strong>1,000점</strong>마다 <strong>축하 티켓</strong>이 나와요. 게임 안에서는 왼쪽 위 <strong>← 홈</strong> 버튼으로 돌아오고, <strong>🗓 출석부</strong>에서 날짜를 누르면 그날 학습 보고를 볼 수 있어요.
     </div>
   </section>
 
@@ -2141,7 +2161,7 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
   var quiz = {
     mode: 'today', items: [], idx: 0, solved: false, wrong: -1, qWrong: false,
     wrongPicks: {}, firstTry: 0, awarded: false, token: 0,
-    runWrong: [], graduated: 0, backTo: 'home'
+    runWrong: [], graduated: 0, backTo: 'home', startCursor: 0, roundDone: false
   };
 
   function cancelAutoMove() {
@@ -2151,25 +2171,60 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
     hidePop();
   }
 
-  /* ---------- 오늘의 한자: 날짜마다 5글자 ---------- */
-  function utcDayNum(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000); }
-  /* 하루 5글자 — 시작일(첫 기록이 있는 날)을 Day 1로 두고 500자를 차례대로 돈다 (100일이면 한 바퀴) */
-  function todayDayIdx() {
-    var d = diffDays(todayDate(), startDate());
-    return (isFinite(d) && d > 0) ? Math.floor(d) : 0;
+  /* ---------- 오늘의 한자: 진도 커서(hj_cursor)부터 하루 글자 수(hj_daily_size)만큼 ---------- */
+  var DAILY_SIZES = [5, 10, 15, 20];
+  var DAILY_DEFAULT = 5;
+  /* 읽기만 한다 — 저장된 값이 없을 땐 기본값(5 / 0)을 쓰고, 초기 로드에서 쓰지 않는다. */
+  function dailySize() {
+    var n = Number(getLS(P + 'daily_size'));
+    return DAILY_SIZES.indexOf(n) >= 0 ? n : DAILY_DEFAULT;
+  }
+  function setDailySize(n) {
+    n = Number(n);
+    if (DAILY_SIZES.indexOf(n) < 0) return false;
+    setLS(P + 'daily_size', String(n));
+    return true;
+  }
+  function cursorPos() {
+    var total = HANJA_ALL.length || 500, n = Number(getLS(P + 'cursor'));
+    if (!isFinite(n) || n < 0) return 0;
+    n = Math.floor(n);
+    return n >= total ? 0 : n;
+  }
+  function setCursorPos(n) {
+    var total = HANJA_ALL.length || 500;
+    n = Math.floor(Number(n));
+    if (!isFinite(n) || n < 0) n = 0;
+    n = n % total;
+    setLS(P + 'cursor', String(n));
+    return n;
+  }
+  function setLengthAt(cur, size) {
+    var total = HANJA_ALL.length || 500;
+    return Math.max(0, Math.min(size, total - cur));
   }
   function todayChars() {
-    var n = HANJA_ALL.length, out = [], i;
-    if (!n) return out;
-    var base = ((todayDayIdx() * 5) % n + n) % n;
-    for (i = 0; i < 5; i++) out.push(HANJA_ALL[(base + i) % n]);
+    var total = HANJA_ALL.length, out = [], i;
+    if (!total) return out;
+    var cur = cursorPos(), len = setLengthAt(cur, dailySize());
+    for (i = 0; i < len; i++) out.push(HANJA_ALL[(cur + i) % total]);
     return out;
   }
   function todayItems() {
-    var di = todayDayIdx(), cs = todayChars(), out = [], i;
-    for (i = 0; i < cs.length; i++) out.push(hanjaQuestionObj(cs[i], i % 2, (di * 7919 + i * 104729 + 17) >>> 0));
+    var cur = cursorPos(), cs = todayChars(), out = [], i;
+    for (i = 0; i < cs.length; i++) out.push(hanjaQuestionObj(cs[i], (cur + i) % 2, (cur * 7919 + i * 104729 + 17) >>> 0));
     return out;
   }
+  function rangeText(cur, len) {
+    if (!len) return '';
+    return (cur + 1) + '~' + (cur + len) + '번';
+  }
+  function rangeLabelAt(cur, size) {
+    var total = HANJA_ALL.length || 500, len = setLengthAt(cur, size);
+    var days = Math.max(1, Math.ceil((total - cur) / size));
+    return '현재 ' + rangeText(cur, len) + ' / 총 ' + total + '자 (남은 일수: 선택 글자 수 기준 약 ' + days + '일)';
+  }
+  function todayRangeLabel() { return rangeLabelAt(cursorPos(), dailySize()); }
   function doStampToday() {
     var date = todayLogDate();
     if (isAtt(date)) return false;
@@ -2211,11 +2266,19 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
   /* ---------- home ---------- */
   function renderHome() {
     var setTxt = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
-    var today = todayLogDate(), att = isAtt(today), cs = todayChars();
+    var today = todayLogDate(), att = isAtt(today), cs = todayChars(), size = dailySize();
+    var cur = cursorPos(), len = cs.length, i;
     setTxt('homeStreak', String(streak()));
-    setTxt('homeTodaySub', '오늘의 한자: ' + cs.map(function (x) { return x.h; }).join(' ') + ' · 뜻과 음 맞히기 5문제');
-    setTxt('homeTodayChip', att ? '오늘 출석 완료 ★' : '5문제');
-    setTxt('homeTodayBadge', fmtMD(todayDate()));
+    setTxt('homeTodaySub', '오늘의 한자: ' + cs.map(function (x) { return x.h; }).join(' ') + ' · 뜻과 음 맞히기 ' + len + '문제');
+    setTxt('homeTodayChip', att ? '오늘 출석 완료 ★' : len + '문제');
+    setTxt('homeTodayBadge', rangeText(cur, len));
+    setTxt('homeTodayRange', todayRangeLabel());
+    var chips = document.querySelectorAll ? document.querySelectorAll('.size-chip[data-size]') : [];
+    for (i = 0; i < chips.length; i++) {
+      var on = Number(chips[i].getAttribute('data-size')) === size;
+      if (chips[i].classList) chips[i].classList.toggle('active', on);
+      chips[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
     setTxt('todayMeta', (att ? '오늘 출석 완료 ★' : '오늘 출석 전') + ' · 출석 ' + attDates().length + '일 · 연속 ' + streak() + '일');
     var missed = missedDates().length, mb = document.getElementById('homeMissed');
     if (mb) {
@@ -2315,7 +2378,10 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
     quiz.runWrong = []; quiz.graduated = 0;
   }
   function startTodayQuiz() {
+    var cur = cursorPos();
     resetQuizRun(todayItems(), 'today');
+    quiz.startCursor = cur;
+    quiz.roundDone = false;
     quiz.backTo = 'home';
     showScreen('quiz');
   }
@@ -2369,7 +2435,7 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
       if (sc) sc.textContent = '첫 시도 맞힘 ' + quiz.firstTry + ' · 남은 오답 ' + wrongBankCount();
     } else {
       if (title) title.textContent = '漢 오늘의 한자';
-      if (prog) prog.textContent = (quiz.idx >= total ? total : quiz.idx + 1) + ' / ' + total;
+      if (prog) prog.textContent = rangeText(quiz.startCursor, quiz.items.length) + ' · ' + (quiz.idx >= total ? total : quiz.idx + 1) + ' / ' + total;
       if (sc) sc.textContent = '한 번에 맞힘 ' + quiz.firstTry + ' · 오늘 출석 ' + (isAtt(todayLogDate()) ? '★' : '◯');
     }
   }
@@ -2380,10 +2446,17 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
   }
   function quizResultHtml() {
     var total = quiz.items.length;
+    var totalChars = HANJA_ALL.length || 500;
     if (!quiz.awarded) {
       quiz.awarded = true;
       if (quiz.firstTry > 0) setLS(P + 'quiz_stars', String(getNum(P + 'quiz_stars') + quiz.firstTry));
-      if (quiz.mode === 'today') doStampToday();
+      if (quiz.mode === 'today') {
+        doStampToday();
+        /* 세트를 끝까지 마쳤을 때만 진도 커서를 전진시킨다 (500 도달 = 한 바퀴 완주 → 1번부터 다시) */
+        var nextCur = quiz.startCursor + total;
+        if (nextCur >= totalChars) { quiz.roundDone = true; setCursorPos(0); }
+        else { quiz.roundDone = false; setCursorPos(nextCur); }
+      }
       refreshStars();
     }
     var retryBtn = quiz.runWrong.length
@@ -2400,21 +2473,33 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
         '</article>';
     }
     var att = isAtt(todayLogDate());
-    return '<article class="step-card stamp-card">' +
-      '<div class="stamp-badge animate">' + (att ? '★ 오늘의 한자 출석 완료!' : '오늘의 한자 완성!') + '</div>' +
+    var head = '<div class="stamp-badge animate">' + (att ? '★ 오늘의 한자 출석 완료!' : '오늘의 한자 완성!') + '</div>' +
       '<div class="stamp-stars">한 번에 맞힌 문제 ' + quiz.firstTry + ' / ' + total + ' · ⭐ +' + quiz.firstTry + ' 보너스!</div>' +
-      (att ? '<div class="stamp-stars">출석 도장 +1점 · 오늘 출석 완료 ★</div>' : '') +
-      retryBtn + quizWrongBankBtnHtml() +
-      '<button type="button" class="next-day-cta" data-act="quiz-again">↺ 오늘의 한자 한 번 더</button>' +
-      '<button type="button" class="ghost-btn" data-act="home-go">🏠 홈으로</button>' +
-      '</article>';
+      (att ? '<div class="stamp-stars">출석 도장 +1점 · 오늘 출석 완료 ★</div>' : '');
+    var homeBtn = '<button type="button" class="ghost-btn" data-act="home-go">🏠 홈으로</button>';
+    if (quiz.roundDone) {
+      return '<article class="step-card stamp-card">' + head +
+        '<div class="round-done"><div class="round-done-title">🎉 500자 한 바퀴 완주!</div>' +
+        '<div class="round-done-sub">8급부터 5급까지 500자를 모두 만났어요. 참 잘했어요!</div></div>' +
+        retryBtn + quizWrongBankBtnHtml() +
+        '<button type="button" class="next-day-cta" data-act="quiz-restart-round">🔄 1바퀴 다시 시작 (1번부터) →</button>' +
+        homeBtn + '</article>';
+    }
+    var nextCur = quiz.startCursor + total;
+    var nextLen = setLengthAt(nextCur, dailySize());
+    var nextCta = nextLen > 0
+      ? '<button type="button" class="next-day-cta" data-act="quiz-next">다음 ' + nextLen + '글자 이어서 하기 →</button>' +
+        '<div class="next-hint">' + rangeText(nextCur, nextLen) + ' · 지금까지 ' + nextCur + ' / ' + totalChars + '자</div>'
+      : '';
+    return '<article class="step-card stamp-card">' + head +
+      retryBtn + quizWrongBankBtnHtml() + nextCta + homeBtn + '</article>';
   }
   function renderQuizCard() {
     var wrap = document.getElementById('quizCard');
     if (!wrap) return;
     if (quiz.idx >= quiz.items.length) { wrap.innerHTML = quizResultHtml(); renderQuizChrome(); return; }
     var it = quiz.items[quiz.idx], q = it.quiz;
-    var kicker = quiz.mode === 'wrongbank' ? ('오답 복습 · 한자 ' + it.unit) : ('오늘의 한자 · 한자 ' + it.unit);
+    var kicker = quiz.mode === 'wrongbank' ? ('오답 복습 · 한자 ' + it.unit) : ('오늘의 한자 ' + rangeText(quiz.startCursor, quiz.items.length) + ' · 한자 ' + it.unit);
     var opts = q.options.map(function (o, i) {
       var cls = 'qopt';
       if (quiz.solved && i === q.answer) cls += (quiz.qWrong ? ' right reveal' : ' right');
@@ -2670,10 +2755,18 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
       if (currentScreen === 'quiz') answerQuiz(oi, el);
       return;
     }
+    el = t.closest('[data-size]');
+    if (el) {
+      var sz = Number(el.getAttribute('data-size'));
+      if (setDailySize(sz)) { playRandomSound(); renderHome(); }
+      return;
+    }
     el = t.closest('[data-act]');
     if (el) {
       var act = el.getAttribute('data-act');
       if (act === 'quiz-again') { startTodayQuiz(); return; }
+      if (act === 'quiz-next') { startTodayQuiz(); return; }
+      if (act === 'quiz-restart-round') { setCursorPos(0); startTodayQuiz(); return; }
       if (act === 'wrongbank-open') { startWrongBank(null, currentScreen === 'quiz' ? (quiz.backTo || 'home') : 'home'); return; }
       if (act === 'quiz-wrong-retry') { startWrongBank(quiz.runWrong.slice(), quiz.backTo || 'home'); return; }
       if (act === 'home-go') { showScreen('home'); return; }
@@ -2707,6 +2800,9 @@ body { background-image: radial-gradient(circle at 12% 0%, rgba(255,255,255,0.50
     P: P, LEVELS: LEVELS, HANJA_BY_LEVEL: HANJA_BY_LEVEL, HANJA_ALL: HANJA_ALL, STICKERS: STICKERS,
     HANJA_CATS: HANJA_CATS, openHanjaCat: openHanjaCat, closeHanjaCat: closeHanjaCat,
     todayChars: todayChars, todayItems: todayItems, startTodayQuiz: startTodayQuiz,
+    dailySize: dailySize, setDailySize: setDailySize, cursorPos: cursorPos, setCursorPos: setCursorPos,
+    setLengthAt: setLengthAt, rangeText: rangeText, rangeLabelAt: rangeLabelAt, todayRangeLabel: todayRangeLabel,
+    DAILY_SIZES: DAILY_SIZES, quizResultHtml: quizResultHtml, renderQuizCard: renderQuizCard,
     answerQuiz: answerQuiz, startWrongBank: startWrongBank, wrongBankList: wrongBankList, wrongBankCount: wrongBankCount,
     removeWrongBank: removeWrongBank, addWrongBank: addWrongBank, questionFromKey: questionFromKey,
     bridgeApply: hubBridgeApply, gameQidForKey: gameQidForKey, syncGameWrongsToBank: syncGameWrongsToBank,
