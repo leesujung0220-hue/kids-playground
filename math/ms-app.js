@@ -17,7 +17,7 @@
   var K = {
     score: 'ms_score_total', bank: 'ms_wrongbank', tickets: 'ms_tickets',
     start: 'ms_start_date', pin: 'ms_parent_pin', sound: 'ms_sound_off', cur: 'ms_cur_unit',
-    types: 'ms_type_stats', bgm: 'ms_bgm_on'
+    types: 'ms_type_stats', bgm: 'ms_bgm_on', sem: 'ms_cur_sem'
   };
 
   /* ---------- 저장 헬퍼 ---------- */
@@ -55,6 +55,20 @@
   var unitQ = {};
   var unitSub = {};
   UNITS.forEach(function (u) { unitMap[u.id] = u; });
+  /* ---------- 학기(초1-1 · 초1-2) — 학기 전환 세그먼트 탭으로 단원 목록을 바꿔요 ---------- */
+  var SEM_LIST = ['1-1', '1-2'];
+  var SEM_LABEL = { '1-1': '초1-1', '1-2': '초1-2' };
+  var SEM_NAME = { '1-1': '초등 1-1', '1-2': '초등 1-2' };
+  function semOf(u) { return (u && u.gradeLabel) || '1-1'; }
+  function unitsOf(sem) { return UNITS.filter(function (u) { return semOf(u) === sem; }); }
+  function semTabHtml(active) {
+    var h = '<div class="sem-tabs" role="tablist" aria-label="학기 선택">';
+    SEM_LIST.forEach(function (s) {
+      var on = s === active;
+      h += '<button type="button" class="sem-tab' + (on ? ' active' : '') + '" role="tab" data-sem="' + s + '" aria-selected="' + (on ? 'true' : 'false') + '">' + SEM_LABEL[s] + '</button>';
+    });
+    return h + '</div>';
+  }
   function prep(unit) {
     if (unitQ[unit.id]) return;
     var qm = {}, sm = {}, list = [];
@@ -167,7 +181,7 @@
     saveTypeStats(stats);
     return ev;
   }
-  function weakSkills() {
+  function weakSkills(sem) {
     var stats = readTypeStats(), out = [];
     for (var st in stats) {
       if (Object.prototype.hasOwnProperty.call(stats, st) && stats[st] && Number(stats[st].wrong) >= 2) {
@@ -175,20 +189,24 @@
         out.push({ st: st, label: skillLabel(st), wrong: Number(stats[st].wrong), unit: m.unit || '' });
       }
     }
+    if (sem) out = out.filter(function (w) { var u = unitMap[w.unit]; return !!(u && semOf(u) === sem); });
     out.sort(function (a, b) { return b.wrong - a.wrong; });
     return out;
   }
-  function masteredSkills() {
+  function masteredSkills(sem) {
     var stats = readTypeStats(), out = [];
     for (var st in stats) {
       if (Object.prototype.hasOwnProperty.call(stats, st) && stats[st] && stats[st].mastered && (skillsMap()[st])) {
+        var m = skillsMap()[st] || {};
+        var u = unitMap[m.unit];
+        if (sem && !(u && semOf(u) === sem)) continue;
         out.push({ st: st, label: skillLabel(st), at: stats[st].masteredAt || '' });
       }
     }
     return out.slice(0, 4);
   }
   function weakCardHtml() {
-    var weak = weakSkills();
+    var weak = weakSkills(state.sem);
     if (!weak.length) return '';
     var h = '<section class="weak-card" aria-label="약점 보강">' +
       '<div class="weak-head"><span class="weak-emoji" aria-hidden="true">🎯</span>' +
@@ -204,7 +222,7 @@
     return h;
   }
   function masteredHtml() {
-    var ms = masteredSkills();
+    var ms = masteredSkills(state.sem);
     if (!ms.length) return '';
     var h = '<div class="mastered-strip" role="status"><span class="ms-badge">🏅 약점 극복!</span>';
     ms.forEach(function (m) { h += '<span class="ms-chip">' + esc(m.label) + '</span>'; });
@@ -373,7 +391,8 @@
     modalOpen: false,
     deferred: null,
     ticketQueue: [],
-    advTimer: 0
+    advTimer: 0,
+    sem: '1-1'
   };
 
   function show(name) {
@@ -435,15 +454,17 @@
     var dm = dayMeta(unit);
     var h = '';
     h += '<header class="hero">';
-    h += '<div class="hero-top"><span class="app-name">📐 수학 놀이터 · 초1-1</span>' +
+    h += '<div class="hero-top"><span class="app-name">📐 수학 놀이터</span>' +
       '<span class="score-pill" id="homeScore">⭐ ' + fmtNum(totalScore()) + '점</span>' +
       '<button type="button" class="icon-btn" id="soundBtn" aria-label="소리 켜기 또는 끄기">' + (soundOn() ? '🔊' : '🔇') + '</button></div>';
-    h += '<div class="hero-tools">' + bgmBtnHtml() + '</div>';
+    h += '<div class="hero-tools">' + semTabHtml(state.sem) + bgmBtnHtml() + '</div>';
     h += '</header>';
 
-    /* 단원 선택 — 1단원~5단원을 카드로 자유롭게 전환 */
-    h += '<section class="unit-picker" aria-label="단원 선택"><div class="up-head"><span class="section-label">단원 선택</span><span class="up-hint">초등 1-1 · ' + UNITS.length + '개 단원</span></div><div class="up-grid">';
-    UNITS.forEach(function (u) {
+    /* 단원 선택 — 지금 고른 학기(초1-1 / 초1-2)의 단원을 카드로 자유롭게 전환 */
+    var semUnits = unitsOf(state.sem);
+    if (!semUnits.length) semUnits = unitsOf('1-1');
+    h += '<section class="unit-picker" aria-label="단원 선택"><div class="up-head"><span class="section-label">단원 선택</span><span class="up-hint">' + (SEM_NAME[state.sem] || '초등 1-1') + ' · ' + semUnits.length + '개 단원</span></div><div class="up-grid">';
+    semUnits.forEach(function (u) {
       var st = unitStats(u), on = u.id === unit.id;
       h += '<button type="button" class="up-item' + (on ? ' active' : '') + '" data-unit="' + u.id + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
         '<span class="up-meta">' + esc(u.unitLabel) + (on ? ' ✔' : '') + '</span>' +
@@ -499,7 +520,25 @@
   function selectUnit(id) {
     if (!unitMap[id]) return;
     state.unit = unitMap[id]; prep(state.unit);
-    ssSet(K.cur, id);
+    state.sem = semOf(state.unit);
+    ssSet(K.sem, state.sem);
+    ssSet(K.cur + '_' + state.sem, id);
+    if (state.sem === '1-1') ssSet(K.cur, id);   /* 기존 초1-1 저장 키 그대로 유지 */
+    navTo('home');
+  }
+  /* 학기 전환 세그먼트 탭(초1-1 ↔ 초1-2) — 그 학기에서 마지막으로 보던 단원(없으면 첫 단원)으로 가요 */
+  function setSem(sem) {
+    if (SEM_LIST.indexOf(sem) < 0) return;
+    var list = unitsOf(sem);
+    if (!list.length) return;
+    state.sem = sem;
+    ssSet(K.sem, sem);
+    var saved = ssGet(K.cur + '_' + sem);
+    if (sem === '1-1' && !saved) saved = ssGet(K.cur);
+    state.unit = (saved && unitMap[saved] && semOf(unitMap[saved]) === sem) ? unitMap[saved] : list[0];
+    prep(state.unit);
+    ssSet(K.cur + '_' + sem, state.unit.id);
+    if (sem === '1-1') ssSet(K.cur, state.unit.id);
     navTo('home');
   }
 
@@ -1377,7 +1416,7 @@
         var thumb = hasArt ? (q.opts[0].art ? A.art(q.opts[0].art) : A.shape(q.opts[0].shape)) : '<span class="wi-icon" aria-hidden="true">' + esc(unit.icon || '📘') + '</span>';
         var plain = q.prompt.replace(/<br\s*\/?>/g, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
         h += '<div class="wrong-item"><div class="wi-art">' + thumb + '</div><div class="wi-body">' +
-          '<span class="wi-tag">' + (info ? esc(info.stage.no + '단계 ' + subLabelText(info)) : '') + '</span>' +
+          '<span class="wi-tag">' + (info ? esc(unit.unitLabel + ' · ' + info.stage.no + '단계 ' + subLabelText(info)) : '') + '</span>' +
           '<span class="wi-text">' + esc(plain) + '</span></div></div>';
       });
       h += '</div>';
@@ -1703,6 +1742,8 @@
     if (n5) { state.concept = { sid: n5.getAttribute('data-concept-tab') }; renderConcept(); return; }
     var n6 = closestEl(t, '[data-calday]');
     if (n6) { openDayReport(n6.getAttribute('data-calday')); return; }
+    var nS = closestEl(t, '[data-sem]');
+    if (nS) { ev.preventDefault(); setSem(nS.getAttribute('data-sem')); return; }
     var n7 = closestEl(t, '[data-unit]');
     if (n7) { selectUnit(n7.getAttribute('data-unit')); return; }
     var n8 = closestEl(t, '[data-drill]');
@@ -1721,8 +1762,15 @@
   function init() {
     if (!UNITS.length) { document.body.innerHTML = '<p style="padding:24px">등록된 단원이 없어요.</p>'; return; }
     UNITS.forEach(prep);
-    var saved = ssGet(K.cur);
-    state.unit = (saved && unitMap[saved]) || UNITS[0];
+    var savedSem = ssGet(K.sem);
+    if (SEM_LIST.indexOf(savedSem) < 0) {
+      var savedU = ssGet(K.cur);
+      savedSem = (savedU && unitMap[savedU]) ? semOf(unitMap[savedU]) : '1-1';
+    }
+    if (!unitsOf(savedSem).length) savedSem = '1-1';
+    state.sem = savedSem;
+    var saved = ssGet(K.cur + '_' + savedSem) || (savedSem === '1-1' ? ssGet(K.cur) : null);
+    state.unit = (saved && unitMap[saved] && semOf(unitMap[saved]) === savedSem) ? unitMap[saved] : unitsOf(savedSem)[0];
     document.addEventListener('click', onGlobalClick);
     document.addEventListener('keydown', onKeydown);
     window.addEventListener('resize', onResize);
