@@ -3861,7 +3861,7 @@ html[data-theme="storybook"] { color-scheme: light; }
           h += '<button type="button" class="wk-cta2 wk-cta-go" data-wk-act="open-day" data-grade="' + g.key + '" data-day="' + next + '"><span class="wk-cta2-main">' + (next === 1 ? 'Day 1 시작하기 →' : 'Day ' + next + ' 이어서 →') + '</span><span class="wk-cta2-sub">' + esc(wkDayShort(nd)) + '</span></button>';
           h += '</div>';
         } else {
-          h += '<button type="button" class="wk-cta" data-wk-act="open-day" data-grade="' + g.key + '" data-day="' + next + '">' + (done === 0 ? 'Day 1 시작하기 →' : 'Day ' + next + ' 이어서 하기 →') + '</button>';
+          h += '<button type="button" class="wk-cta" data-wk-act="open-day" data-grade="' + g.key + '" data-day="' + next + '">' + (next === 1 ? 'Day 1 시작하기 →' : 'Day ' + next + ' 이어서 하기 →') + '</button>';
         }
       } else {
         var skippedBefore = wkGradeFirstUndone(g);
