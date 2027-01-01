@@ -1915,6 +1915,9 @@ html[data-theme="storybook"] { color-scheme: light; }
 
   /* ---------- 🎵 문제 풀 때 나오는 동요 (효과음과 따로 관리 · hj_bgm_on, 기본 켜짐) ---------- */
   var BGM_VOLUME = 0.35;
+  /* 2027-01-01: 8급 원리 학습 목소리(MP3)가 나오는 동안에는 동요 볼륨을 낮춰 둬요(0.12).
+     · 화면의 다른 곳을 눌러도 bgmPlay()가 볼륨을 0.35로 되돌리지 않도록 여기서 한 번에 정해요. */
+  function bgmVoiceVolume() { return wkVoiceAudio ? WK_VOICE_DUCK_VOLUME : BGM_VOLUME; }
   function bgmOn() { return getLS(P + 'bgm_on') !== '0'; }
   function updateBgmButtons() {
     var nodes = document.querySelectorAll ? document.querySelectorAll('[data-bgm-btn]') : [];
@@ -1927,7 +1930,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function bgmPlay() {
     var a = document.getElementById('bgmAudio'); if (!a) return;
-    try { a.volume = BGM_VOLUME; } catch (e) {}
+    try { a.volume = bgmVoiceVolume(); } catch (e) {}
     if (!bgmOn() || !a.paused) return;
     try {
       var pr = a.play();
@@ -1936,7 +1939,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function bgmApply() {
     var a = document.getElementById('bgmAudio'); if (!a) return;
-    try { a.volume = BGM_VOLUME; } catch (e) {}
+    try { a.volume = bgmVoiceVolume(); } catch (e) {}
     if (bgmOn()) bgmPlay();
     else { try { a.pause(); } catch (e) {} }
   }
