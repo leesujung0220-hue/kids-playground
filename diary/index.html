@@ -333,20 +333,12 @@ button:disabled { cursor: default; }
 /* 🎨 그림 그리기 전용 플로팅 막대: ③ 그림 구간에서만 나타나고(손글씨 막대는 숨김) 화면 맨 위 1줄 슬림 */
 .draw-tools { border-color: #E7C28A; background: #FFF6E4; }
 .hand-tools .tool-line, .draw-tools .tool-line { justify-content: center; flex-wrap: wrap; max-width: 100%; gap: 4px; }
-/* 👀 위 글 보며 쓰기 — 문장 합치기 칸이 화면에 보일 때만 나타나는 미니 미리보기 (고정 도구막대 바로 아래에 착 붙고, 화면 위에 떠서 글씨 칸을 밀지 않아요) */
-.guide-peek { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 6px + var(--ht-tools-h, 47px) + 8px); left: 0; width: calc(100vw - 51px); z-index: 30; background: #FFF8EA; border: 2px solid #E8923A; border-radius: 14px; padding: 5px 7px 6px; box-shadow: 0 4px 10px rgba(120,80,30,.20); display: flex; flex-direction: column; gap: 4px; min-width: 0; }
-.guide-peek.is-collapsed { padding-bottom: 5px; }
-.guide-peek.is-collapsed .peek-body { display: none; }
-.peek-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.peek-title { font-family: var(--f-head); font-size: 13.5px; color: #8A4B10; white-space: nowrap; flex: 0 0 auto; }
-.peek-sub { flex: 1 1 auto; min-width: 0; font-size: 11.5px; font-weight: 800; color: #A08F79; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.peek-toggle { flex: 0 0 auto; min-height: 30px; padding: 2px 10px; border-radius: 999px; border: 2px solid #E8923A; background: #FFF3DE; color: #B85E10; font-family: var(--f-head); font-size: 12.5px; line-height: 1; white-space: nowrap; }
-.peek-toggle:active { transform: scale(.95); }
-.peek-body { min-width: 0; }
-.peek-scroll { width: fit-content; max-width: 100%; margin: 0 auto; max-height: 120px; overflow: hidden; border-radius: 10px; border: 1.5px solid #E0CBA8; background: #FFFDF7; display: flex; justify-content: center; }
-#guidePeekCanvas { display: block; flex: 0 0 auto; pointer-events: none; }
-@media (min-height: 860px) { .peek-scroll { max-height: 132px; } }
 .hand-tools .tool-btn, .draw-tools .tool-btn { min-height: 32px; padding: 3px 6px; font-size: 12px; border-radius: 10px; }
+.draw-tools .tool-btn, .draw-tools .palm-btn { white-space: nowrap; }
+.draw-tools .color-btn { max-width: 20px; border-width: 2px; }
+.tool-line .palette.eight.dr-palette { grid-template-columns: repeat(8, 20px); gap: 2px; padding: 0 2px 0 0; }
+/* 재강조: 팔레트가 들어가도 그림 막대 버튼은 한 줄에서 잘리지 않게 줄바꿈 */
+.draw-tools .tool-line { flex-wrap: wrap; }
 .draw-tools .brush-btn.is-on { background: #DDF3E4; border-color: #2E7D4F; color: #1F5C39; box-shadow: 0 2px 0 #2E7D4F; }
 .draw-tools .brush-btn[data-brush="pastel"].is-on { background: #FFE7F1; border-color: #D65C9C; color: #8A2D62; box-shadow: 0 2px 0 #D65C9C; }
 .draw-tools .brush-btn[data-brush="paint"].is-on { background: #DDEBFF; border-color: #3D7FD6; color: #1F4F96; box-shadow: 0 2px 0 #3D7FD6; }
@@ -360,6 +352,8 @@ button:disabled { cursor: default; }
 .hand-tools .size-row, .draw-tools .size-row { gap: 3px; }
 .hand-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid #4A3E35; background: #FFFDF7; }
 #handCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; background: #FFFDF7; }
+/* 🖊️ 펜만 모드: 캔버스라도 두 손가락 핀치 확대·축소는 브라우저에 맡겨요 (한 손가락·손바닥 터치는 그대로 무시) */
+html.palm-pen #handCanvas, html.palm-pen #titleCanvas, html.palm-pen #drawCanvas { touch-action: pinch-zoom; }
 .hand-hint { white-space: normal; width: 86%; line-height: 1.4; }
 .sub-panel { background: #FAF4E7; border: 1.5px dashed #D9C8A9; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .opt-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -698,18 +692,6 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
               </div>
             </div>
           </div>
-          <div class="guide-peek" id="guidePeek" hidden aria-label="위 글 보며 쓰기 미리보기">
-            <div class="peek-head">
-              <span class="peek-title" aria-hidden="true">👀 위 글 보며 쓰기</span>
-              <span class="peek-sub">언제 · 어디서 · 누구와 · 무엇을 · 느낌</span>
-              <button class="peek-toggle" id="btnPeekToggle" type="button" aria-expanded="true" aria-controls="peekBody">접기 ▴</button>
-            </div>
-            <div class="peek-body" id="peekBody">
-              <div class="peek-scroll" id="peekScroll">
-                <canvas id="guidePeekCanvas" width="1024" height="497" aria-label="언제·어디서·누구와·무엇을·느낌에 쓴 글 미리보기"></canvas>
-              </div>
-            </div>
-          </div>
           <div class="hand-wrap" id="handWrap">
             <canvas id="handCanvas" width="1024" height="512" aria-label="손글씨 쓰는 눈금 종이"></canvas>
             <span class="canvas-hint hand-hint" id="handHint">여기에 손가락으로 써 보세요! ✍️</span>
@@ -758,6 +740,7 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
             <!-- 🎨 그림 그리기 전용 플로팅 막대: ③ 그림 구간에서만 화면 맨 위에 1줄로 따라와요 (손글씨 도구막대는 자동 숨김) -->
             <div class="draw-tools" id="drawTools" hidden aria-label="그림 그리기 도구">
               <div class="tool-line">
+                <div class="palette eight dr-palette" id="drPalette" role="group" aria-label="그림 색"></div>
                 <div class="tool-row tight brush-group" role="group" aria-label="그리기 도구">
                   <button class="tool-btn brush-btn is-on" id="toolPen" data-brush="crayon" type="button">🖍️ 크레파스</button>
                   <button class="tool-btn brush-btn" id="toolPastel" data-brush="pastel" type="button">🫧 파스텔</button>

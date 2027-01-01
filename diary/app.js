@@ -35,14 +35,14 @@
     { id: 'tired', emoji: '😪', label: '피곤' }
   ];
   const PALETTE = [
+    { name: '검정', c: '#40342E' },
     { name: '빨강', c: '#E84A4A' },
     { name: '주황', c: '#F28C28' },
     { name: '노랑', c: '#E9B81F' },
     { name: '초록', c: '#3FA65C' },
     { name: '하늘', c: '#3D9BE9' },
     { name: '보라', c: '#8E63D6' },
-    { name: '분홍', c: '#F062A6' },
-    { name: '검정', c: '#40342E' }
+    { name: '분홍', c: '#F062A6' }
   ];
   const SIZES = [
     { id: 'thin', label: '얇게', w: 5 },
@@ -238,13 +238,12 @@
       'tabDraw', 'tabPhoto', 'panelDraw', 'panelPhoto',
       'canvasWrap', 'drawCanvas', 'canvasHint', 'stickerList', 'palette',
       'toolPen', 'toolEraser', 'toolPastel', 'toolPaint', 'sizeGroup', 'btnUndo', 'btnClear', 'bgList', 'btnDrawGrid',
-      'drawTools', 'drPalmBoth', 'drPalmPen',
+      'drawTools', 'drPalmBoth', 'drPalmPen', 'drPalette',
       'photoEmpty', 'btnPickPhoto', 'photoInput', 'photoPreviewWrap', 'photoPreview',
       'btnRotatePhoto', 'btnChangePhoto', 'btnDeletePhoto',
       'promptBubble', 'promptText', 'legacyBody', 'fieldNote',
       'titleCanvas', 'titleHint', 'titleWrap',
       'handPanel', 'handWrap', 'handTools',
-      'guidePeek', 'btnPeekToggle', 'peekBody', 'peekScroll', 'guidePeekCanvas',
       'handCanvas', 'handHint', 'btnUseGuide', 'handPaperChips', 'handGridRow', 'handGridChips', 'guideAdds', 'btnTitleAdd', 'btnTitleSub',
       'handPalette', 'handPen', 'handEraser', 'handSizeGroup', 'handUndo', 'handClear',
       'btnPalmBoth', 'btnPalmPen',
@@ -1279,14 +1278,11 @@
     const ef = handEraserFill(x, ed.handPaper, ed.handGrid, !!ed.useGuide, ed);
     for (let i = 0; i < ed.handOps.length; i++) drawHandOp(x, ed.handOps[i], ef, HAND_UNIT);
     renderGuideAdds();
-    renderGuidePeek();
   }
 
-  /* ---------------- 👀 위 글 보며 쓰기 (문장 합치기 칸이 화면에 보일 때만: 언제~느낌 전체를 한눈에 축소해 보여 줘요) ---------------- */
-  let peekCollapsed = false;
-  let peekRaf = 0;
-  let peekShown = false;   /* 지금 화면에 떠 있는지 — 경계에서 켜졌다 꺼졌다 하지 않게 판단 기준을 조금 달리해요 */
+  /* ---------------- 🧰 화면 위 플로팅 막대 (손글씨 구간=손글씨 도구막대 / 그림 구간=그림 전용 막대) ---------------- */
   let htHidden = false;    /* ③ 그림 그리기 구간으로 내려오면 손글씨 도구막대를 잠시 숨겨요 (그림판을 가리지 않게) */
+  let barRaf = 0;
 
   function setHandToolsHidden(hide) {
     hide = !!hide;
@@ -1321,93 +1317,9 @@
     setDrawToolsHidden(!drawOn);
   }
 
-  function guidePeekCropH(ed) {
-    /* 잘라서 보여 줄 부분 = 언제·어디서·누구와·무엇을·느낌 (문장 합치기 위까지) */
-    const lay = guideLayout(ed.handGrid, ed);
-    return Math.max(1, Math.round(lay.topH));
-  }
-
-  /* 지금 스크롤 위치에서 '문장 합치기' 칸이 화면에 보이는지 — handCanvas 안 문장 합치기 섹션의 y범위와 화면을 비교해요 */
-  function guidePeekInView(ed) {
-    const c = el.handCanvas;
-    if (!c || !c.height || !c.getBoundingClientRect) return false;
-    const r = c.getBoundingClientRect();
-    if (r.width <= 0 || r.height <= 0) return false;
-    const lay = guideLayout(ed.handGrid, ed);
-    const sec = lay.secs[5];
-    const k = r.height / c.height;
-    const secTop = r.top + sec.top * k;
-    const secBottom = r.top + sec.bottom * k;
-    const vh = window.innerHeight || document.documentElement.clientHeight || 0;
-    if (vh <= 0) return false;
-    /* 보이기 시작: 문장 합치기 윗선이 화면 위쪽 60% 선까지 올라오고 윗부분이 도구막대 아래에 남아 있을 때
-       이미 떠 있으면 66% 선까지 버텨요 (문장 합치기에서 위로 조금 올려도 깜빡이지 않게) */
-    const line = vh * (peekShown ? 0.66 : 0.60);
-    let topLine = 60;
-    if (el.handTools) {
-      const t = el.handTools.getBoundingClientRect();
-      if (t.height > 0) topLine = t.bottom + 4;
-    }
-    return secTop <= line && secBottom > topLine;
-  }
-
-  /* 미리보기 상자(화면 위에 고정)를 손글씨 칸과 같은 너비·가로 위치로 맞춰요 — 켜고 꺼도 글씨 칸이 밀리지 않아요 */
-  function syncGuidePeekBox() {
-    const g = el.guidePeek, w = el.handWrap;
-    if (!g || !w) return;
-    const r = w.getBoundingClientRect();
-    if (r.width > 0) {
-      g.style.left = r.left.toFixed(2) + 'px';
-      g.style.width = r.width.toFixed(2) + 'px';
-    }
-  }
-
-  function renderGuidePeek() {
-    refreshHandToolsVisibility();
-    const ed = state.editor;
-    if (!ed || !el.guidePeek) return;
-    /* 위 글 보며 쓰기는 문장 합치기 칸이 화면에 보일 때만! (라벨 OFF·다른 화면이면 숨김) */
-    const show = !!ed.useGuide && state.screen === 'editor' && !htHidden && guidePeekInView(ed);
-    peekShown = show;
-    el.guidePeek.hidden = !show;
-    if (!show) return;
-    syncGuidePeekBox();
-    const cropH = guidePeekCropH(ed);
-    el.guidePeek.classList.toggle('is-collapsed', peekCollapsed);
-    el.btnPeekToggle.textContent = peekCollapsed ? '펼치기 ▾' : '접기 ▴';
-    el.btnPeekToggle.setAttribute('aria-expanded', peekCollapsed ? 'false' : 'true');
-    const c = el.guidePeekCanvas;
-    if (c.width !== HAND_W || c.height !== cropH) { c.width = HAND_W; c.height = cropH; }
-    if (!peekCollapsed) {
-      const scroller = el.peekScroll;
-      const body = el.peekBody || scroller;
-      /* 너비: 미리보기 상자 안쪽 전체 (스크롤 상자는 내용 너비에 맞춰 가운데 정렬) */
-      const availW = Math.max(100, Math.floor(body.clientWidth || 300));
-      let availH = 120;
-      try {
-        const cs = getComputedStyle(scroller);
-        const mh = parseFloat(cs.maxHeight);
-        const bw = (parseFloat(cs.borderTopWidth) || 0) + (parseFloat(cs.borderBottomWidth) || 0);
-        if (mh > 0) availH = Math.max(60, Math.floor(mh - bw));
-      } catch (e) {}
-      /* 가로(fitWidth)·세로(fitHeight)를 모두 만족하는 배율 — 언제~느낌 전체가 세로 스크롤 없이 한눈에 쏙 들어가요 */
-      const scale = Math.min(availW / HAND_W, availH / cropH);
-      c.style.width = Math.max(1, Math.round(HAND_W * scale)) + 'px';
-      c.style.height = Math.max(1, Math.round(cropH * scale)) + 'px';
-    }
-    const x = c.getContext('2d');
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalCompositeOperation = 'source-over';
-    x.clearRect(0, 0, c.width, c.height);
-    const srcH = Math.min(cropH, el.handCanvas.height);
-    if (srcH > 0 && el.handCanvas.width === HAND_W) {
-      x.drawImage(el.handCanvas, 0, 0, HAND_W, srcH, 0, 0, HAND_W, srcH);
-    }
-  }
-
-  function scheduleGuidePeek() {
-    if (peekRaf) return;
-    peekRaf = requestAnimationFrame(function () { peekRaf = 0; renderGuidePeek(); });
+  function scheduleBars() {
+    if (barRaf) return;
+    barRaf = requestAnimationFrame(function () { barRaf = 0; refreshHandToolsVisibility(); });
   }
 
   /* ---------------- 🖊️ 펜만 / 👆 펜+손 (손바닥 잡티 방지 입력 모드) ---------------- */
@@ -1427,6 +1339,8 @@
   }
 
   function refreshPalmUI() {
+    /* 펜만 모드에선 캔버스 touch-action을 pinch-zoom으로 열어 두 손가락 확대·축소를 허용해요 */
+    document.documentElement.classList.toggle('palm-pen', palmMode === 'pen');
     [el.btnPalmBoth, el.drPalmBoth].forEach(function (b) {
       if (!b) return;
       b.classList.toggle('is-on', palmMode === 'both');
@@ -1462,21 +1376,26 @@
     if (palmMode !== 'pen') toast("S펜이 감지됐어요! 잡티가 찍히면 '펜만'을 눌러 보세요");
   }
 
-  /* 펜만 모드: 캔버스 위에서 두 손가락으로 쓸어 내리면 화면을 스크롤 (한 손가락·손바닥은 아무 일도 없음) */
+  /* 펜만 모드: 캔버스 위에서 두 손가락으로 쓸어 내리면 화면을 스크롤하고, 두 손가락을 벌리거나 오므리면 핀치 확대·축소를 브라우저에 그대로 맡겨요 */
   function bindPalmTouchScroll(cv) {
     if (!cv) return;
     let anchor = null;
-    function avgY(ts) { let y = 0; for (let i = 0; i < ts.length; i++) y += ts[i].clientY; return y / ts.length; }
+    function avg(ts, axis) { let v = 0; for (let i = 0; i < ts.length; i++) v += ts[i][axis]; return v / ts.length; }
+    function spread(ts) { const dx = ts[0].clientX - ts[1].clientX, dy = ts[0].clientY - ts[1].clientY; return Math.hypot(dx, dy); }
     cv.addEventListener('touchstart', function (ev) {
       anchor = null;
       if (palmMode !== 'pen' || !ev.touches || ev.touches.length < 2) return;
-      anchor = { y: avgY(ev.touches), scroll: window.scrollY };
-      try { ev.preventDefault(); } catch (e) {}
-    }, { passive: false });
+      anchor = { x: avg(ev.touches, 'clientX'), y: avg(ev.touches, 'clientY'), scroll: window.scrollY, d0: Math.max(1, spread(ev.touches)), pinch: false };
+      /* touchstart는 막지 않아요 — 두 손가락 핀치 확대는 브라우저가 그대로 처리해요 */
+    }, { passive: true });
     cv.addEventListener('touchmove', function (ev) {
       if (palmMode !== 'pen' || !anchor || !ev.touches || ev.touches.length < 2) return;
+      if (anchor.pinch) return; /* 핀치 확대·축소 중: preventDefault하지 않아 브라우저 핀치 줌이 자연스럽게 동작해요 */
+      const d = spread(ev.touches);
+      if (Math.abs(d - anchor.d0) > Math.max(10, anchor.d0 * 0.08)) { anchor.pinch = true; return; }
       try { ev.preventDefault(); } catch (e) {}
-      window.scrollTo(0, Math.max(0, anchor.scroll + (anchor.y - avgY(ev.touches))));
+      const dy = anchor.y - avg(ev.touches, 'clientY');
+      window.scrollTo(0, Math.max(0, anchor.scroll + dy));
     }, { passive: false });
     cv.addEventListener('touchend', function (ev) { if (!ev.touches || ev.touches.length < 2) anchor = null; });
     cv.addEventListener('touchcancel', function () { anchor = null; });
@@ -1488,7 +1407,7 @@
     if (!el.handTools) return;
     const h = el.handTools.offsetHeight;
     if (h > 0) document.documentElement.style.setProperty('--ht-tools-h', h + 'px');
-    scheduleGuidePeek();
+    scheduleBars();
   }
 
   function paintHandIncrement(op, n) {
@@ -1546,7 +1465,6 @@
     }
     pts.push([Math.round((x / S) * 100000) / 100000, Math.round((y / S) * 100000) / 100000]);
     paintHandIncrement(op, pts.length);
-    scheduleGuidePeek();
   }
 
   function updateHandHint() {
@@ -2695,6 +2613,13 @@
     navigate('calendar');
   }
 
+  /* 크레파스·파스텔·물감 어느 브러시든 바로 색을 고르는 팔레트 (검정이 맨 왼쪽 첫 번째) */
+  function drawPaletteHtml(label) {
+    return PALETTE.map(function (p) {
+      return '<button type="button" class="color-btn" data-color="' + p.c + '" style="--c:' + p.c + '" aria-label="' + esc(p.name) + ' ' + esc(label) + '" title="' + esc(p.name) + '"></button>';
+    }).join('');
+  }
+
   /* ---------------- 편집 화면 ---------------- */
   function buildStaticUI() {
     el.weatherChips.innerHTML = '<span class="chips-label sheet-wlabel">날씨</span>' + WEATHERS.map(function (w) {
@@ -2703,9 +2628,8 @@
     el.moodChips.innerHTML = MOODS.map(function (m) {
       return '<button type="button" class="chip" data-mood="' + m.id + '" aria-pressed="false"><span class="chip-emoji" aria-hidden="true">' + m.emoji + '</span>' + esc(m.label) + '</button>';
     }).join('');
-    el.palette.innerHTML = PALETTE.map(function (p) {
-      return '<button type="button" class="color-btn" data-color="' + p.c + '" style="--c:' + p.c + '" aria-label="' + esc(p.name) + ' 크레파스" title="' + esc(p.name) + '"></button>';
-    }).join('');
+    el.palette.innerHTML = drawPaletteHtml('크레파스');
+    if (el.drPalette) el.drPalette.innerHTML = drawPaletteHtml('그림 색');
     el.sizeGroup.innerHTML = SIZES.map(function (s) {
       return '<button type="button" class="tool-btn" data-size="' + s.w + '">' + s.label + '</button>';
     }).join('');
@@ -2740,14 +2664,17 @@
     el.panelDraw.hidden = !draw;
     el.panelPhoto.hidden = draw;
     /* 그림/사진 탭을 바꾸면 그림 전용 플로팅 막대도 바로 꾸어 줘요 */
-    try { scheduleGuidePeek(); } catch (e) {}
+    try { scheduleBars(); } catch (e) {}
   }
 
   function refreshToolUI() {
     const ed = state.editor;
     if (!ed) return;
     const brush = ed.brush || 'crayon';
-    el.palette.querySelectorAll('.color-btn').forEach(function (b) { b.classList.toggle('is-on', ed.tool === 'pen' && b.dataset.color === ed.color); });
+    [el.palette, el.drPalette].forEach(function (pal) {
+      if (!pal) return;
+      pal.querySelectorAll('.color-btn').forEach(function (b) { b.classList.toggle('is-on', ed.tool === 'pen' && b.dataset.color === ed.color); });
+    });
     el.toolPen.classList.toggle('is-on', ed.tool === 'pen' && brush === 'crayon');
     if (el.toolPastel) el.toolPastel.classList.toggle('is-on', ed.tool === 'pen' && brush === 'pastel');
     if (el.toolPaint) el.toolPaint.classList.toggle('is-on', ed.tool === 'pen' && brush === 'paint');
@@ -3592,7 +3519,7 @@
       if (s) s.hidden = (names[i] !== name);
     }
     window.scrollTo(0, 0);
-    if (name === 'editor') { peekShown = false; setHandToolsHidden(false); setDrawToolsHidden(true); syncHandToolsHeight(); scheduleGuidePeek(); }
+    if (name === 'editor') { setHandToolsHidden(false); setDrawToolsHidden(true); syncHandToolsHeight(); scheduleBars(); }
     else { setHandToolsHidden(false); setDrawToolsHidden(true); }
   }
 
@@ -3715,7 +3642,7 @@
     });
 
     // 그림판 도구
-    el.palette.addEventListener('click', function (ev) {
+    function onDrawColorPick(ev) {
       const btn = ev.target.closest ? ev.target.closest('.color-btn') : null;
       const ed = state.editor;
       if (!btn || !ed) return;
@@ -3723,7 +3650,9 @@
       ed.tool = 'pen';
       refreshToolUI();
       updateCanvasHint();
-    });
+    }
+    el.palette.addEventListener('click', onDrawColorPick);
+    if (el.drPalette) el.drPalette.addEventListener('click', onDrawColorPick);
     el.toolPen.addEventListener('click', function () {
       const ed = state.editor; if (!ed) return;
       ed.tool = 'pen'; ed.brush = 'crayon'; refreshToolUI(); updateCanvasHint();
@@ -4154,15 +4083,9 @@
     });
 
     window.addEventListener('hashchange', function () { applyRoute(); });
-    window.addEventListener('resize', function () { syncHandToolsHeight(); scheduleGuidePeek(); });
-    /* 스크롤할 때마다 문장 합치기 칸이 화면에 보이는지 확인해 미리보기를 켜고 꺼요 */
-    window.addEventListener('scroll', scheduleGuidePeek, { passive: true });
-    if (el.btnPeekToggle) {
-      el.btnPeekToggle.addEventListener('click', function () {
-        peekCollapsed = !peekCollapsed;
-        renderGuidePeek();
-      });
-    }
+    window.addEventListener('resize', function () { syncHandToolsHeight(); scheduleBars(); });
+    /* 스크롤할 때마다 지금 구간(손글씨/그림)에 맞는 막대로 바까요 */
+    window.addEventListener('scroll', scheduleBars, { passive: true });
   }
 
   let diceLast = -1;
