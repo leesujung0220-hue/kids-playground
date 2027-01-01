@@ -1384,7 +1384,9 @@
     if (!ed) return;
     const ids = (ed.drawIds || []).filter(function (id) { return !!drawElementById(id); });
     const show = ids.length > 0 && !!ed.traceGuide;
-    el.guideLayer.hidden = !show;
+    /* SVG 요소는 .hidden 속성을 반영하지 않으므로 hidden 속성을 직접 다룹니다 */
+    if (show) el.guideLayer.removeAttribute('hidden');
+    else el.guideLayer.setAttribute('hidden', '');
     el.guideLayer.innerHTML = show ? sceneArtSvg(ids, true) : '';
   }
   function renderDrawHelper() {
