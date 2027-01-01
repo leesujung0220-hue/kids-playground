@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#FBF3E2">
-<meta name="color-scheme" content="light">
+<meta name="color-scheme" content="only light">
 <meta name="description" content="초등 1학년 1학기 수학 5개 단원(9까지의 수·여러 가지 모양·덧셈과 뺄셈·비교하기·50까지의 수) — 개념·단계별 학습·1일 학습지·약점 보강 자동 출제">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -38,9 +38,9 @@
   --gold: #F0B429; --gold-t: #FFF3CE; --gold-d: #7A5200;
   --radius: 22px;
 }
-/* 2027-01-01: 다크모드에서도 밝은 크림톤 고정 — 폰이 다크모드여도 화면을 어둡게 반전하지 않아요 */
-:root { color-scheme: light; }
-html { color-scheme: light; background-color: #FBF3E2; }
+/* 2027-01-01: 다크모드에서도 밝은 크림톤 고정 — 안드로이드 크롬 '어두운 테마 적용'(Auto Dark Theme)에서도 반전하지 않아요 */
+:root { color-scheme: light; color-scheme: only light; }
+html { background-color: #FBF3E2; }
 body { background-color: #FBF3E2; color: #2B2622; }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; min-height: 100%; background: var(--bg); color: var(--ink);
