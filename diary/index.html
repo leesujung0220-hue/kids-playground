@@ -323,7 +323,7 @@ button:disabled { cursor: default; }
 .write-tab.is-on { background: var(--paper); border-color: var(--line2); color: #2E261F; box-shadow: 0 2px 0 var(--shadow); }
 .hand-panel, .text-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .hand-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid #4A3E35; background: #FFFDF7; }
-#handCanvas { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; touch-action: none; cursor: crosshair; background: #FFFDF7; }
+#handCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; background: #FFFDF7; }
 .hand-hint { white-space: normal; width: 86%; line-height: 1.4; }
 .sub-panel { background: #FAF4E7; border: 1.5px dashed #D9C8A9; border-radius: 14px; padding: 8px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .opt-row { display: flex; align-items: flex-start; gap: 6px; flex-wrap: wrap; min-width: 0; }
@@ -333,6 +333,7 @@ button:disabled { cursor: default; }
 .grid-chip .gc-name { font-family: var(--f-head); font-weight: 400; font-size: 13.5px; }
 .grid-chip .gc-sub { font-size: 10.5px; font-weight: 800; opacity: .78; }
 .hand-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); padding: 2px 6px; }
+.guide-chip.is-on { background: linear-gradient(90deg,#FFD9E2,#FFE0C4,#FFF4B8,#D8F1C9,#D2EAFA); border-color: #E8923A; color: #4A3A2A; box-shadow: inset 0 0 0 1px rgba(232,146,58,.35); }
 .sheet-mood-row { display: flex; align-items: center; gap: 8px; padding: 6px 12px; flex-wrap: wrap; }
 .sheet-mood-row .chips-label { font-family: var(--f-head); font-size: 14.5px; color: #2E261F; white-space: nowrap; flex: 0 0 auto; }
 
@@ -379,6 +380,17 @@ button:disabled { cursor: default; }
 .read-input { width: 100%; border: none; background: transparent; font-family: inherit; font-size: 15px; font-weight: 700; line-height: 1.5; color: #3A2F25; resize: vertical; min-height: 46px; padding: 0 2px; }
 .read-input:focus { outline: none; }
 .read-input::placeholder { color: #B9A88F; font-weight: 600; }
+.title-wrap { position: relative; flex: 1; min-width: 0; border-radius: 10px; overflow: hidden; border: 1.5px solid #4A3E35; background: #FFFDF7; }
+#titleCanvas { display: block; width: 100%; height: auto; aspect-ratio: 1024 / 102; touch-action: none; cursor: crosshair; background: #FFFDF7; }
+.title-hint { font-size: 11px; }
+.hand-wrap.is-active, .title-wrap.is-active { border-color: #E67E1F; box-shadow: 0 0 0 2px rgba(230,126,31,.32); }
+.read-text { font-size: 15px; font-weight: 700; line-height: 1.5; color: #3A2F25; word-break: keep-all; padding: 2px 2px 4px; white-space: pre-wrap; }
+.legacy-body { background: #FFF9EE; border: 1.5px dashed #D9C8A9; border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 700; color: #6B5B49; white-space: pre-wrap; word-break: break-word; }
+.legacy-body::before { content: "⌨️ 예전에 키보드로 쓴 글 (카드에 그대로 나와요)"; display: block; font-family: var(--f-head); font-weight: 400; font-size: 12.5px; color: #A08F79; margin-bottom: 4px; }
+.field-note { font-size: 12px; font-weight: 800; color: #8A7A66; text-align: center; }
+.sc-title { flex-wrap: wrap; }
+.sc-title-img { display: block; max-width: 100%; height: clamp(28px, 7vw, 42px); width: auto; border-radius: 6px; border: 1px solid #E3D5BC; }
+.recent-title-img { display: block; max-width: 100%; height: 20px; width: auto; }
 
 /* ============================================================
    ③ 그림일기 카드 미리보기 — 진짜 그림일기장 박스 프레임
@@ -537,23 +549,21 @@ button:disabled { cursor: default; }
         <div class="chips" id="moodChips" role="group" aria-label="오늘 기분"></div>
       </div>
 
-      <!-- 2행: 제목 -->
+      <!-- 2행: 제목 — 손가락으로 네모 칸에 쓰기 (키보드 없음) -->
       <div class="sheet-row sheet-title">
         <span class="sc-lab">제목:</span>
-        <input class="title-input" id="titleInput" type="text" placeholder="제목을 써 보세요 (예: 놀이터에서)" maxlength="60" autocomplete="off" enterkeyhint="next" aria-label="일기 제목">
+        <div class="title-wrap" id="titleWrap">
+          <canvas id="titleCanvas" width="1024" height="102" aria-label="제목 쓰는 네모 칸"></canvas>
+          <span class="canvas-hint title-hint" id="titleHint">제목도 손가락으로 쏙! ✏️</span>
+        </div>
       </div>
 
-      <!-- 3행: 일기 쓰기 — 손글씨 원고지 / 키보드 -->
+      <!-- 3행: 일기 쓰기 — 손글씨 원고지 (손가락으로만, 키보드 없음) -->
       <div class="sheet-row sheet-write">
         <div class="prompt-bubble" id="promptBubble" hidden><b>🎲 오늘의 글감</b><span id="promptText"></span></div>
 
-        <div class="write-tabs" role="tablist" aria-label="쓰는 방법">
-          <button class="write-tab is-on" id="writeTabHand" type="button" role="tab" aria-selected="true">✍️ 손글씨로 쓰기</button>
-          <button class="write-tab" id="writeTabText" type="button" role="tab" aria-selected="false">⌨️ 키보드로 쓰기</button>
-        </div>
-
-        <div class="hand-panel" id="handPanel" role="tabpanel" aria-label="손글씨로 쓰기">
-          <div class="hand-wrap">
+        <div class="hand-panel" id="handPanel">
+          <div class="hand-wrap" id="handWrap">
             <canvas id="handCanvas" width="1024" height="512" aria-label="손글씨 쓰는 눈금 종이"></canvas>
             <span class="canvas-hint hand-hint" id="handHint">여기에 손가락으로 써 보세요! ✍️</span>
           </div>
@@ -563,10 +573,17 @@ button:disabled { cursor: default; }
             <p class="read-unsupported" id="readUnsupported" hidden>이 브라우저에서는 읽어보기를 쓸 수 없어요.</p>
             <div class="read-bubble" id="readBubble" hidden>
               <div class="read-bubble-head"><span>🗣️ 아이가 읽은 일기</span><button type="button" class="read-clear" id="btnReadClear" aria-label="읽은 일기 지우기">✕</button></div>
-              <textarea class="read-input" id="readInput" rows="2" placeholder="읽은 글이 여기에 나타나요 (고쳐 쓸 수 있어요)" aria-label="아이가 읽은 일기"></textarea>
+              <div class="read-text" id="readTextDiv"></div>
             </div>
           </div>
+          <div class="legacy-body" id="legacyBody" hidden></div>
           <div class="sub-panel">
+            <div class="opt-row">
+              <span class="opt-label">라벨</span>
+              <div class="opt-chips" id="useGuideChips" role="group" aria-label="언제·어디서 라벨">
+                <button class="chip guide-chip is-on" id="btnUseGuide" type="button" aria-pressed="true"><span class="chip-emoji" aria-hidden="true">🌈</span>언제·어디서 라벨</button>
+              </div>
+            </div>
             <div class="opt-row">
               <span class="opt-label">눈금 종이</span>
               <div class="opt-chips" id="handPaperChips" role="group" aria-label="눈금 종이"></div>
@@ -585,18 +602,13 @@ button:disabled { cursor: default; }
               <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
               <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
             </div>
+            <div class="field-note" id="fieldNote">✏️ 지금 쓰는 칸: 원고지</div>
           </div>
-        </div>
-
-        <div class="text-panel" id="textPanel" role="tabpanel" aria-label="키보드로 쓰기" hidden>
-          <textarea class="body-input" id="bodyInput" placeholder="오늘 무슨 일이 있었나요?" rows="6" spellcheck="false"></textarea>
         </div>
 
         <div class="write-tools">
           <button class="btn soft" id="btnDice" type="button">🎲 오늘의 글감 뽑기</button>
-          <button class="btn soft" id="btnMic" type="button" hidden>🎤 말로 쓰기</button>
         </div>
-        <div class="mic-status" id="micStatus" hidden>🎤 듣고 있어요… 편하게 말해 보세요!</div>
       </div>
 
       <!-- 4행: 그림 그리기 — 그림판 / 사진 -->
@@ -704,7 +716,7 @@ button:disabled { cursor: default; }
           <div class="sc-weather" id="pvWeather" aria-label="날씨"></div>
         </div>
         <div class="sc-row sc-pic" id="pvPicWrap" hidden><img id="pvPic" alt="그림일기 그림"></div>
-        <div class="sc-row sc-title" id="pvTitleRow" hidden><span class="sc-lab">제목:</span><h2 class="card-title" id="pvTitle"></h2></div>
+        <div class="sc-row sc-title" id="pvTitleRow" hidden><span class="sc-lab">제목:</span><img class="sc-title-img" id="pvTitleImg" alt="손글씨 제목" hidden><h2 class="card-title" id="pvTitle" hidden></h2></div>
         <div class="sc-row sc-hand" id="pvHandWrap" hidden><img id="pvHand" alt="손글씨 일기"></div>
         <div class="sc-row sc-body" id="pvBodyRow" hidden><div class="card-body" id="pvBody"></div></div>
         <div class="sc-row sc-mood" id="pvMoodRow" hidden><div class="card-tags" id="pvTags"></div></div>

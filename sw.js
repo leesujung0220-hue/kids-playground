@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-/* v24: 새싹 그림일기(원고지 손글씨·단계별 그림 도우미) — 2027-01-01 (r2: 종이 칩 정리) */
+/* v24: 새싹 그림일기(원고지 손글씨·단계별 그림 도우미) — 2027-01-01 (r3: 손글씨 제목·손글씨 전용·50칸+ 눈금) */
 const CACHE_VERSION = 'v24';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
