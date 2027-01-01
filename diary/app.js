@@ -468,7 +468,19 @@
     entry.handDataUrl = url(raw.handDataUrl);
     entry.handNorm = true;
     if (Array.isArray(raw.handOps)) {
-      const legacyPx = raw.handNorm !== true;
+      /* 예전 픽셀 좌표(1024×512)로 저장된 글씨는 1024 기준 정규화 좌표로 바꿔요 */
+      let legacyPx = false;
+      if (raw.handNorm !== true) {
+        for (let i = 0; i < raw.handOps.length && !legacyPx; i++) {
+          const op = raw.handOps[i];
+          if (op && Array.isArray(op.points)) {
+            for (let k = 0; k < op.points.length; k++) {
+              const p = op.points[k];
+              if (Array.isArray(p) && (Math.abs(Number(p[0])) > 4 || Math.abs(Number(p[1])) > 4)) { legacyPx = true; break; }
+            }
+          }
+        }
+      }
       const hops = [];
       for (let i = 0; i < raw.handOps.length && hops.length < 1600; i++) {
         const c = cleanHandOp(raw.handOps[i], legacyPx);
@@ -2018,6 +2030,7 @@
       handPaper: (ed.handPaper === 'cross' || ed.handPaper === 'line') ? ed.handPaper : 'grid',
       handGrid: ed.handGrid || '10x5',
       handOps: hasHand ? compactOps(ed.handOps) : [],
+      handNorm: true,
       handDataUrl: hurl,
       titleOps: hasTitle ? compactOps(ed.titleOps) : [],
       titleDataUrl: turl,
