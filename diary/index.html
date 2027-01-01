@@ -324,6 +324,12 @@ button:disabled { cursor: default; }
 .write-tab { min-width: 0; min-height: 42px; border-radius: 10px; border: 2px solid transparent; background: transparent; font-family: var(--f-head); font-size: clamp(13.5px, 3.8vw, 16.5px); color: #7A6A57; padding: 3px 4px; white-space: nowrap; }
 .write-tab.is-on { background: var(--paper); border-color: var(--line2); color: #2E261F; box-shadow: 0 2px 0 var(--shadow); }
 .hand-panel, .text-panel { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.hand-tools { position: sticky; top: 8px; z-index: 20; background: #FFF8EA; border: 1.5px solid #D9C8A9; border-radius: 14px; padding: 6px 8px; box-shadow: 0 3px 8px rgba(120,80,30,.14); }
+.hand-tools .tool-btn { min-height: 32px; padding: 3px 7px; font-size: 12.5px; border-radius: 10px; }
+.hand-tools .palette { gap: 4px; }
+.hand-tools .color-btn { max-width: 30px; border-width: 2px; }
+.hand-tools .tool-row { gap: 4px; }
+.hand-tools .size-row { gap: 4px; }
 .hand-wrap { position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid #4A3E35; background: #FFFDF7; }
 #handCanvas { display: block; width: 100%; height: auto; touch-action: none; cursor: crosshair; background: #FFFDF7; }
 .hand-hint { white-space: normal; width: 86%; line-height: 1.4; }
@@ -612,6 +618,20 @@ button:disabled { cursor: default; }
         </div>
 
         <div class="hand-panel" id="handPanel">
+          <div class="hand-tools" id="handTools">
+            <div class="tool-line">
+              <div class="palette hand-palette" id="handPalette" role="group" aria-label="펜 색"></div>
+              <div class="tool-row tight">
+                <button class="tool-btn is-on" id="handPen" type="button">✏️ 연필</button>
+                <button class="tool-btn" id="handEraser" type="button">🧽 지우개</button>
+              </div>
+              <div class="size-row tight" id="handSizeGroup" role="group" aria-label="글씨 굵기"></div>
+              <div class="tool-row tight">
+                <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
+                <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
+              </div>
+            </div>
+          </div>
           <div class="hand-wrap" id="handWrap">
             <canvas id="handCanvas" width="1024" height="512" aria-label="손글씨 쓰는 눈금 종이"></canvas>
             <span class="canvas-hint hand-hint" id="handHint">여기에 손가락으로 써 보세요! ✍️</span>
@@ -641,18 +661,6 @@ button:disabled { cursor: default; }
             <div class="opt-row" id="handGridRow">
               <span class="opt-label">칸 크기</span>
               <div class="opt-chips" id="handGridChips" role="group" aria-label="한 칸 크기와 글자수"></div>
-            </div>
-            <div class="tool-line">
-              <div class="palette hand-palette" id="handPalette" role="group" aria-label="펜 색"></div>
-              <div class="tool-row tight">
-                <button class="tool-btn is-on" id="handPen" type="button">✏️ 연필</button>
-                <button class="tool-btn" id="handEraser" type="button">🧽 지우개</button>
-              </div>
-              <div class="size-row tight" id="handSizeGroup" role="group" aria-label="글씨 굵기"></div>
-              <div class="tool-row tight">
-                <button class="tool-btn" id="handUndo" type="button">↶ 실행취소</button>
-                <button class="tool-btn" id="handClear" type="button">🗑 전체 지우기</button>
-              </div>
             </div>
             <div class="field-note" id="fieldNote">✏️ 지금 쓰는 칸: 원고지</div>
           </div>
