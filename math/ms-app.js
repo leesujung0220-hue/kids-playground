@@ -13,11 +13,11 @@
   var SYMS = ['ㄱ', 'ㄴ', 'ㄷ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅅ', 'ㅇ'];
   var SHAPE_NAME = { box: '상자 모양', cyl: '원기둥 모양', ball: '공 모양' };
   var COLOR_CLASS = { orange: 'c-orange', green: 'c-green', teal: 'c-teal', navy: 'c-navy' };
-  var SCREENS = ['home', 'sem', 'unit', 'daily', 'stages', 'concept', 'quiz', 'result', 'wrong', 'att', 'settings'];
+  var SCREENS = ['home', 'sem', 'unit', 'daily', 'stages', 'concept', 'quiz', 'result', 'wrong', 'att', 'stickers', 'settings'];
   var K = {
     score: 'ms_score_total', bank: 'ms_wrongbank', tickets: 'ms_tickets',
     start: 'ms_start_date', pin: 'ms_parent_pin', sound: 'ms_sound_off', cur: 'ms_cur_unit',
-    types: 'ms_type_stats', bgm: 'ms_bgm_on', sem: 'ms_cur_sem'
+    types: 'ms_type_stats', bgm: 'ms_bgm_on', sem: 'ms_cur_sem', stickers: 'ms_stickers'
   };
 
   /* ---------- 저장 헬퍼 ---------- */
@@ -289,6 +289,7 @@
       else if (kind === 'no') { tone('triangle', 300, 190, t, 0.22, 0.13); }
       else if (kind === 'stamp') { tone('sine', 520, 800, t, 0.13, 0.14); }
       else if (kind === 'ticket') { tone('sine', 660, 660, t, 0.1, 0.13); tone('sine', 880, 880, t + 0.1, 0.1, 0.13); tone('sine', 1320, 1320, t + 0.2, 0.22, 0.13); }
+      else if (kind === 'sticker') { tone('sine', 784, 784, t, 0.09, 0.13); tone('sine', 988, 988, t + 0.09, 0.09, 0.13); tone('sine', 1319, 1319, t + 0.18, 0.2, 0.13); }
     } catch (e) {}
   }
 
@@ -348,6 +349,125 @@
       try { document.addEventListener(ev, kick, { passive: true }); }
       catch (e) { try { document.addEventListener(ev, kick, false); } catch (e2) {} }
     });
+  }
+
+  /* =====================================================================
+     🧸 스티커 도감 (39종 · 4테마)
+     · 데이터는 ms-stickers.js(window.MS_STICKERS), 조건 판달은 기존 기록만 읽어요.
+     · 새 저장 키는 ms_stickers 하나뿐 — { 스티커ID: 'YYYY-MM-DD' } 맵.
+     · 이미 쌓인 기록으로 달성된 스티커는 앱 로드/도감 진입 때 소급 지급해요.
+     ===================================================================== */
+  function stickerDef() { return window.MS_STICKERS || { themes: [] }; }
+  function stickerAll() {
+    var out = [];
+    (stickerDef().themes || []).forEach(function (th) { (th.items || []).forEach(function (it) { out.push(it); }); });
+    return out;
+  }
+  function stickerTotal() { return stickerAll().length; }
+  function readStickerMap() {
+    try { var o = JSON.parse(getLS(K.stickers) || '{}'); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : {}; } catch (e) { return {}; }
+  }
+  function saveStickerMap(m) { setLS(K.stickers, JSON.stringify(m)); }
+  function stickerOwnedCount() {
+    var map = readStickerMap(), n = 0;
+    stickerAll().forEach(function (it) { if (map[it.id]) n++; });
+    return n;
+  }
+  function stickerStats() {
+    var s = {
+      score: totalScore(), okCount: 0, answered: 0, attDays: 0, attStreak: 0, reviewOk: 0, gradTotal: 0,
+      weakDrill: 0, masteredCount: 0, bank: bankCount(), unitCleared: 0, unitTotal: UNITS.length,
+      sem11Cleared: 0, sem12Cleared: 0, sem11Total: 0, sem12Total: 0, dayDone: {}, weekFull: 0, shapesDone: false
+    };
+    UNITS.forEach(function (u) {
+      prep(u);
+      var sem = semOf(u);
+      if (sem === '1-1') s.sem11Total++; else if (sem === '1-2') s.sem12Total++;
+      var pr = progress(u, u.questions.map(function (q) { return q.id; }));
+      s.okCount += pr.ok; s.answered += pr.answered;
+      if (pr.done) {
+        s.unitCleared++;
+        if (sem === '1-1') s.sem11Cleared++; else if (sem === '1-2') s.sem12Cleared++;
+        if (u.id === 'shapes') s.shapesDone = true;
+      }
+      var all7 = true;
+      u.days.forEach(function (d) {
+        if (!progress(u, dayQids(u, d)).done) { all7 = false; return; }
+        var m = /(\d+)/.exec(d.label || '');
+        var n = m ? Number(m[1]) : 0;
+        if (n >= 1 && n <= 7) s.dayDone[n] = (s.dayDone[n] || 0) + 1;
+      });
+      if (all7) s.weekFull++;
+    });
+    var attDates = [];
+    logDateKeys().forEach(function (ds) {
+      var lg = readDayLog(ds);
+      if (lg.att === 1) { s.attDays++; attDates.push(ds); }
+      s.reviewOk += lg.rev;
+      s.gradTotal += lg.grad;
+      for (var k in lg.subs) {
+        if (Object.prototype.hasOwnProperty.call(lg.subs, k) && k.indexOf('🎯') === 0) s.weakDrill += lg.subs[k];
+      }
+    });
+    attDates.sort();
+    var best = 0, run = 0, prev = null;
+    attDates.forEach(function (ds) {
+      if (prev) {
+        var diff = Math.round((parseYMD(ds) - parseYMD(prev)) / 86400000);
+        run = (diff === 1) ? run + 1 : 1;
+      } else run = 1;
+      if (run > best) best = run;
+      prev = ds;
+    });
+    s.attStreak = best;
+    var ts = readTypeStats();
+    for (var st in ts) {
+      if (Object.prototype.hasOwnProperty.call(ts, st) && ts[st] && ts[st].mastered) s.masteredCount++;
+    }
+    return s;
+  }
+  function collectStickers() {
+    var map = readStickerMap(), s = null, out = [], changed = false, at = todayStr();
+    (stickerDef().themes || []).forEach(function (th) {
+      (th.items || []).forEach(function (it) {
+        if (map[it.id]) return;
+        if (!s) s = stickerStats();
+        var ok = false;
+        try { ok = !!(it.check && it.check(s)); } catch (e) { ok = false; }
+        if (ok) { map[it.id] = at; out.push(it); changed = true; }
+      });
+    });
+    if (changed) saveStickerMap(map);
+    return out;
+  }
+  var stkToastQueue = [], stkToastTimer = 0, stkToastOn = false;
+  function pumpStickerToast() {
+    if (stkToastOn) return;
+    var el = $('stickerToast'); if (!el) return;
+    var it = stkToastQueue.shift(); if (!it) return;
+    stkToastOn = true;
+    el.innerHTML = '<span class="st-tx">🎉 새 스티커 획득!</span><span class="st-name">' + it.emoji + ' ' + esc(it.name) + '</span>';
+    el.classList.add('show');
+    if (stkToastTimer) window.clearTimeout(stkToastTimer);
+    stkToastTimer = window.setTimeout(function () {
+      stkToastTimer = 0;
+      el.classList.remove('show');
+      window.setTimeout(function () { stkToastOn = false; pumpStickerToast(); }, 300);
+    }, 2800);
+  }
+  function queueStickerToasts(list) {
+    if (!list || !list.length) return;
+    list.forEach(function (it) { stkToastQueue.push(it); });
+    pumpStickerToast();
+  }
+  function checkStickers(silent) {
+    var got = collectStickers();
+    if (got.length && !silent) { playSound('sticker'); queueStickerToasts(got); }
+    return got;
+  }
+  function shortKoDate(ds) {
+    var d = parseYMD(ds);
+    return (d.getMonth() + 1) + '월 ' + d.getDate() + '일';
   }
 
   /* ---------- 토스트 · 모달 ---------- */
@@ -494,10 +614,13 @@
     h += weakCardHtml(null);
     h += masteredHtml(null);
 
-    h += '<div class="menu-grid">' +
-      '<button type="button" class="menu-card" data-nav="wrong"><span class="mc-emoji" aria-hidden="true">📕</span><span class="mc-title">오답 모아 풀기</span><span class="mc-sub' + (bank ? ' alert' : '') + '">' + (bank ? '남은 오답 ' + bank + '개' : '오답 없음') + '</span></button>' +
-      '<button type="button" class="menu-card" data-nav="att"><span class="mc-emoji" aria-hidden="true">🗓️</span><span class="mc-title">출석부</span><span class="mc-sub">' + (attToday ? '오늘 출석 완료!' : '오늘 아직 안 찍었어요') + '</span></button>' +
-      '<button type="button" class="menu-card" data-nav="settings"><span class="mc-emoji" aria-hidden="true">⭐</span><span class="mc-title">점수 · 설정</span><span class="mc-sub">1,000점 보상 티켓</span></button>' +
+    /* 2027-01-01: 홈 하단 4개 컴팩트 타일 — 폰 2×2 · 460px 이상 4×1 (한자 놀이터와 같은 균형) */
+    var stkOwned = stickerOwnedCount(), stkTotal = stickerTotal();
+    h += '<div class="home-tiles">' +
+      '<button type="button" class="home-tile" data-nav="wrong"><span class="ht-icon" aria-hidden="true">📕</span><span class="ht-title">오답 모아 풀기</span><span class="ht-sub' + (bank ? ' alert' : '') + '">' + (bank ? bank + '문제' : '오답 없음') + '</span></button>' +
+      '<button type="button" class="home-tile" data-nav="att"><span class="ht-icon" aria-hidden="true">🗓️</span><span class="ht-title">출석부</span><span class="ht-sub">' + (attToday ? '오늘 출석 완료' : '안 찍었어요') + '</span></button>' +
+      '<button type="button" class="home-tile" data-nav="settings"><span class="ht-icon" aria-hidden="true">⭐</span><span class="ht-title">점수 · 설정</span><span class="ht-sub">1,000점 보상 티켓</span></button>' +
+      '<button type="button" class="home-tile" data-nav="stickers"><span class="ht-icon" aria-hidden="true">🧸</span><span class="ht-title">스티커 도감</span><span class="ht-sub">' + stkOwned + '/' + stkTotal + '</span></button>' +
       '</div>';
 
     var el = $('screen-home'); el.innerHTML = h;
@@ -1312,6 +1435,7 @@
     showFeedback(correct);
     refreshScoreLabels();
     checkNewTickets();
+    checkStickers();   /* 새 스티커가 열리면 🎉 토스트 */
     scheduleAdvance(correct ? 1000 : 1300);
   }
 
@@ -1359,6 +1483,7 @@
     saveDayLog(date, log);
     refreshScoreLabels();
     checkNewTickets();
+    checkStickers();   /* 출석 도장으로 열리는 스티커 */
     state.result = {
       mode: quiz.mode, title: quiz.title, label: quiz.label, from: quiz.from,
       total: total, ok: ok, stamped: stamped, grad: quiz.results.filter(function (r) { return r.ok; }).length,
@@ -1549,6 +1674,7 @@
     saveDayLog(date, log);
     playSound('stamp');
     checkNewTickets();
+    checkStickers();   /* 출석 도장으로 열리는 스티커 */
     return true;
   }
 
@@ -1627,6 +1753,68 @@
   }
 
   /* =====================================================================
+     🧸 스티커 도감 화면
+     ===================================================================== */
+  function openStickerPop(id) {
+    var item = null, theme = null;
+    (stickerDef().themes || []).forEach(function (th) {
+      (th.items || []).forEach(function (it) { if (it.id === id) { item = it; theme = th; } });
+    });
+    if (!item) return;
+    var map = readStickerMap(), at = map[item.id];
+    var h = '<button type="button" class="modal-close-x" id="modalCloseX" aria-label="닫기">✕</button>' +
+      '<div class="stk-pop">' +
+        '<div class="stk-pop-emoji' + (at ? ' pop' : '') + '">' +
+          (at
+            ? '<span class="stk-spark s1" aria-hidden="true">✨</span><span class="stk-spark s2" aria-hidden="true">✨</span><span class="stk-spark s3" aria-hidden="true">✨</span><span aria-hidden="true">' + item.emoji + '</span>'
+            : '<span aria-hidden="true" style="filter:grayscale(1) opacity(.3)">' + item.emoji + '</span><span class="stk-lock" aria-hidden="true" style="font-size:34px">🔒</span>') +
+        '</div>' +
+        '<h3 class="modal-title">' + (at ? item.emoji + ' ' + esc(item.name) : '🔒 ' + esc(item.name)) + '</h3>' +
+        (at ? '<p class="stk-pop-date">' + fmtKoDate(at) + '에 만났어요! ✨</p>' : '<p class="stk-pop-q">어떻게 얻을까요?</p>') +
+        '<div class="stk-pop-cond"><b>얻는 방법</b><br>' + esc(item.cond) + '</div>' +
+        '<p class="stk-pop-state">' + esc((theme ? theme.emoji + ' ' + theme.name : '') + ' · ' + (at ? '모은 스티커 ✓' : '아직 못 모았어요')) + '</p>' +
+        (at ? '' : '<button type="button" class="btn btn-primary btn-block" id="stkPopOk">알겠어요!</button>') +
+      '</div>';
+    openModal(h);
+    if (at) playSound('ok');
+    $('modalCloseX').addEventListener('click', closeModal);
+    var ok = $('stkPopOk'); if (ok) ok.addEventListener('click', closeModal);
+  }
+  function renderStickers() {
+    checkStickers(true);   /* 도감에 들어오면 이미 달성한 스티커를 소급 지급 */
+    var map = readStickerMap(), total = stickerTotal(), owned = stickerOwnedCount();
+    var pct = total ? Math.round(owned / total * 100) : 0;
+    var h = '<div class="nav-top">' +
+      '<button type="button" class="back-chip" data-nav="home">← 홈으로</button>' +
+      '<span class="score-pill">⭐ <span class="sp-num">' + fmtNum(totalScore()) + '점</span></span></div>';
+    h += '<h2 class="screen-title">🧸 스티커 도감</h2>';
+    h += '<section class="stk-progress" aria-label="스티커 진행률">' +
+      '<div class="stk-pg-head"><b><em>' + owned + '</em> / ' + total + '개 모았어요!</b><span>' + pct + '%</span></div>' +
+      '<span class="prog-bar"><i style="width:' + pct + '%"></i></span></section>';
+    h += '<p class="lead">스티커를 누르면 어떻게 얻은 건지 볼 수 있어요. 아직 못 모은 스티커는 🔒로 보여요!</p>';
+    (stickerDef().themes || []).forEach(function (th) {
+      var items = th.items || [], own = 0;
+      items.forEach(function (it) { if (map[it.id]) own++; });
+      h += '<section class="stk-theme" aria-label="' + esc(th.name) + ' 스티커">' +
+        '<div class="stk-th-head"><h3>' + th.emoji + ' ' + esc(th.name) + '</h3>' +
+        '<span class="stk-th-sub">' + esc(th.sub || '') + '</span>' +
+        '<span class="stk-th-count">' + own + '/' + items.length + '</span></div>' +
+        '<div class="stk-grid">';
+      items.forEach(function (it) {
+        var at = map[it.id];
+        h += '<button type="button" class="stk-card' + (at ? '' : ' locked') + '" data-sticker="' + esc(it.id) + '" aria-label="' + esc((at ? '모은 스티커 ' : '아직 못 모은 스티커 ') + it.name) + '">' +
+          '<span class="stk-emoji-wrap"><span class="stk-emoji" aria-hidden="true">' + it.emoji + '</span>' +
+          (at ? '' : '<span class="stk-lock" aria-hidden="true">🔒</span>') + '</span>' +
+          '<span class="stk-name">' + esc(it.name) + '</span>' +
+          (at ? '<span class="stk-date">' + esc(shortKoDate(at)) + '</span>' : '') +
+          '</button>';
+      });
+      h += '</div></section>';
+    });
+    $('screen-stickers').innerHTML = h;
+  }
+
+  /* =====================================================================
      점수 · 설정 (부모 PIN은 저장값 ms_parent_pin — 코드에 하드코딩하지 않음)
      ===================================================================== */
   function renderSettings() {
@@ -1669,7 +1857,7 @@
       h += '<p class="pin-note">점수와 기록을 처음으로 되돌리려면 부모님만 아는 숫자 4자리 비밀번호를 먼저 만들어 주세요. 비밀번호는 이 기기의 저장값(ms_parent_pin)에만 저장되고, 코드에는 들어 있지 않아요.</p>' +
         '<div class="set-actions"><button type="button" class="btn btn-ghost btn-block" id="setupPinBtn">부모님 비밀번호 만들기</button></div>';
     } else {
-      h += '<p class="pin-note">점수 · 오답 · 진도 · 출석 기록을 모두 지우고 처음으로 되돌릴 수 있어요. 부모님 비밀번호를 입력해야 지워져요.</p>' +
+      h += '<p class="pin-note">점수 · 오답 · 진도 · 출석 기록 · 🧸 스티커 도감을 모두 지우고 처음으로 되돌릴 수 있어요. 부모님 비밀번호를 입력해야 지워져요.</p>' +
         '<div class="set-actions"><button type="button" class="btn btn-danger btn-block" id="resetBtn">점수 · 오답 · 진도 처음으로</button>' +
         '<button type="button" class="btn btn-ghost btn-block" id="changePinBtn">부모님 비밀번호 바꾸기</button></div>';
     }
@@ -1736,7 +1924,7 @@
     if (!getLS(K.pin)) { openPinSetup(); return; }
     openModal(
       '<h3 class="modal-title">점수 · 오답 · 진도 처음으로</h3>' +
-      '<p class="pin-note">지금까지의 <b>점수, 보상 티켓, 오답, 약점 유형 기록, 문제별 진도, 출석 기록</b>을 모두 지우고 처음으로 되돌려요. (부모님 비밀번호와 소리 설정은 그대로 남아요.)</p>' +
+      '<p class="pin-note">지금까지의 <b>점수, 보상 티켓, 오답, 약점 유형 기록, 문제별 진도, 출석 기록, 🧸 스티커 도감</b>을 모두 지우고 처음으로 되돌려요. (부모님 비밀번호와 소리 설정은 그대로 남아요.)</p>' +
       '<div class="field"><label for="pinIn">부모님 비밀번호</label><input id="pinIn" class="pin-input" type="password" inputmode="numeric" maxlength="4" autocomplete="off"></div>' +
       '<div class="field-err" id="pinErr" role="alert"></div>' +
       '<div class="modal-actions"><button type="button" class="btn btn-ghost" id="resetCancel">취소</button>' +
@@ -1773,6 +1961,7 @@
     else if (name === 'stages') { renderStages(); show('stages'); }
     else if (name === 'wrong') { renderWrong(); show('wrong'); }
     else if (name === 'att') { renderAtt(); show('att'); }
+    else if (name === 'stickers') { renderStickers(); show('stickers'); }
     else if (name === 'settings') { renderSettings(); show('settings'); }
     else if (name === 'concept') { renderConcept(); show('concept'); }
     else { renderHome(); show('home'); }
@@ -1798,6 +1987,8 @@
     if (n5) { state.concept = { sid: n5.getAttribute('data-concept-tab') }; renderConcept(); return; }
     var n6 = closestEl(t, '[data-calday]');
     if (n6) { openDayReport(n6.getAttribute('data-calday')); return; }
+    var nStk = closestEl(t, '[data-sticker]');
+    if (nStk) { openStickerPop(nStk.getAttribute('data-sticker')); return; }
     var nS = closestEl(t, '[data-sem]');
     if (nS) { ev.preventDefault(); setSem(nS.getAttribute('data-sem')); return; }
     var n7 = closestEl(t, '[data-unit]');
@@ -1832,6 +2023,7 @@
     window.addEventListener('resize', onResize);
     bgmBindGesture();
     bgmApply();
+    checkStickers(true);   /* 앱 로드 때 이미 쌓인 기록으로 스티커 소급 지급 (조용히) */
     navTo('home');
   }
 

@@ -163,13 +163,21 @@ button.unit-badge:active { transform: translateY(2px); }
 .mb-today { font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,0.2); border-radius: 999px; padding: 3px 10px; align-self: flex-start; margin-top: 3px; }
 .mb-arrow { font-size: 24px; font-weight: 700; flex-shrink: 0; }
 
-.menu-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-.menu-card { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-height: 96px; padding: 12px 10px; border-radius: 18px; border: 2px solid var(--line); background: var(--paper); box-shadow: 0 4px 0 var(--shadow); text-align: left; min-width: 0; }
-.menu-card:active { transform: translateY(2px); }
-.mc-emoji { font-size: 22px; line-height: 1; }
-.mc-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15px; line-height: 1.2; word-break: keep-all; }
-.mc-sub { font-size: 11.5px; font-weight: 700; color: var(--muted); line-height: 1.3; word-break: keep-all; }
-.mc-sub.alert { color: var(--orange); }
+/* ---------- 2027-01-01: 홈 하단 4개 컴팩트 타일 (한자 놀이터와 같은 2×2 폰 · 4×1 태블릿) ---------- */
+.home-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; }
+@media (min-width: 460px) { .home-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.home-tile { width: 100%; min-width: 0; min-height: 94px; padding: 10px 6px 9px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; text-align: center; border-radius: 18px; border: 2px solid var(--line); background: var(--paper); color: var(--ink); box-shadow: 0 4px 0 var(--shadow); }
+.home-tile:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--shadow); }
+.home-tile .ht-icon { font-size: 26px; line-height: 1; }
+.home-tile .ht-title { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15px; line-height: 1.18; color: var(--ink); word-break: keep-all; }
+.home-tile .ht-sub { max-width: 100%; font-size: 11.5px; font-weight: 700; line-height: 1.3; color: var(--muted); word-break: keep-all; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-tile .ht-sub.alert { color: var(--orange); }
+@media (max-width: 359px) {
+  .home-tile { min-height: 88px; padding: 8px 4px; }
+  .home-tile .ht-icon { font-size: 24px; }
+  .home-tile .ht-title { font-size: 14px; }
+  .home-tile .ht-sub { font-size: 11px; }
+}
 
 /* ---------- 1일 학습지 ---------- */
 .day-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
@@ -509,6 +517,49 @@ button.unit-badge:active { transform: translateY(2px); }
 /* ---------- 토스트 ---------- */
 #toast { position: fixed; left: 50%; bottom: max(24px, calc(env(safe-area-inset-bottom) + 16px)); transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 10px 18px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: opacity 0.2s ease, transform 0.2s ease; z-index: 60; max-width: calc(100vw - 32px); text-align: center; }
 #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* ---------- 🧸 새 스티커 획득 축하 토스트 (2.8초) ---------- */
+#stickerToast { position: fixed; left: 50%; top: max(14px, calc(env(safe-area-inset-top) + 10px)); transform: translateX(-50%) translateY(-26px) scale(0.95); display: flex; flex-direction: column; align-items: center; gap: 1px; background: linear-gradient(180deg, #FFF7DC, #FFE7A0); color: #7A5200; border: 2px solid #E2B54A; padding: 9px 18px; border-radius: 22px; font-family: 'Jua', 'Pretendard', sans-serif; line-height: 1.25; box-shadow: 0 5px 0 #D2A43C, 0 10px 22px rgba(0, 0, 0, 0.14); opacity: 0; pointer-events: none; transition: opacity 0.28s ease, transform 0.28s ease; z-index: 70; max-width: calc(100vw - 20px); text-align: center; }
+#stickerToast .st-tx { font-size: 14.5px; white-space: nowrap; }
+#stickerToast .st-name { font-size: 18px; color: #6B4400; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#stickerToast.show { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+
+/* ---------- 🧸 스티커 도감 화면 ---------- */
+.stk-progress { background: var(--paper); border: 2px solid var(--line); border-radius: 20px; padding: 12px 14px; box-shadow: 0 4px 0 var(--shadow); display: flex; flex-direction: column; gap: 8px; }
+.stk-pg-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.stk-pg-head b { font-family: 'Jua', 'Pretendard', sans-serif; font-weight: 400; font-size: 19px; }
+.stk-pg-head b em { font-style: normal; color: var(--orange); }
+.stk-pg-head span { font-size: 12.5px; font-weight: 700; color: var(--muted); }
+.stk-theme { margin-top: 14px !important; }
+.stk-th-head { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
+.stk-th-head h3 { font-size: 19px; line-height: 1.2; }
+.stk-th-sub { font-size: 12px; font-weight: 700; color: var(--muted); }
+.stk-th-count { margin-left: auto; font-size: 12.5px; font-weight: 800; color: var(--muted); background: var(--paper2); border: 1.5px solid var(--line); border-radius: 999px; padding: 2px 10px; white-space: nowrap; }
+.stk-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.stk-card { position: relative; min-width: 0; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; padding: 10px 4px 8px; border-radius: 18px; border: 2px solid var(--gold); background: #FFFDF5; box-shadow: 0 4px 0 #E9C56E; text-align: center; }
+.stk-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #E9C56E; }
+.stk-emoji-wrap { position: relative; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
+.stk-card .stk-emoji { font-size: clamp(32px, 9.5vw, 40px); line-height: 1; }
+.stk-card .stk-name { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 13px; line-height: 1.2; color: var(--ink); word-break: keep-all; }
+.stk-card .stk-date { font-size: 10.5px; font-weight: 700; color: var(--muted); line-height: 1.1; }
+.stk-card.locked { background: var(--paper2); border-color: var(--line); border-style: dashed; box-shadow: 0 3px 0 var(--line); }
+.stk-card.locked .stk-emoji { filter: grayscale(1) opacity(0.26); }
+.stk-card.locked .stk-name { color: #A99B85; }
+.stk-lock { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 19px; line-height: 1; pointer-events: none; }
+/* 스티커 상세 팝업 */
+.stk-pop { display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; }
+.stk-pop-emoji { position: relative; display: inline-flex; align-items: center; justify-content: center; font-size: 76px; line-height: 1; }
+.stk-pop-emoji.pop { animation: stkPop 0.58s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+@keyframes stkPop { 0% { transform: scale(0.3) rotate(-12deg); opacity: 0; } 70% { transform: scale(1.12) rotate(4deg); opacity: 1; } 100% { transform: scale(1) rotate(0); } }
+.stk-spark { position: absolute; font-size: 24px; pointer-events: none; animation: stkSpark 0.95s ease-out both; }
+.stk-spark.s1 { top: -6px; left: -22px; }
+.stk-spark.s2 { top: -10px; right: -22px; animation-delay: 0.08s; }
+.stk-spark.s3 { bottom: -2px; right: -14px; animation-delay: 0.16s; }
+@keyframes stkSpark { 0% { transform: scale(0.2) rotate(0deg); opacity: 0; } 45% { transform: scale(1.25) rotate(18deg); opacity: 1; } 100% { transform: scale(0.9) rotate(34deg); opacity: 0; } }
+.stk-pop-date { font-size: 13.5px; font-weight: 800; color: var(--ok); }
+.stk-pop-q { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 17px; color: var(--muted); }
+.stk-pop-cond { width: 100%; background: var(--paper2); border: 1.5px solid var(--line); border-radius: 14px; padding: 10px 12px; font-size: 14px; font-weight: 700; line-height: 1.5; color: var(--ink); word-break: keep-all; }
+.stk-pop-cond b { color: var(--teal-d); }
+.stk-pop-state { font-size: 12.5px; font-weight: 800; color: var(--muted); }
 
 /* ---------- 단원 선택 · 약점 보강 ---------- */
 .up-hint { font-size: 12px; font-weight: 700; color: var(--muted); }
@@ -577,10 +628,12 @@ button.unit-badge:active { transform: translateY(2px); }
 <section id="screen-result" class="screen" hidden></section>
 <section id="screen-wrong" class="screen" hidden></section>
 <section id="screen-att" class="screen" hidden></section>
+<section id="screen-stickers" class="screen" hidden></section>
 <section id="screen-settings" class="screen" hidden></section>
 
 <div id="modalRoot" hidden></div>
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="stickerToast" role="status" aria-live="polite"></div>
 
 <script src="ms-art.js"></script>
 <script src="ms-art-g12.js"></script>
@@ -598,6 +651,7 @@ button.unit-badge:active { transform: translateY(2px); }
 <script src="unit-g12-5.js"></script>
 <script src="unit-g12-6.js"></script>
 <script src="units-planned.js"></script>
+<script src="ms-stickers.js"></script>
 <script src="ms-app.js"></script>
 <script>
 /* 서비스 워커 등록 — 오프라인 캐시 (실패해도 화면 동작에는 영향 없음) */

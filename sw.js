@@ -5,7 +5,7 @@
   - 그 밖의 파일: 캐시 우선 + 백그라운드 갱신 (stale-while-revalidate)
   - 앱 파일을 바꿔 다시 배포할 때는 아래 CACHE_VERSION 숫자를 올려 주세요.
 */
-const CACHE_VERSION = 'v19';
+const CACHE_VERSION = 'v20';
 const CACHE_PREFIX = 'playground-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 
@@ -83,6 +83,7 @@ const PRECACHE = [
   './math/ms-art-g12.js',
   './math/ms-drill.js',
   './math/ms-drill-g12.js',
+  './math/ms-stickers.js',
   './math/unit-addsub.js',
   './math/unit-compare.js',
   './math/unit-g12-1.js',
