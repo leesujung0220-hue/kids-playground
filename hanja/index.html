@@ -1928,10 +1928,19 @@ html[data-theme="storybook"] { color-scheme: light; }
       if (nodes[i].classList) nodes[i].classList.toggle('off', !on);
     }
   }
+  /* 2027-01-01: 노래는 문제를 푸는 화면(quiz·wkday)에서만 재생해요.
+     · 홈(home)·급수 목록(grades)·주간 코스 목록(wk)·가이드(wkguide)·출석부(cal)·스티커/점수(stickers)에서는 자동 일시정지.
+     · 노래 ON/OFF 토글 상태(hj_bgm_on)는 그대로 유지해요 (끄면 문제 화면에서도 안 나옴). */
+  var BGM_STUDY_SCREENS = { quiz: 1, wkday: 1 };
+  function bgmStudyScreen() { return !!BGM_STUDY_SCREENS[currentScreen]; }
+  function bgmPause() {
+    var a = document.getElementById('bgmAudio'); if (!a) return;
+    try { if (!a.paused) a.pause(); } catch (e) {}
+  }
   function bgmPlay() {
     var a = document.getElementById('bgmAudio'); if (!a) return;
     try { a.volume = bgmVoiceVolume(); } catch (e) {}
-    if (!bgmOn() || !a.paused) return;
+    if (!bgmOn() || !bgmStudyScreen() || !a.paused) return;
     try {
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () {});   /* 자동 재생이 막히면 첫 터치 때 다시 시도해요 */
@@ -1940,8 +1949,8 @@ html[data-theme="storybook"] { color-scheme: light; }
   function bgmApply() {
     var a = document.getElementById('bgmAudio'); if (!a) return;
     try { a.volume = bgmVoiceVolume(); } catch (e) {}
-    if (bgmOn()) bgmPlay();
-    else { try { a.pause(); } catch (e) {} }
+    if (bgmOn() && bgmStudyScreen()) bgmPlay();
+    else bgmPause();
   }
   function toggleBgm() {
     setLS(P + 'bgm_on', bgmOn() ? '0' : '1');
@@ -1952,7 +1961,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   function bgmBindGesture() {
     if (bgmGestureBound || !document.addEventListener) return;
     bgmGestureBound = true;
-    var kick = function () { if (bgmOn()) bgmPlay(); };
+    var kick = function () { if (bgmOn() && bgmStudyScreen()) bgmPlay(); };   /* 문제 화면일 때만 첫 터치 재생 */
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
       try { document.addEventListener(ev, kick, { passive: true }); }
       catch (e) { try { document.addEventListener(ev, kick, false); } catch (e2) {} }
@@ -3116,6 +3125,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     else refreshStars();
     updateWrongBankUi();
     setStoryTheme(true);   /* 2027-01-01: 홈 포함 모든 화면이 그림책(storybook) 테마 */
+    bgmApply();            /* 2027-01-01: 문제 화면(quiz·wkday)에서만 노래 재생 · 다른 화면은 자동 일시정지 */
     if (window.scrollTo) window.scrollTo(0, 0);
   }
 
@@ -4864,7 +4874,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     wkTracePaint: wkTracePaint, wkAnswer: wkAnswer, wkMatchTap: wkMatchTap, wkStepNext: wkStepNext, wkBuildSteps: wkBuildSteps, wkMatchDraw: wkMatchDraw,
     wkBuildStory: wkBuildStory, wkBuildLearnQuiz: wkBuildLearnQuiz, wkBuildTestItems: wkBuildTestItems,
     wkDaysFor: function (gkey) { var out = [], g = WK_G_BY_KEY[gkey], i; if (!g) return out; for (i = 1; i <= g.days; i++) out.push(WK_DAY_BY_KEY[gkey + ':' + i]); return out; },
-    setStoryTheme: setStoryTheme, bgmOn: bgmOn, toggleBgm: toggleBgm, bgmApply: bgmApply,
+    setStoryTheme: setStoryTheme, bgmOn: bgmOn, toggleBgm: toggleBgm, bgmApply: bgmApply, bgmStudyScreen: bgmStudyScreen,
     wkVocabSpeak: wkVocabSpeak, WK_VOCAB_FUN: WK_VOCAB_FUN, wkVocabEmoji: wkVocabEmoji, wkSpeak: wkSpeak, wkOriginFlip: wkOriginFlip,
     WK_VOICE_MAP: WK_VOICE_MAP, wkVoiceStop: wkVoiceStop, wkVoiceTts: wkVoiceTts,
     wkVocabHtml: wkVocabHtml, wkVocabCountUpdate: wkVocabCountUpdate, wkStartStep: wkStartStep, renderWkDay: renderWkDay, wkOriginHtml: wkOriginHtml

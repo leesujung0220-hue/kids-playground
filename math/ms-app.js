@@ -282,10 +282,18 @@
     if (el.setAttribute) el.setAttribute('aria-pressed', on ? 'true' : 'false');
     if (el.classList) el.classList.toggle('off', !on);
   }
+  /* 2027-01-01: 노래는 문제 푸는 화면(quiz)에서만 재생해요.
+     · 홈(home)·1일 학습지 목록(daily)·단계별(stages)·개념(concept)·오답 목록(wrong)·출석부(att)·점수/설정(settings)·결과(result)에서는 자동 일시정지.
+     · 노래 ON/OFF 토글 상태(ms_bgm_on)는 그대로 유지해요 (끄면 문제 화면에서도 안 나옴). */
+  function bgmStudyScreen() { return !!(state && state.screen === 'quiz'); }
+  function bgmPause() {
+    var a = $('bgmAudio'); if (!a) return;
+    try { if (!a.paused) a.pause(); } catch (e) {}
+  }
   function bgmPlay() {
     var a = $('bgmAudio'); if (!a) return;
     try { a.volume = BGM_VOLUME; } catch (e) {}
-    if (!bgmOn() || !a.paused) return;
+    if (!bgmOn() || !bgmStudyScreen() || !a.paused) return;
     try {
       var pr = a.play();
       if (pr && pr.catch) pr.catch(function () {});
@@ -294,8 +302,8 @@
   function bgmApply() {
     var a = $('bgmAudio'); if (!a) return;
     try { a.volume = BGM_VOLUME; } catch (e) {}
-    if (bgmOn()) bgmPlay();
-    else { try { a.pause(); } catch (e) {} }
+    if (bgmOn() && bgmStudyScreen()) bgmPlay();
+    else bgmPause();
   }
   function toggleBgm() {
     setLS(K.bgm, bgmOn() ? '0' : '1');
@@ -307,7 +315,7 @@
   function bgmBindGesture() {
     if (bgmGestureBound) return;
     bgmGestureBound = true;
-    var kick = function () { if (bgmOn()) bgmPlay(); };
+    var kick = function () { if (bgmOn() && bgmStudyScreen()) bgmPlay(); };   /* 문제 화면일 때만 첫 터치 재생 */
     ['pointerdown', 'touchstart', 'click', 'keydown'].forEach(function (ev) {
       try { document.addEventListener(ev, kick, { passive: true }); }
       catch (e) { try { document.addEventListener(ev, kick, false); } catch (e2) {} }
@@ -374,6 +382,7 @@
       var el = $('screen-' + s);
       if (el) el.hidden = (s !== name);
     });
+    bgmApply();   /* 2027-01-01: 문제 풀이 화면(quiz)에서만 노래 재생 · 다른 화면은 자동 일시정지 */
     try { window.scrollTo(0, 0); } catch (e) {}
   }
   function refreshScoreLabels() {
