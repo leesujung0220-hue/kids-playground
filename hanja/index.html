@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#256C5E">
 <meta name="color-scheme" content="only light">
-<meta name="description" content="한자 8급~5급 500자 — 한자 그림책(8급~5급 51주·353일, 그림책·노트), 급수별 한자, 오답 모아 풀기, 출석부, 한자 첫걸음">
+<meta name="description" content="한자 8급~5급 500자 — 한자 그림책(하루 2·4·6·8·10자 선택, 8급~5급 51주, 그림책·노트), 급수별 한자, 오답 모아 풀기, 출석부, 한자 첫걸음">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -767,6 +767,8 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 /* ---------- 주간 코스 공통 ---------- */
 .wk-screen { gap: 10px; }
 .wk-top .topbar-title { font-size: 20px; }
+/* 2027-01-02 v35: Day 제목 — 한자가 6·8·10개라 길어져도 한 줄로(넘치면 …) — 상단 바가 세 줄로 커지지 않게 */
+#screen-wkday .wk-top .topbar-title { flex: 1 1 150px; min-width: 110px; font-size: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* 2027-01-01: 한자 그림책 홈 헤더 컴팩트 — 🎵 노래 칩을 🔊 옆 아이콘 칩으로 올려 헤더 한 줄 */
 #screen-wk .wk-top { flex-wrap: nowrap; gap: 6px; }
 #screen-wk .wk-top .wk-back { padding: 0 11px; }
@@ -969,7 +971,7 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 .wk-vg-banner.show { display: block; animation: wkBannerIn 0.45s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
 @keyframes wkBannerIn { 0% { transform: scale(0.82); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
 .wk-vg-empty { width: 100%; text-align: center; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 17px; color: #7B6655; background: #FFF6E2; border-radius: 14px; padding: 12px 10px; }
-.wk-vg-cards { display: flex; flex-direction: column; gap: 9px; width: 100%; padding-bottom: 88px; }
+.wk-vg-cards { display: flex; flex-direction: column; gap: 9px; width: 100%; padding-bottom: 10px; }
 .wk-vg-card { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 10px 11px; border-radius: 18px; border: 2px solid #F0DCBE; background: #FFF8EC; color: #3F2F24; cursor: pointer; box-shadow: 0 3px 0 #EED9BA; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; transition: background 0.25s ease, border-color 0.25s ease, box-shadow 0.25s ease; }
 .wk-vg-card.active { border-color: #F2A65A; background: #FFFDF5; box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.28), 0 4px 0 #E39B5C; }
 .wk-vg-card.solved { border-color: #7FC89C; background: linear-gradient(180deg, #EDFAF1, #DDF4E6); box-shadow: 0 3px 0 #8FCBA4; }
@@ -995,13 +997,20 @@ html[data-theme="storybook"] .pill-stars { background: #FFFCF5; border-color: #E
 @keyframes wkVgExIn { from { opacity: 0; transform: translateY(-3px); } to { opacity: 1; transform: none; } }
 .wk-vg-check { width: 28px; height: 28px; flex: 0 0 28px; border-radius: 999px; border: 2px solid #E9CFA5; background: #FFFFFF; color: transparent; font-size: 16px; font-weight: 900; display: inline-flex; align-items: center; justify-content: center; line-height: 1; }
 .wk-vg-card.solved .wk-vg-check { background: #2E9E68; border-color: #237C51; color: #FFFFFF; animation: wkVgPop 0.4s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
-/* 2027-01-01 v19: 한자 선택 칩을 화면 하단 sticky 바로 고정 — 카드와 칩이 늘 한 화면에 */
-.wk-vg-chipbar { position: sticky; bottom: 10px; z-index: 6; width: 100%; margin-top: 2px; padding: 8px 9px 9px; background: rgba(255, 250, 240, 0.94); border: 1.5px solid #F0D8B2; border-radius: 20px; box-shadow: 0 6px 16px rgba(150, 100, 40, 0.2); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
-.wk-vg-chips { width: 100%; display: flex; justify-content: center; align-items: stretch; gap: 10px; flex-wrap: wrap; padding: 0; }
-.wk-vg-chip { display: inline-flex; align-items: center; gap: 8px; min-height: 58px; padding: 6px 16px 6px 11px; border-radius: 18px; border: 2px solid #E9B96E; background: linear-gradient(180deg, #FFF7E6, #FFEAC4); color: #5A3A22; box-shadow: 0 4px 0 #D9A255; cursor: pointer; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
-.wk-vg-chip:active { transform: translateY(2px); box-shadow: 0 2px 0 #D9A255; }
-.wk-vg-chip b { font-family: 'Hahmlet', 'Batang', serif; font-size: 32px; font-weight: 700; line-height: 1; color: #8A3B12; }
-.wk-vg-chip span { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; color: #5A3A22; white-space: nowrap; }
+/* 2027-01-02 v35: 한자 선택 칩을 화면 맨 아래(bottom:0) sticky 바로 고정 + 개수(N)에 맞춘 균형 그리드(2→2×1 · 4→2×2 · 6→3×2 · 8→4×2 · 10→5×2) — 5+1 고아 줄 없음 */
+.wk-vg-chipbar { position: sticky; bottom: 0; z-index: 6; width: 100%; margin-top: 2px; padding: 7px 8px calc(8px + env(safe-area-inset-bottom, 0px)); background: rgba(255, 250, 240, 0.96); border: 1.5px solid #F0D8B2; border-bottom: none; border-radius: 18px 18px 0 0; box-shadow: 0 -5px 16px rgba(150, 100, 40, 0.18); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.wk-vg-chips { width: 100%; display: grid; gap: 6px 6px; justify-content: center; align-items: stretch; padding: 0; }
+.wk-vg-chips.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 190px; margin: 0 auto; }
+.wk-vg-chips.n4 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 232px; margin: 0 auto; }
+.wk-vg-chips.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.wk-vg-chips.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wk-vg-chips.n10 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.wk-vg-chip { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; min-width: 0; min-height: 48px; padding: 4px 3px 3px; border-radius: 14px; border: 2px solid #E9B96E; background: linear-gradient(180deg, #FFF7E6, #FFEAC4); color: #5A3A22; box-shadow: 0 3px 0 #D9A255; cursor: pointer; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; }
+.wk-vg-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 #D9A255; }
+.wk-vg-chip b { font-family: 'Hahmlet', 'Batang', serif; font-size: 25px; font-weight: 700; line-height: 1.05; color: #8A3B12; }
+.wk-vg-chip span { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 10px; line-height: 1.15; color: #5A3A22; white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.wk-vg-chips.n10 .wk-vg-chip b { font-size: 23px; }
+.wk-vg-chips.n10 .wk-vg-chip span { font-size: 9px; }
 .wk-vg-msg { min-height: 22px; width: 100%; text-align: center; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; color: #B4531E; line-height: 1.35; word-break: keep-all; }
 .wk-vg-msg.ok { color: #1E7A50; }
 .wk-cta.wk-locked, .wk-cta:disabled { background: #ECE3D2; color: #8A7A62; box-shadow: 0 4px 0 #D6C6AA; cursor: default; opacity: 1; -webkit-text-fill-color: #8A7A62; transform: none; }
@@ -1175,6 +1184,140 @@ html[data-theme="storybook"] { color-scheme: light; }
   html[data-theme="storybook"] .wk-trace-svg path.wt-ink { fill: #4A3628; }
 }
 
+/* ================= 2027-01-02 v35: 하루 한자 개수 선택(2·4·6·8·10) ================= */
+.wk-daily { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; padding: 0 2px; min-height: 32px; }
+.wk-daily-lbl { flex: 0 0 auto; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 13px; color: #7A5236; white-space: nowrap; }
+.wk-daily-pills { display: flex; align-items: center; gap: 4px; }
+.wk-dpill { min-width: 36px; min-height: 30px; padding: 0 8px; border-radius: 999px; border: 1.5px solid #E9C7A0; background: #FFFDF5; color: #8A5A32; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14.5px; line-height: 1; cursor: pointer; box-shadow: 0 2px 0 #E9C7A0; }
+.wk-dpill:active { transform: translateY(1px); box-shadow: none; }
+.wk-dpill.active { border-color: #E8874A; background: linear-gradient(180deg, #FFD79A, #F4A259); color: #FFFDF5; box-shadow: 0 2px 0 #C56A30; }
+.wk-daily-unit { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 13px; color: #7A5236; }
+.wk-daily-badge { align-self: flex-start; display: inline-block; margin: 0 2px; padding: 3px 10px; border-radius: 999px; background: #EAF6EE; border: 1.5px solid #A9D8BC; color: #236347; font-family: 'Pretendard', sans-serif; font-size: 12px; font-weight: 800; line-height: 1.35; word-break: keep-all; }
+.wk-daily-badge b { font-weight: 900; color: #1B523A; }
+
+/* ================= 2027-01-02 v35: 원리 학습 — 그림 카드를 눌러 한자를 만나요 (2열 그림카드) ================= */
+.wk-oc-prog { display: flex; align-items: center; gap: 5px; width: 100%; }
+.wk-oc-seg { flex: 1 1 0; height: 8px; border-radius: 999px; background: #F1E4CE; transition: background 0.25s ease; }
+.wk-oc-seg.on { background: linear-gradient(90deg, #F4B860, #F2A65A); }
+.wk-oc-count { flex: 0 0 auto; margin-left: 4px; font-family: 'Pretendard', sans-serif; font-size: 11.5px; font-weight: 800; color: #7A5236; white-space: nowrap; }
+.wk-oc-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.wk-oc-card { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 142px; padding: 8px 7px 7px; border-radius: 20px; border: 2.5px solid #EAD5B2; background: linear-gradient(180deg, #FFFDF6, #FFF4DF); color: #5A3A22; box-shadow: 0 4px 0 #E3C99F; cursor: pointer; font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif; text-align: center; }
+.wk-oc-card:active { transform: translateY(2px); box-shadow: 0 2px 0 #E3C99F; }
+.wk-oc-pic { display: flex; align-items: center; justify-content: center; width: 100%; height: 78px; }
+.wk-oc-pic svg { width: auto; height: 100%; max-width: 92%; display: block; }
+.wk-oc-pic .wk-ochar { width: auto; height: auto; border: none; background: none; font-size: 56px; }
+.wk-oc-hint { font-family: 'Pretendard', sans-serif; font-size: 11px; font-weight: 800; color: #9B7A55; white-space: nowrap; }
+.wk-oc-card.opened { border-color: #F2A65A; background: linear-gradient(180deg, #FFF9EC, #FFEFD2); box-shadow: 0 4px 0 #E39B5C; justify-content: flex-start; }
+.wk-oc-glyph { width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+.wk-oc-glyph .wk-glyph-svg { width: 100%; height: auto; display: block; }
+.wk-oc-name { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; line-height: 1.15; color: #8A4E1E; }
+.wk-oc-story { font-size: 10.5px; font-weight: 700; line-height: 1.35; color: #5A4A3C; word-break: keep-all; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.wk-oc-say { font-family: 'Pretendard', sans-serif; font-size: 10px; font-weight: 800; color: #B4531E; background: #FFF3DD; border: 1px solid #F2C892; border-radius: 999px; padding: 1px 8px; white-space: nowrap; }
+@keyframes wkOcIn { 0% { transform: scale(0.7) rotate(-8deg); opacity: 0; } 60% { transform: scale(1.08) rotate(2deg); opacity: 1; } 100% { transform: scale(1) rotate(0); opacity: 1; } }
+.wk-oc-card.opened .wk-oc-glyph { animation: wkOcIn 0.32s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.wk-origin-card .wk-flip-legacy { display: none; }
+
+/* ================= 2027-01-02 v35: 짝 잇기 (뜻 | 음 | 한자 3열) ================= */
+.wk-m3-card { gap: 7px; }
+.wk-m3-title { margin: 0; font-family: 'Jua', 'Pretendard', sans-serif; font-weight: 400; font-size: 27px; line-height: 1.15; color: #4A3628; }
+.wk-m3-sub { font-size: 12.5px; font-weight: 700; color: #7B6655; line-height: 1.35; word-break: keep-all; }
+.wk-m3-prog { display: flex; align-items: center; gap: 5px; width: 100%; }
+.wk-m3-seg { flex: 1 1 0; height: 8px; border-radius: 999px; background: #F1E4CE; transition: background 0.25s ease; }
+.wk-m3-seg.on { background: linear-gradient(90deg, #2F9E8F, #4FB7A8); }
+.wk-m3-heads { display: grid; grid-template-columns: 1.22fr 0.86fr 0.96fr; gap: 7px; width: 100%; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; color: #7A5236; }
+.wk-m3-grid { display: grid; grid-template-columns: 1.22fr 0.86fr 0.96fr; grid-auto-flow: column; gap: 6px 7px; width: 100%; align-items: stretch; }
+.wk-m3-btn { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 50px; padding: 4px 3px; border-radius: 14px; border: 2px solid #EBD9BF; background: #FFFDF8; color: #4A3628; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 19px; line-height: 1.15; cursor: pointer; box-shadow: 0 3px 0 #EBD9BF; word-break: keep-all; }
+.wk-m3-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #EBD9BF; }
+.wk-m3-btn.c { font-family: 'Hahmlet', 'Batang', serif; font-size: 30px; font-weight: 700; line-height: 1; color: #4A3628; }
+.wk-m3-btn.sel { background: #FFE3BD; border-color: #F2A65A; box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.35), 0 3px 0 #E39B5C; }
+.wk-m3-btn.done { background: #E2F4E8; border-color: #7CC7A1; color: #2E7D5B; box-shadow: 0 3px 0 #9ED9BA; opacity: 1; cursor: default; }
+.wk-m3-btn.done.c { color: #1E7A50; }
+.wk-m3-btn.done:active { transform: none; box-shadow: 0 3px 0 #9ED9BA; }
+.wk-m3-btn.bad { animation: wkVgShake 0.4s ease; border-color: #E7A9A2; background: #FDF0EC; color: #C94A35; }
+.wk-m3-btn:disabled { opacity: 1; }
+.wk-m3-grid.n8 .wk-m3-btn { min-height: 42px; font-size: 17px; }
+.wk-m3-grid.n8 .wk-m3-btn.c { font-size: 25px; }
+.wk-m3-grid.n10 { gap: 5px 7px; }
+.wk-m3-grid.n10 .wk-m3-btn { min-height: 36px; padding: 2px 3px; font-size: 16px; border-radius: 12px; }
+.wk-m3-grid.n10 .wk-m3-btn.c { font-size: 23px; }
+.wk-m3-msg { min-height: 21px; width: 100%; text-align: center; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15.5px; color: #B4531E; line-height: 1.35; word-break: keep-all; }
+.wk-m3-msg.ok { color: #1E7A50; }
+.wk-m3-foot { width: 100%; }
+.wk-m3-foot .wk-cta { min-height: 52px; font-size: 18px; }
+
+/* ================= 2027-01-02 v35: 가로 화면(태블릿·폰 가로)에서도 한 화면에 다 보이게 ================= */
+@media (orientation: landscape) and (min-width: 640px) {
+  .stage { max-width: 1040px; padding-left: 18px; padding-right: 18px; padding-bottom: 14px; }
+  #screen-wkday .wk-prog { font-size: 12px; }
+
+  /* 1단계 그림 카드: 6개=3열(2줄) · 8개=4열(2줄) · 10개=5열(2줄) — 한 화면에 */
+  .wk-origin-card { padding: 9px 11px; gap: 6px; }
+  .wk-origin-card .wk-origin-lead { font-size: 12px; }
+  .wk-origin-card .wk-step-tag { font-size: 12px; padding: 2px 11px; }
+  .wk-oc-grid.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 520px; margin: 0 auto; }
+  .wk-oc-grid.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wk-oc-grid.n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .wk-oc-grid.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .wk-oc-grid.n10 { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .wk-oc-card { min-height: 0; height: 178px; padding: 6px 6px 5px; gap: 2px; border-radius: 17px; }
+  .wk-oc-pic { height: 96px; }
+  .wk-oc-card.opened { padding-top: 5px; }
+  .wk-oc-glyph { width: 44px; height: 44px; }
+  .wk-oc-name { font-size: 14px; }
+  .wk-oc-story { font-size: 10px; -webkit-line-clamp: 2; line-height: 1.3; }
+  .wk-origin-card .wk-cta { min-height: 44px; font-size: 17px; }
+
+  /* 2단계 빈칸 조립: 낱말 카드 2열 + 가로 칩 줄(2→2×1 · 4→4×1 · 6→6×1 · 8→4×2 · 10→5×2) */
+  .wk-vocab-card { padding: 7px 11px; gap: 4px; }
+  .wk-vocab-card .wk-step-tag { font-size: 11px; padding: 1px 9px; }
+  .wk-vocab-card .wk-vcount { font-size: 11px; padding: 2px 10px; }
+  .wk-vg-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 5px 8px; padding-bottom: 6px; align-items: stretch; }
+  .wk-vg-card { padding: 4px 8px; gap: 5px; border-radius: 13px; box-shadow: 0 2px 0 #EED9BA; }
+  .wk-vg-emoji { width: 30px; height: 30px; flex: 0 0 30px; font-size: 17px; }
+  .wk-vg-body { gap: 0; }
+  .wk-vg-word { font-size: 19px; line-height: 1.15; }
+  .wk-vg-blank { min-width: 30px; height: 30px; margin: 0 2px; font-size: 18px; border-radius: 9px; }
+  .wk-vg-fill { min-width: 32px; height: 32px; margin: 0 2px; border-radius: 9px; }
+  .wk-vg-fill b { font-size: 17px; }
+  .wk-vg-mean { font-size: 11.5px; line-height: 1.25; }
+  .wk-vg-ex { font-size: 11px; padding: 1px 6px; margin-top: 0; }
+  .wk-vg-check { width: 22px; height: 22px; flex: 0 0 22px; font-size: 13px; }
+  .wk-vg-chipbar { padding: 4px 8px calc(5px + env(safe-area-inset-bottom, 0px)); border-radius: 16px 16px 0 0; }
+  .wk-vg-chips { gap: 5px; max-width: 800px; margin: 0 auto; }
+  .wk-vg-chips.n2 { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 240px; }
+  .wk-vg-chips.n4 { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 480px; }
+  .wk-vg-chips.n6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .wk-vg-chips.n8 { grid-template-columns: repeat(4, minmax(0, 1fr)); max-width: 560px; }
+  .wk-vg-chips.n10 { grid-template-columns: repeat(5, minmax(0, 1fr)); max-width: 680px; }
+  .wk-vg-chips.n4 .wk-vg-chip, .wk-vg-chips.n6 .wk-vg-chip { min-height: 40px; padding: 2px 3px 1px; }
+  .wk-vg-chips.n4 .wk-vg-chip b, .wk-vg-chips.n6 .wk-vg-chip b { font-size: 20px; }
+  .wk-vg-chips.n4 .wk-vg-chip span, .wk-vg-chips.n6 .wk-vg-chip span { font-size: 9px; }
+  .wk-vg-chips.n8 .wk-vg-chip, .wk-vg-chips.n10 .wk-vg-chip { min-height: 36px; padding: 1px 3px; }
+  .wk-vg-chips.n8 .wk-vg-chip b, .wk-vg-chips.n10 .wk-vg-chip b { font-size: 19px; }
+  .wk-vg-chips.n8 .wk-vg-chip span, .wk-vg-chips.n10 .wk-vg-chip span { font-size: 8.5px; }
+  .wk-vocab-card .wk-vg-msg { min-height: 0; font-size: 13px; }
+  .wk-vocab-card .wk-cta { min-height: 42px; font-size: 17px; }
+  .wk-vg-banner { font-size: 16px; padding: 5px 8px; }
+
+  /* 3단계 짝 잇기: 가운데 정렬 3열 + 낮은 줄 높이 — 6·8·10줄 모두 + 마치기 버튼까지 한 화면에 */
+  .wk-match3-card { padding: 8px 12px; gap: 5px; }
+  .wk-match3-card .qc-kicker { font-size: 12px; padding: 2px 10px; }
+  .wk-m3-title { font-size: 22px; }
+  .wk-m3-sub { font-size: 11.5px; }
+  .wk-m3-heads { max-width: 660px; margin: 0 auto; font-size: 12.5px; gap: 5px 7px; }
+  .wk-m3-grid { max-width: 660px; margin: 0 auto; gap: 5px 7px; }
+  .wk-m3-btn { min-height: 40px; padding: 2px 3px; font-size: 17px; border-radius: 12px; }
+  .wk-m3-btn.c { font-size: 25px; }
+  .wk-m3-grid.n8 { gap: 4px 7px; }
+  .wk-m3-grid.n8 .wk-m3-btn { min-height: 33px; font-size: 15.5px; }
+  .wk-m3-grid.n8 .wk-m3-btn.c { font-size: 21px; }
+  .wk-m3-grid.n10 { gap: 3px 7px; }
+  .wk-m3-grid.n10 .wk-m3-btn { min-height: 27px; padding: 1px 3px; font-size: 14.5px; }
+  .wk-m3-grid.n10 .wk-m3-btn.c { font-size: 19px; }
+  .wk-m3-msg { min-height: 18px; font-size: 14px; }
+  .wk-m3-foot .wk-cta { min-height: 42px; font-size: 17px; max-width: 660px; margin: 0 auto; display: block; }
+}
+
 </style>
 </head>
 <body>
@@ -1207,7 +1350,7 @@ html[data-theme="storybook"] { color-scheme: light; }
         <span class="menu-emoji" aria-hidden="true">📚</span>
         <span class="menu-body">
           <span class="menu-title story-title">한자 그림책</span>
-          <span class="menu-sub story-sub"><span id="homeWkProgressPill">0 / 353일</span> · <span id="homeWkMeta">다음 8급 Day 1 · 日 月</span></span>
+          <span class="menu-sub story-sub"><span id="homeWkProgressPill">0 / 189일</span> · <span id="homeWkMeta">다음 8급 Day 1 · 日 月 火 水 木 金</span></span>
         </span>
         <span class="arrow" aria-hidden="true">→</span>
         <span class="story-bar" aria-hidden="true"><span id="homeWkBar"></span></span>
@@ -1254,7 +1397,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     </nav>
 
     <div class="tip-box">
-      <strong>📚 한자 그림책</strong>은 8급~5급 500자를 <strong>10자씩 한 주</strong>로 묶어 원리 → 획순 → 어휘 → 미니 퀴즈, 주말엔 그림일기·기출 문제로 복습해요. 자세한 설명은 눌러서 확인해요.
+      <strong>📚 한자 그림책</strong>은 8급~5급 500자를 <strong>10자씩 한 주</strong>로 묶어, 하루에 배울 한자를 <strong>2·4·6·8·10개</strong> 중에 골라(처음은 6개) 원리 → 획순 → 어휘 → 미니 퀴즈, 주말엔 그림일기·기출 문제로 복습해요. 자세한 설명은 눌러서 확인해요.
     </div>
   </section>
 
@@ -3412,6 +3555,36 @@ html[data-theme="storybook"] { color-scheme: light; }
   var WJ7 = window.HJ_WEEK_J7 || null;   /* 준7급 5주(35일·50자) 큐레이션 — v21 */
   var WH62 = window.HJ_WEEK_H62 || null;   /* 6급Ⅱ 8주(54일·75자) 큐레이션 — v22 */
   var WK_P = 'hj_wc_';
+  /* 2027-01-02 v35: 하루에 배울 한자 개수(2·4·6·8·10) — 기본 6개, localStorage 'wk_daily_count' */
+  var WK_DAILY_KEY = 'wk_daily_count';
+  var WK_DAILY_SIZES = [2, 4, 6, 8, 10];
+  var WK_DAILY_DEFAULT = 6;
+  function wkDailyCount() {
+    var n = Number(getLS(WK_DAILY_KEY));
+    return WK_DAILY_SIZES.indexOf(n) >= 0 ? n : WK_DAILY_DEFAULT;
+  }
+  function wkSetDaily(n) {
+    n = Number(n);
+    if (WK_DAILY_SIZES.indexOf(n) < 0) return false;
+    if (n === wkDailyCount() && WK_G.length) return true;
+    setLS(WK_DAILY_KEY, String(n));
+    wkBuildCourse(true);
+    var g = wkCurGrade();
+    if (g) {
+      if (wkHomeWeek != null && !wkStartWeekObj(g, wkHomeWeek)) wkHomeWeek = null;
+      wkResetAsk = null;
+      var gday = WK_G_BY_KEY[WK.gkey];
+      if (gday) WK.day = Math.max(1, Math.min(Number(WK.day) || 1, gday.days || 1));
+      if (currentScreen === 'wkday') {
+        var cur = WK_G_BY_KEY[WK.gkey] || g;
+        if (!wkOpenDay(cur.key, Math.max(1, Math.min(Number(WK.day) || 1, cur.days || 1)))) { WK.dayObj = null; showScreen('wk'); }
+      }
+    }
+    playRandomSound();
+    renderHomeWeekCard();
+    if (currentScreen === 'wk') renderWkHome();
+    return true;
+  }
   var WK_DEFS = [
     { key: 'h8', lv: '8급' }, { key: 'j7', lv: '준7급' }, { key: 'h7', lv: '7급' }, { key: 'h62', lv: '6급Ⅱ' },
     { key: 'h6', lv: '6급' }, { key: 'h52', lv: '5급Ⅱ' }, { key: 'h5', lv: '5급' }
@@ -3572,32 +3745,31 @@ html[data-theme="storybook"] { color-scheme: light; }
     return out;
   }
   function wkMatchPairs(lesson, dayObj) {
-    var cand = lesson.chars.slice(), w = dayObj.week, i, j;
-    if (w && w.lessons) {
-      for (i = 0; i < w.lessons.length; i++) {
-        if (w.lessons[i] === lesson && i > 0) { cand.push(w.lessons[i - 1].chars[0]); break; }
-      }
+    /* 2027-01-02 v35: 짝 잇기 3열(뜻 | 음 | 한자) — 오늘의 N 한자를 모두 한 짝씩 만들어요.
+       뜻·음이 겹치는 한자(예: 校·敎 둘 다 '교')가 같은 날에 있어도 한자 열이 서로 달라 문제없어요. */
+    var chars = (lesson && lesson.chars) || [], pairs = [], used = {}, i;
+    for (i = 0; i < chars.length; i++) {
+      var ch = chars[i];
+      if (used[ch]) continue;
+      used[ch] = true;
+      var info = wkCharInfo(ch);
+      pairs.push({ ch: ch, hun: info.hun || '?', eum: info.eum || '?' });
     }
-    var pairs = [], usedHun = {};
-    for (i = 0; i < cand.length; i++) {
-      var ch = cand[i], info = wkCharInfo(ch);
-      if (!info.hun || usedHun[info.hun]) continue;
-      usedHun[info.hun] = true;
-      pairs.push({ ch: ch, hun: info.hun, eum: info.eum });
-    }
-    if (pairs.length < 2 && w) {
-      for (i = 0; i < w.chars.length && pairs.length < 2; i++) {
-        var c2 = w.chars[i], inf2 = wkCharInfo(c2);
-        if (usedHun[inf2.hun] || (function () { for (j = 0; j < pairs.length; j++) if (pairs[j].ch === c2) return true; return false; })()) continue;
-        usedHun[inf2.hun] = true;
-        pairs.push({ ch: c2, hun: inf2.hun, eum: inf2.eum });
+    if (pairs.length < 2 && dayObj && dayObj.week) {
+      var wc = dayObj.week.chars || [];
+      for (i = 0; i < wc.length && pairs.length < 2; i++) {
+        var c2 = wc[i];
+        if (used[c2]) continue;
+        used[c2] = true;
+        var inf2 = wkCharInfo(c2);
+        pairs.push({ ch: c2, hun: inf2.hun || '?', eum: inf2.eum || '?' });
       }
     }
     return pairs;
   }
   function wkItemMatch(lesson, dayObj) {
     var pairs = wkMatchPairs(lesson, dayObj);
-    return { key: 'match', kind: 'match', ch: pairs.length ? pairs[0].ch : '', qid: '', q: '뜻과 소리가 알맞은 짝을 이어 보세요.', pairs: pairs };
+    return { key: 'match', kind: 'match', ch: pairs.length ? pairs[0].ch : '', qid: '', q: '뜻과 음과 한자를 찾아 이어 보세요.', pairs: pairs };
   }
   function wkBuildLearnQuiz(dayObj) {
     var l = dayObj.lesson, items = [wkItemMatch(l, dayObj)], i;
@@ -3694,10 +3866,15 @@ html[data-theme="storybook"] { color-scheme: light; }
       test: { items: wkAutoTestConfig(weekChars, weekNo, def) }
     };
   }
-  function wkBuildCourse() {
-    if (WK_G.length) return;
-    var gi, i, j;
+  function wkBuildCourse(force) {
+    if (WK_G.length && !force) return;
+    if (force) {
+      /* 하루 한자 개수가 바뀌면 일정(Day 묶음)을 새로 만들어요. */
+      WK_G = []; WK_G_BY_KEY = {}; WK_DAY_BY_KEY = {}; WK_TOTAL_DAYS = 0; WK_TOTAL_WEEKS = 0; WK_HJ_BY_H = {}; WK_CHAR_CACHE = {};
+    }
+    var gi, i, j, k;
     for (i = 0; i < HANJA_ALL.length; i++) WK_HJ_BY_H[HANJA_ALL[i].h] = HANJA_ALL[i];
+    var dailyN = wkDailyCount();
     for (gi = 0; gi < WK_DEFS.length; gi++) {
       var def = WK_DEFS[gi], cat = HANJA_CATS[def.key];
       var chars = [], seen = {};
@@ -3720,23 +3897,44 @@ html[data-theme="storybook"] { color-scheme: light; }
       } else {
         for (i = 0; i < chars.length; i += 10) weeks.push(wkAutoWeek(chars.slice(i, i + 10), weeks.length + 1, def));
       }
-      var dayNo = 0, weekList = [];
-      for (i = 0; i < weeks.length; i++) {
-        var w = weeks[i];
-        w.gkey = def.key; w.lv = def.lv; w.gi = gi; w.wk = w.n; w.days = [];
-        for (j = 0; j < w.lessons.length; j++) { w.lessons[j].day = ++dayNo; w.days.push(dayNo); }
-        w.story.day = ++dayNo; w.days.push(dayNo);
-        w.test.day = ++dayNo; w.days.push(dayNo);
-        weekList.push(w);
-        var push = function (day, kind, extra) {
-          var o = { day: day, gi: gi, gkey: def.key, lv: def.lv, wk: w.n, week: w, kind: kind };
-          if (extra) for (var k in extra) if (Object.prototype.hasOwnProperty.call(extra, k)) o[k] = extra[k];
-          WK_DAY_BY_KEY[def.key + ':' + day] = o;
-        };
-        for (j = 0; j < w.lessons.length; j++) push(w.lessons[j].day, 'learn', { lesson: w.lessons[j], chars: w.lessons[j].chars });
-        push(w.story.day, 'story', { story: w.story, chars: w.chars });
-        push(w.test.day, 'test', { test: w.test, chars: w.chars });
+      for (i = 0; i < weeks.length; i++) { var w0 = weeks[i]; w0.gkey = def.key; w0.lv = def.lv; w0.gi = gi; w0.wk = w0.n; w0.days = []; w0.lessons = []; }
+
+      /* 2027-01-02 v35: 급수 글자를 앞에서부터 dailyN개씩 묶어 '학습 Day'를 만들고,
+         그 주차 글자가 모두 나온 학습 Day 뒤에 그 주차의 그림일기 Day·기출 Day를 끼워 넣어요.
+         dailyN=2이면 예전 2자씩 일정과 Day 번호가 똑같아요(기존 진도 저장 키 그대로). */
+      var flat = [], owner = [];
+      for (i = 0; i < weeks.length; i++) for (k = 0; k < weeks[i].chars.length; k++) { flat.push(weeks[i].chars[k]); owner.push(i); }
+      var chunks = [];
+      for (i = 0; i < flat.length; i += dailyN) {
+        var cch = flat.slice(i, i + dailyN);
+        chunks.push({ chars: cch, firstW: owner[i], lastW: owner[i + cch.length - 1] });
       }
+      var after = [], acc = 0;
+      for (i = 0; i < weeks.length; i++) {
+        acc += weeks[i].chars.length;
+        var ec = Math.floor((acc - 1) / dailyN);
+        if (!after[ec]) after[ec] = [];
+        after[ec].push(i);
+      }
+      var dayNo = 0;
+      var pushDay = function (w, day, kind, extra) {
+        var o = { day: day, gi: gi, gkey: def.key, lv: def.lv, wk: w.n, week: w, kind: kind };
+        if (extra) for (var key in extra) if (Object.prototype.hasOwnProperty.call(extra, key)) o[key] = extra[key];
+        WK_DAY_BY_KEY[def.key + ':' + day] = o;
+      };
+      for (i = 0; i < chunks.length; i++) {
+        var ck = chunks[i], lsObj = { chars: ck.chars.slice(), ci: i };
+        var ld = ++dayNo; lsObj.day = ld;
+        for (k = ck.firstW; k <= ck.lastW; k++) { weeks[k].lessons.push(lsObj); weeks[k].days.push(ld); }
+        pushDay(weeks[ck.firstW], ld, 'learn', { lesson: lsObj, chars: lsObj.chars });
+        var aw = after[i] || [];
+        for (k = 0; k < aw.length; k++) {
+          var ww = weeks[aw[k]];
+          var sd = ++dayNo; ww.story.day = sd; ww.days.push(sd); pushDay(ww, sd, 'story', { story: ww.story, chars: ww.chars });
+          var td = ++dayNo; ww.test.day = td; ww.days.push(td); pushDay(ww, td, 'test', { test: ww.test, chars: ww.chars });
+        }
+      }
+      var weekList = weeks;
       var g = { key: def.key, lv: def.lv, gi: gi, chars: chars, weeks: weekList, days: dayNo };
       WK_G.push(g); WK_G_BY_KEY[def.key] = g;
       WK_TOTAL_DAYS += dayNo; WK_TOTAL_WEEKS += weekList.length;
@@ -3747,8 +3945,13 @@ html[data-theme="storybook"] { color-scheme: light; }
   function wkCurGrade() { wkBuildCourse(); return WK_G_BY_KEY[WK_CUR_G] || WK_G[0] || null; }
   function wkAvailable() { wkBuildCourse(); return WK_G.length > 0; }
 
-  /* ---------- 저장: hj_wc_<급수>_day_<N> / hj_wc_<급수>_last / hj_wc_grade ---------- */
-  function wkRecKey(gkey, day) { return WK_P + gkey + '_day_' + day; }
+  /* ---------- 저장: hj_wc_<급수>_day_<N> (2개 일정 · 예전 그대로) / hj_wc_<급수>_n<개수>_day_<N> (4·6·8·10개 일정) / hj_wc_grade ---------- */
+  function wkRecKey(gkey, day) {
+    var n = wkDailyCount();
+    /* 2개 일정은 예전 그대로의 Day 번호라 기존 저장 키를 그대로 읽어 이어서 해요.
+       4·6·8·10개 일정은 일정마다 진도가 섞이지 않게 _n<개수>_ 키를 따로 써요. */
+    return WK_P + gkey + (n === 2 ? '' : '_n' + n) + '_day_' + day;
+  }
   function wkDayRec(gkey, day) {
     try { var o = JSON.parse(getLS(wkRecKey(gkey, day)) || 'null'); return (o && typeof o === 'object') ? o : null; } catch (e) { return null; }
   }
@@ -3778,7 +3981,8 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function wkDayLabel(dObj) {
     if (!dObj) return 'Day';
-    if (dObj.kind === 'learn') return 'Day ' + dObj.day + ' · ' + dObj.chars.join('·');
+    /* 2027-01-02 v35: 하루 한자가 6·8·10개로 많을 때도 제목이 한 줄에 들어가게 — 2·4개는 글자를, 6개 이상은 '한자 N개'로 */
+    if (dObj.kind === 'learn') return 'Day ' + dObj.day + (dObj.chars.length <= 4 ? ' · ' + dObj.chars.join('') : ' · 한자 ' + dObj.chars.length + '개');
     if (dObj.kind === 'story') return 'Day ' + dObj.day + ' · 📖 그림일기';
     return 'Day ' + dObj.day + ' · 🏆 기출·예상';
   }
@@ -3926,6 +4130,18 @@ html[data-theme="storybook"] { color-scheme: light; }
     if (wkResetAsk && wkResetAsk.kind === 'grade' && wkResetAsk.gkey === g.key) h += wkResetBarHtml(wkResetAsk, g);
     h += '</div>';
 
+    /* 2027-01-02 v35: 하루 한자 개수 선택 — 작은 알약 버튼 한 줄(2·4·6·8·10, 기본 6) + 5급까지 며칠 배지 */
+    var dn = wkDailyCount();
+    h += '<div class="wk-daily" role="group" aria-label="하루에 배울 한자 개수">';
+    h += '<span class="wk-daily-lbl">하루 한자</span>';
+    h += '<div class="wk-daily-pills" role="radiogroup" aria-label="하루에 배울 한자 개수 선택">';
+    for (i = 0; i < WK_DAILY_SIZES.length; i++) {
+      var dsz = WK_DAILY_SIZES[i], dact = dsz === dn;
+      h += '<button type="button" class="wk-dpill' + (dact ? ' active' : '') + '" role="radio" aria-checked="' + (dact ? 'true' : 'false') + '" aria-label="하루 ' + dsz + '개" data-wk-act="set-daily" data-n="' + dsz + '">' + dsz + '</button>';
+    }
+    h += '</div><span class="wk-daily-unit">개</span></div>';
+    h += '<div class="wk-daily-badge" id="wkDailyBadge" aria-live="polite" title="주차별 그림일기·기출 문제 2일을 포함한 날 수예요.">하루 <b>' + dn + '개</b>면 5급까지 <b>' + WK_TOTAL_DAYS + '일</b> (' + esc(g.lv) + ' ' + g.days + '일)</div>';
+
     /* 큰 탭 2개: 📅 1일 학습 · 🗂️ 단원별 학습 */
     if (wkHomeTab !== 'units') wkHomeTab = 'daily';
     h += '<div class="wk-tabs" role="tablist" aria-label="한자 그림책 학습 방식">' +
@@ -4065,9 +4281,10 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function wkResetQuizState() {
     cancelWkTimer();
+    if (WK.matchTimer) { window.clearTimeout(WK.matchTimer); WK.matchTimer = 0; }
     WK.qi = 0; WK.solved = false; WK.qWrong = false; WK.wrongPicks = {}; WK.itemWrong = false;
     WK.token = (WK.token || 0) + 1;
-    WK.match = { sel: null, matched: {}, wrong: false, solved: false, msg: '' };
+    WK.match = { sel: {}, matched: {}, wrong: false, solved: false, msg: '', flash: null, lock: false, order: null };
   }
   function wkStartStep(i) {
     if (typeof wkVoiceStop === 'function') wkVoiceStop();
@@ -4090,6 +4307,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     WK.vocabChecked = {};
     WK.vocabSolved = {}; WK.vocabActive = ''; WK.vocabMsg = ''; WK.vocabMsgOk = false;
     WK.vocabOrder = null; WK.vocabOrderKey = '';
+    WK.originOpened = {};
     wkStartStep(0);
     showScreen('wkday');
     return true;
@@ -4438,47 +4656,61 @@ html[data-theme="storybook"] { color-scheme: light; }
     } catch (e) {}
   }
   function wkOriginStory(info) { return (info && info.origin && info.origin[0]) ? info.origin[0] : ''; }
+  /* ---------- 2027-01-02 v35: 원리 학습 — 그림 카드를 눌러 한자를 만나요 (2열 그림카드) ----------
+     · 아직 안 연 카드: 그림(그림책 SVG) + '눌러서 열어 봐요 👆'
+     · 카드를 톡 누르면 한자(획 SVG) + '훈 음' + 원리 이야기가 짠! 하고 열리고, 소리가 켜져 있으면 읽어 줘요(MP3 → TTS).
+     · 연 카드를 다시 누르면 같은 내용을 다시 읽어 줘요. 위 진행 막대는 연 카드 수만큼 채워져요. */
+  function wkOriginOpenedMap() {
+    if (!WK.originOpened || typeof WK.originOpened !== 'object') WK.originOpened = {};
+    return WK.originOpened;
+  }
+  function wkOriginSpeak(info, ch) {
+    if (!info) return;
+    if (!soundOn()) return;   /* 소리 끔(🔇)이면 읽지 않아요 */
+    var story = wkOriginStory(info);
+    wkSpeak(info.hun + ' ' + info.eum + '! ' + story, ch);
+  }
   function wkOriginFlip(ch) {
-    var card = document.querySelector('.wk-flip[data-ch="' + ch + '"]'); if (!card) return;
-    var showHanja = !(card.classList && card.classList.contains('show-hanja'));
-    if (card.classList) card.classList.toggle('show-hanja', showHanja);
-    if (card.setAttribute) card.setAttribute('aria-pressed', showHanja ? 'true' : 'false');
-    var btn = document.querySelector('.wk-flip-btn[data-ch="' + ch + '"]');
-    if (btn) btn.textContent = showHanja ? '🖼️ 그림으로 돌아가기' : '✨ 한자로 변신!';
-    var info = wkCharInfo(ch);
-    if (info) {
-      var story = wkOriginStory(info);
-      if (showHanja) wkSpeak(info.hun + ' ' + info.eum + '! ' + story, ch);
-      else wkSpeak(story || (info.hun + ' ' + info.eum), ch);
+    if (!ch) return;
+    var info = wkCharInfo(ch), opened = wkOriginOpenedMap();
+    if (!opened[ch]) {
+      opened[ch] = true;
+      playRandomSound();
+      renderWkDay();
+      wkOriginSpeak(info, ch);
+      return;
     }
+    wkOriginSpeak(info, ch);   /* 이미 연 카드는 다시 들려줘요 */
   }
   function wkOriginSay(ch) {
     var info = wkCharInfo(ch); if (!info) return;
-    var card = document.querySelector('.wk-flip[data-ch="' + ch + '"]');
-    var showHanja = !!(card && card.classList && card.classList.contains('show-hanja'));
-    var story = wkOriginStory(info);
-    if (showHanja) wkSpeak(info.hun + ' ' + info.eum + '! ' + story, ch);
-    else wkSpeak(story || (info.hun + ' ' + info.eum), ch);
+    wkOriginSpeak(info, ch);
   }
   function wkOriginHtml(st) {
-    var h = '<article class="step-card wk-card wk-origin-card"><div class="wk-step-tag">🔎 원리 학습 · 그림에서 한자로</div>', k;
-    h += '<p class="wk-origin-lead">✨ 그림을 톡 누르면 한자로 짠! 변신해요. 다시 누르면 그림으로 돌아가요.</p>';
-    for (k = 0; k < st.chars.length; k++) {
-      var ch = st.chars[k], info = wkCharInfo(ch);
+    var chars = st.chars || [], opened = wkOriginOpenedMap(), openedN = 0, k;
+    for (k = 0; k < chars.length; k++) if (opened[chars[k]]) openedN++;
+    var h = '<article class="step-card wk-card wk-origin-card"><div class="wk-step-tag">🔎 원리 학습 · 그림 카드</div>';
+    h += '<p class="wk-origin-lead">그림 카드를 눌러 한자를 만나 봐요.</p>';
+    h += '<div class="wk-oc-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + chars.length + '" aria-valuenow="' + openedN + '" aria-label="연 카드 ' + openedN + ' / ' + chars.length + '">';
+    for (k = 0; k < chars.length; k++) h += '<span class="wk-oc-seg' + (opened[chars[k]] ? ' on' : '') + '"></span>';
+    h += '<span class="wk-oc-count">' + openedN + ' / ' + chars.length + '</span></div>';
+    h += '<div class="wk-oc-grid n' + chars.length + '">';
+    for (k = 0; k < chars.length; k++) {
+      var ch = chars[k], info = wkCharInfo(ch), isOpen = !!opened[ch];
       var pic = info.svg || ('<span class="wk-ochar">' + esc(ch) + '</span>');
-      h += '<div class="wk-oblock">';
-      h += '<div class="wk-ohead"><span class="wk-ochar">' + esc(ch) + '</span><span class="wk-ohead-tx"><b>' + esc(info.hun + ' ' + info.eum) + '</b>' + (info.note ? '<span class="wk-onote">' + esc(info.note) + '</span>' : '') + '</span></div>';
-      h += '<button type="button" class="wk-flip" data-wk-act="origin-flip" data-ch="' + esc(ch) + '" aria-pressed="false" aria-label="' + esc(info.hun + ' ' + info.eum) + ' — 그림과 한자를 번갈아 보기">' +
-        '<span class="wk-flip-face wk-flip-pic" aria-hidden="true">' + pic + '</span>' +
-        '<span class="wk-flip-face wk-flip-hanja" aria-hidden="true"><span class="wk-flip-glyph">' + wkGlyphSvg(ch) + '</span><span class="wk-flip-name">' + esc(info.hun + ' ' + info.eum) + '</span></span>' +
-        '<span class="wk-flip-hint">👆 눌러 보세요</span></button>';
-      h += '<p class="wk-ostory">' + esc(wkOriginStory(info)) + '</p>';
-      h += '<div class="wk-flip-btns">' +
-        '<button type="button" class="wk-flip-btn" data-wk-act="origin-flip" data-ch="' + esc(ch) + '">✨ 한자로 변신!</button>' +
-        '<button type="button" class="wk-ghost-btn" data-wk-act="origin-say" data-ch="' + esc(ch) + '">🔊 다시 듣기</button>' +
-        '</div>';
-      h += '</div>';
+      if (!isOpen) {
+        h += '<button type="button" class="wk-oc-card" data-wk-act="origin-flip" data-ch="' + esc(ch) + '" aria-pressed="false" aria-label="그림 카드 — 눌러서 열어 봐요">' +
+          '<span class="wk-oc-pic" aria-hidden="true">' + pic + '</span>' +
+          '<span class="wk-oc-hint">눌러서 열어 봐요 👆</span></button>';
+      } else {
+        h += '<button type="button" class="wk-oc-card opened" data-wk-act="origin-flip" data-ch="' + esc(ch) + '" aria-pressed="true" aria-label="' + esc(info.hun + ' ' + info.eum) + ' — 다시 누르면 다시 들려줘요">' +
+          '<span class="wk-oc-glyph" aria-hidden="true">' + wkGlyphSvg(ch) + '</span>' +
+          '<span class="wk-oc-name">' + esc(info.hun + ' ' + info.eum) + '</span>' +
+          '<span class="wk-oc-story">' + esc(wkOriginStory(info)) + '</span>' +
+          '<span class="wk-oc-say">🔊 다시 듣기</span></button>';
+      }
     }
+    h += '</div>';
     h += '<button type="button" class="wk-cta" data-wk-act="step-next">다음 · 획순 따라쓰기 →</button></article>';
     return h;
   }
@@ -4752,9 +4984,14 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function wkVocabCards(st) {
     var out = [], chars = (st && st.chars) || [], per = [], max = 0, k, i;
+    /* 2027-01-02 v35: 하루 한자가 많아질수록 낱말 수를 조절해 한 번에 끝낼 수 있게 해요.
+       2·4·6개 → 한 글자에 2낱말(4·8·12낱말), 8개 → 12낱말, 10개 → 14낱말 (모든 한자가 최소 1낱말씩은 나와요). */
+    var nCh = chars.length || 1;
+    var capTotal = nCh <= 6 ? nCh * 2 : (nCh === 8 ? 12 : 14);
+    var perBase = Math.floor(capTotal / nCh), perExtra = capTotal % nCh;
     for (k = 0; k < chars.length; k++) {
-      var ch = chars[k], info = wkCharInfo(ch), list = [];
-      for (i = 0; i < info.words.length; i++) {
+      var ch = chars[k], info = wkCharInfo(ch), list = [], limit = perBase + (k < perExtra ? 1 : 0);
+      for (i = 0; i < info.words.length && list.length < limit; i++) {
         var w = info.words[i], ww = String((w && w.w) || '');
         var bm = w ? wkVocabBlankMatch(ww, info.eum) : null;
         if (!bm) continue;
@@ -4882,15 +5119,21 @@ html[data-theme="storybook"] { color-scheme: light; }
           '<span class="wk-vg-check" aria-hidden="true">✓</span></button>';
       }
       h += '</div>';
-      if (!allDone) h += '<div class="wk-vg-chipbar" id="wkVocabChipBar" role="group" aria-label="오늘 배우는 한자 칩"><div class="wk-vg-chips">';
-      for (i = 0; i < (allDone ? 0 : st.chars.length); i++) {
-        var ch = st.chars[i], has = false, j;
-        for (j = 0; j < total; j++) if (cards[j].ch === ch) { has = true; break; }
-        if (!has) continue;
-        var inf = wkCharInfo(ch);
-        h += '<button type="button" class="wk-vg-chip" data-wk-act="vocab-chip" data-ch="' + esc(ch) + '" aria-label="' + esc(ch + ' ' + inf.hun + ' ' + inf.eum + ' 칩') + '"><b>' + esc(ch) + '</b><span>' + esc(inf.hun + ' ' + inf.eum) + '</span></button>';
+      if (!allDone) {
+        var chipChars = [], j;
+        for (i = 0; i < st.chars.length; i++) {
+          var ch0 = st.chars[i], has = false;
+          for (j = 0; j < total; j++) if (cards[j].ch === ch0) { has = true; break; }
+          if (has) chipChars.push(ch0);
+        }
+        /* 2027-01-02 v35: 칩 개수(N)에 맞춘 균형 그리드 — n2·n4·n6·n8·n10 클래스로 줄 나눔 */
+        h += '<div class="wk-vg-chipbar" id="wkVocabChipBar" role="group" aria-label="오늘 배우는 한자 칩"><div class="wk-vg-chips n' + chipChars.length + '">';
+        for (i = 0; i < chipChars.length; i++) {
+          var ch = chipChars[i], inf = wkCharInfo(ch);
+          h += '<button type="button" class="wk-vg-chip" data-wk-act="vocab-chip" data-ch="' + esc(ch) + '" aria-label="' + esc(ch + ' ' + inf.hun + ' ' + inf.eum + ' 칩') + '"><b>' + esc(ch) + '</b><span>' + esc(inf.hun + ' ' + inf.eum) + '</span></button>';
+        }
+        h += '</div></div>';
       }
-      if (!allDone) h += '</div></div>';
       var msg = WK.vocabMsg || (allDone ? '모두 조립했어요! 이제 다음으로 가요!' : '빈칸을 보고 알맞은 한자 칩을 톡 눌러 보세요!');
       h += '<div class="wk-vg-msg' + (WK.vocabMsgOk ? ' ok' : '') + '" id="wkVocabMsg" role="status" aria-live="polite">' + esc(msg) + '</div>';
     }
@@ -4915,7 +5158,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     h += '<div class="wk-step-tag">✍️ 획순 따라쓰기 · ' + (T.pos + 1) + ' / ' + T.chars.length + '번째 글자</div>';
     h += '<div class="wk-trace-head"><span class="wk-trace-ch">' + esc(ch) + '</span><span class="wk-trace-name">' + esc(info.hun + ' ' + info.eum) + '</span><span class="wk-trace-count" id="wkTraceCount">' + (T.done ? n : (T.si + 1)) + ' / ' + n + '획</span></div>';
     h += '<div class="wk-trace-board" id="wkTraceBoard"><svg id="wkTraceSvg" class="wk-trace-svg" viewBox="0 0 1024 1024" role="img" aria-label="' + esc(ch) + ' 획순 따라쓰기"></svg></div>';
-    h += '<div class="wk-trace-msg" id="wkTraceMsg">' + (T.done ? '두 글자 모두 완성! 참 잘했어요!' : ((T.si + 1) + '번 획을 ' + (T.si + 1) + '번 점부터 따라 그어 보세요!')) + '</div>';
+    h += '<div class="wk-trace-msg" id="wkTraceMsg">' + (T.done ? (T.chars.length > 1 ? (T.chars.length + '글자 모두 완성! 참 잘했어요!') : '한 글자 완성! 참 잘했어요!') : ((T.si + 1) + '번 획을 ' + (T.si + 1) + '번 점부터 따라 그어 보세요!')) + '</div>';
     h += '<div class="wk-trace-btns">';
     if (!T.done) h += '<button type="button" class="wk-ghost-btn" data-wk-act="trace-reset">지우고 다시</button>';
     else h += '<button type="button" class="wk-cta" data-wk-act="step-next">다음 · 🧩 빈칸에 한자 쏙! →</button>';
@@ -5120,73 +5363,99 @@ html[data-theme="storybook"] { color-scheme: light; }
     h += '</div></div>';
     return h;
   }
-  function wkMatchHtml(it, kicker) {
-    var left = [], right = [], i;
-    for (i = 0; i < it.pairs.length; i++) { left.push({ i: i, txt: it.pairs[i].hun }); right.push({ i: i, txt: it.pairs[i].eum }); }
-    left = shuffled(left, hashStr('wk:mL:' + WK.gkey + ':' + WK.day + ':' + WK.qi));
-    right = shuffled(right, hashStr('wk:mR:' + WK.gkey + ':' + WK.day + ':' + WK.qi));
-    var h = '<article class="step-card wk-card wk-quiz-card"><div class="qc-kicker">' + esc(kicker) + '</div><div class="qc-q">' + esc(it.q) + '</div><div class="wk-match" id="wkMatch">';
-    /* 맞힌 짝을 좌우로 잇는 선을 그릴 오버레이 SVG (pointer-events: none) */
-    h += '<svg class="wk-match-lines" id="wkMatchLines" aria-hidden="true" focusable="false"></svg>';
-    h += '<div class="wk-mcol">';
-    for (i = 0; i < left.length; i++) {
-      var li = left[i].i, m = WK.match.matched[li], sel = WK.match.sel && WK.match.sel.side === 'L' && WK.match.sel.i === li;
-      h += '<button type="button" id="wkML' + li + '" class="wk-mbtn' + (m ? ' done' : '') + (sel ? ' sel' : '') + '" data-wk-pair="L' + li + '" data-wk-side="L" data-wk-i="' + li + '"' + (m ? ' disabled' : '') + '>' + esc(left[i].txt) + '</button>';
-    }
-    h += '</div><div class="wk-mcol">';
-    for (i = 0; i < right.length; i++) {
-      var ri = right[i].i, m2 = WK.match.matched[ri], sel2 = WK.match.sel && WK.match.sel.side === 'R' && WK.match.sel.i === ri;
-      h += '<button type="button" id="wkMR' + ri + '" class="wk-mbtn' + (m2 ? ' done' : '') + (sel2 ? ' sel' : '') + '" data-wk-pair="R' + ri + '" data-wk-side="R" data-wk-i="' + ri + '"' + (m2 ? ' disabled' : '') + '>' + esc(right[i].txt) + '</button>';
-    }
-    h += '</div></div>';
-    var fb = WK.match.msg || '';
-    h += '<div class="qc-fb' + (WK.match.solved && !WK.match.wrong ? ' ok' : '') + '" id="wkFb">' + esc(fb) + '</div></article>';
-    return h;
+  /* ---------- 🧩 짝 잇기 (2027-01-02 v35: 뜻 | 음 | 한자 3열) ----------
+     · 세 열을 각각 Fisher-Yates로 따로 섞어서, 맞는 짝이 같은 줄에 나란히 앉지 않게 해요.
+     · 아이가 뜻·음·한자를 아무 순서로나 톡톡 골라요(같은 열에서 다른 걸 누르면 바뀌고, 다시 누르면 풀려요).
+     · 세 열이 다 골라지면: 같은 한자의 값이면(같은 음·뜻을 쓰는 다른 한자가 있어도 값으로 판정) 초록 완성 + 읽어 주기("{뜻} {음}", 소리 켬일 때만) /
+       아니면 살짝 흔들림 + 빨강으로 잠깐 보여 준 뒤 고른 것을 지우고 다시 골라요.
+     · 모든 짝(N개)을 이어야 '마치기 🎉' 버튼이 열려요. */
+  function wkMatchIdxShuffle(n) {
+    var a = [], i, j, t;
+    for (i = 0; i < n; i++) a.push(i);
+    for (i = n - 1; i > 0; i--) { j = Math.floor(Math.random() * (i + 1)); t = a[i]; a[i] = a[j]; a[j] = t; }
+    return a;
   }
-  /* ---------- 🔗 짝 잇기 연결선 (2027-01-01 추가) ----------
-     · 4/4단계 '뜻과 소리가 알맞은 짝을 이어 보세요.'에서 짝을 맞힐 때마다
-       왼쪽 버튼 오른쪽 끝 → 오른쪽 버튼 왼쪽 끝을 부드러운 곡선으로 이어요.
-     · 컨테이너(#wkMatch) 위에 겹쳐 놓은 <svg id="wkMatchLines">(pointer-events: none)에
-       getBoundingClientRect() 기준으로 좌표를 계산해 그리므로 화면 크기가 바뀌어도 다시 그리면 정확해요. */
-  var WK_MATCH_COLORS = ['#1E7A50', '#D97706', '#2563EB', '#B83280', '#0E7490', '#7C3AED'];
-  var wkMatchResizeBound = false;
-  function wkMatchDraw() {
+  function wkMatchSameOrder(a, b) {
+    for (var i = 0; i < a.length; i++) if (a[i] !== b[i]) return false;
+    return true;
+  }
+  function wkMatchRowHit(h, e, c) {
+    for (var i = 0; i < h.length; i++) if (h[i] === e[i] && e[i] === c[i]) return true;
+    return false;
+  }
+  function wkMatchOrder(it) {
+    var n = it.pairs.length, chs = [], i;
+    for (i = 0; i < n; i++) chs.push(it.pairs[i].ch);
+    var okey = WK.gkey + ':' + WK.day + ':' + WK.qi + ':' + n + ':' + chs.join('');
+    var o = WK.match && WK.match.order;
+    if (o && o.key === okey && o.h && o.h.length === n && o.e && o.c) return o;
+    var h, e, c, tries = 0;
+    do {
+      h = wkMatchIdxShuffle(n); e = wkMatchIdxShuffle(n); c = wkMatchIdxShuffle(n);
+      tries++;
+    } while (tries < 60 && (wkMatchRowHit(h, e, c) || wkMatchSameOrder(h, e) || wkMatchSameOrder(h, c) || wkMatchSameOrder(e, c)));
+    if (wkMatchRowHit(h, e, c) && n > 1) { var t = c[0]; c[0] = c[1]; c[1] = t; }   /* 그래도 같은 줄이면 한자 열을 한 칸 바꿔 확실히 깨요 */
+    o = { key: okey, h: h, e: e, c: c };
+    if (WK.match) WK.match.order = o;
+    return o;
+  }
+  function wkMatchChipDone(col, idx) {
+    var m = (WK.match && WK.match.matched) || {}, k;
+    for (k in m) if (Object.prototype.hasOwnProperty.call(m, k) && m[k] && m[k][col] === idx) return true;
+    return false;
+  }
+  function wkMatchSpeak(hun, eum) {
     try {
-      var wrap = document.getElementById('wkMatch'), svg = document.getElementById('wkMatchLines');
-      if (!wrap || !svg || !wrap.getBoundingClientRect || !svg.setAttribute) return;
-      var wr = wrap.getBoundingClientRect();
-      if (!wr || !wr.width || !wr.height) return;
-      var matched = (WK.match && WK.match.matched) || {}, keys = [], k;
-      for (k in matched) if (Object.prototype.hasOwnProperty.call(matched, k) && matched[k]) keys.push(k);
-      keys.sort(function (a, b) { return Number(a) - Number(b); });
-      var w = Math.round(wr.width), ht = Math.round(wr.height);
-      svg.setAttribute('width', w); svg.setAttribute('height', ht);
-      svg.setAttribute('viewBox', '0 0 ' + w + ' ' + ht);
-      var s = '', i;
-      for (i = 0; i < keys.length; i++) {
-        var key = keys[i];
-        var L = document.getElementById('wkML' + key), R = document.getElementById('wkMR' + key);
-        if (!L || !R || !L.getBoundingClientRect || !R.getBoundingClientRect) continue;
-        var lr = L.getBoundingClientRect(), rr = R.getBoundingClientRect();
-        var x1 = lr.right - wr.left, y1 = lr.top + lr.height / 2 - wr.top;
-        var x2 = rr.left - wr.left, y2 = rr.top + rr.height / 2 - wr.top;
-        var mx = (x1 + x2) / 2;
-        var col = WK_MATCH_COLORS[Number(key) % WK_MATCH_COLORS.length];
-        var d = 'M' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
-          ' C' + mx.toFixed(1) + ' ' + y1.toFixed(1) + ' ' + mx.toFixed(1) + ' ' + y2.toFixed(1) + ' ' + x2.toFixed(1) + ' ' + y2.toFixed(1);
-        s += '<path class="wk-ml-halo" d="' + d + '"/>';
-        s += '<path class="wk-ml" d="' + d + '" stroke="' + col + '"/>';
-        s += '<circle class="wk-ml-dot" cx="' + x1.toFixed(1) + '" cy="' + y1.toFixed(1) + '" r="5.5" fill="' + col + '"/>';
-        s += '<circle class="wk-ml-dot" cx="' + x2.toFixed(1) + '" cy="' + y2.toFixed(1) + '" r="5.5" fill="' + col + '"/>';
-      }
-      if (svg._wkSig !== s) { svg._wkSig = s; svg.innerHTML = s; }   /* 같은 그림이면 다시 그리지 않아요(깜빡임 방지) */
-      if (!wkMatchResizeBound && window.addEventListener) {
-        wkMatchResizeBound = true;
-        window.addEventListener('resize', function () { if (currentScreen === 'wkday') wkMatchDraw(); });
-        window.addEventListener('orientationchange', function () { if (currentScreen === 'wkday') wkMatchDraw(); });
-      }
+      if (wkVoiceTimer) { window.clearTimeout(wkVoiceTimer); wkVoiceTimer = 0; }
+      var syn = window.speechSynthesis, Utt = window.SpeechSynthesisUtterance;
+      if (!syn || typeof Utt !== 'function') return;
+      if (!soundOn()) { try { syn.cancel(); } catch (e0) {} return; }   /* 소리 끔(🔇)이면 읽지 않아요 */
+      try { syn.cancel(); } catch (e) {}
+      var u = new Utt(String(hun || '') + ' ' + String(eum || ''));
+      u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1.08;
+      wkVoiceTimer = window.setTimeout(function () { wkVoiceTimer = 0; try { syn.cancel(); syn.speak(u); } catch (e) {} }, 90);
     } catch (e) {}
   }
+  function wkMatchHtml(it, kicker) {
+    var pairs = it.pairs || [], n = pairs.length, o = wkMatchOrder(it), i, k;
+    var sel = WK.match.sel || {}, flash = WK.match.flash || null;
+    var doneH = {}, doneE = {}, doneC = {}, matchedN = 0, MK = (WK.match.matched || {});
+    for (k in MK) if (Object.prototype.hasOwnProperty.call(MK, k) && MK[k]) { matchedN++; doneH[MK[k].h] = 1; doneE[MK[k].e] = 1; doneC[MK[k].c] = 1; }
+    var h = '<article class="step-card wk-card wk-quiz-card wk-match3-card">';
+    h += '<div class="qc-kicker">' + esc(kicker) + '</div>';
+    h += '<h3 class="wk-m3-title">짝 잇기</h3>';
+    h += '<div class="wk-m3-sub">뜻과 음과 한자를 찾아 이어 봐요.</div>';
+    h += '<div class="wk-m3-prog" role="progressbar" aria-valuemin="0" aria-valuemax="' + n + '" aria-valuenow="' + matchedN + '" aria-label="이은 짝 ' + matchedN + ' / ' + n + '">';
+    for (i = 0; i < n; i++) h += '<span class="wk-m3-seg' + (i < matchedN ? ' on' : '') + '"></span>';
+    h += '</div>';
+    h += '<div class="wk-m3-heads"><span>뜻</span><span>음</span><span>한자</span></div>';
+    h += '<div class="wk-m3-grid n' + n + '" style="grid-template-rows:repeat(' + n + ',minmax(0,auto))">';
+    for (i = 0; i < n; i++) {
+      var hi = o.h[i], hp = pairs[hi], hd = !!doneH[hi], hs = sel.h === hi;
+      h += '<button type="button" class="wk-m3-btn h' + (hd ? ' done' : '') + (hs ? ' sel' : '') + (flash && flash.h === hi ? ' bad' : '') + '" data-wk-act="match-tap" data-col="h" data-idx="' + hi + '" data-wk-ch="' + esc(hp.ch) + '" aria-pressed="' + (hs ? 'true' : 'false') + '"' + (hd ? ' disabled' : '') + '>' + esc(hp.hun) + '</button>';
+    }
+    for (i = 0; i < n; i++) {
+      var ei = o.e[i], ep = pairs[ei], ed = !!doneE[ei], es = sel.e === ei;
+      h += '<button type="button" class="wk-m3-btn e' + (ed ? ' done' : '') + (es ? ' sel' : '') + (flash && flash.e === ei ? ' bad' : '') + '" data-wk-act="match-tap" data-col="e" data-idx="' + ei + '" data-wk-ch="' + esc(ep.ch) + '" aria-pressed="' + (es ? 'true' : 'false') + '"' + (ed ? ' disabled' : '') + '>' + esc(ep.eum) + '</button>';
+    }
+    for (i = 0; i < n; i++) {
+      var ci = o.c[i], cp = pairs[ci], cd = !!doneC[ci], cs = sel.c === ci;
+      h += '<button type="button" class="wk-m3-btn c' + (cd ? ' done' : '') + (cs ? ' sel' : '') + (flash && flash.c === ci ? ' bad' : '') + '" data-wk-act="match-tap" data-col="c" data-idx="' + ci + '" data-wk-ch="' + esc(cp.ch) + '" aria-pressed="' + (cs ? 'true' : 'false') + '"' + (cd ? ' disabled' : '') + '>' + esc(cp.ch) + '</button>';
+    }
+    h += '</div>';
+    var msg = WK.match.msg || (WK.match.solved ? '짝을 모두 이었어요! 마치기를 눌러요!' : '뜻·음·한자를 하나씩 톡 눌러 이어 보세요!');
+    h += '<div class="wk-m3-msg' + (WK.match.msgOk ? ' ok' : '') + '" id="wkMatchMsg" role="status" aria-live="polite">' + esc(msg) + '</div>';
+    h += '<div class="wk-m3-foot">';
+    if (WK.match.solved) {
+      h += '<button type="button" class="wk-cta wk-unlocked" id="wkMatchDone" data-wk-act="match-done">마치기 🎉</button>';
+    } else {
+      h += '<button type="button" class="wk-cta wk-locked" id="wkMatchDone" disabled aria-disabled="true">🔒 짝 ' + matchedN + ' / ' + n + ' — 모두 이어야 마칠 수 있어요</button>';
+    }
+    h += '</div></article>';
+    return h;
+  }
+  /* 예전 낙 잇기 연결선 그리기 — 3열에서는 쓰지 않지만 밖에서 부를 수 있어 빈 함수로 남겨요. */
+  function wkMatchDraw() {}
   function wkQuizHtml(st) {
     if (WK.qi >= WK.quizItems.length) return wkResultHtml();
     var it = WK.quizItems[WK.qi], kicker = wkKicker(st);
@@ -5223,7 +5492,8 @@ html[data-theme="storybook"] { color-scheme: light; }
   function wkAdvance() {
     WK.qi++;
     WK.itemWrong = false; WK.solved = false; WK.qWrong = false; WK.wrongPicks = {};
-    WK.match = { sel: null, matched: {}, wrong: false, solved: false, msg: '' };
+    if (WK.matchTimer) { window.clearTimeout(WK.matchTimer); WK.matchTimer = 0; }
+    WK.match = { sel: {}, matched: {}, wrong: false, solved: false, msg: '', flash: null, lock: false, order: null };
     if (WK.qi >= WK.quizItems.length) { wkStepDone(); return; }
     renderWkDay();
     try { if (window.scrollTo) window.scrollTo(0, 0); } catch (e) {}
@@ -5256,54 +5526,82 @@ html[data-theme="storybook"] { color-scheme: light; }
     renderWkDay();
     wkScheduleAdvance(1300);
   }
-  function wkMatchTap(side, i) {
+  function wkMatchTap(col, idx) {
     if (currentScreen !== 'wkday' || WK.solved) return;
-    var it = WK.quizItems[WK.qi]; if (!it || it.kind !== 'match' || WK.match.solved) return;
-    i = Number(i);
-    if (WK.match.matched[i]) return;
-    if (!WK.match.sel) { WK.match.sel = { side: side, i: i }; renderWkDay(); return; }
-    if (WK.match.sel.side === side) { WK.match.sel = (WK.match.sel.i === i) ? null : { side: side, i: i }; renderWkDay(); return; }
-    var leftI = side === 'L' ? i : WK.match.sel.i;
-    if (leftI === i) {
-      WK.match.matched[i] = true; WK.match.sel = null;
-      var all = true, k;
-      for (k = 0; k < it.pairs.length; k++) if (!WK.match.matched[k]) all = false;
-      if (all) { wkMatchComplete(it); return; }
-      playRandomSound(); renderWkDay(); return;
-    }
-    WK.match.sel = null;
-    if (!WK.match.wrong) {
-      WK.match.wrong = true;
-      var ch = it.pairs[leftI] ? it.pairs[leftI].ch : '';
-      if (ch) addWrongBank({ subj: 'hanja', key: wkCharInfo(ch).qid });
-      if (WK.runWrong.indexOf(it.key) < 0) WK.runWrong.push(it.key);
-      logGeneralAnswer(todayLogDate(), 'hanja', 'wc:' + WK.gkey + ':d' + WK.day + ':match', false);
-      WK.match.msg = '아쉬워요! 짝을 다시 찾아보세요. 오답노트에 저장했어요 📕';
-    } else WK.match.msg = '아쉬워요! 다시 한 번 짝을 찾아보세요.';
-    WK.itemWrong = true;
+    var it = WK.quizItems[WK.qi]; if (!it || it.kind !== 'match' || !WK.match || WK.match.solved || WK.match.lock) return;
+    col = String(col || ''); idx = Number(idx);
+    if (col !== 'h' && col !== 'e' && col !== 'c') return;
+    if (wkMatchChipDone(col, idx)) return;
+    var sel = WK.match.sel || {};
+    if (sel[col] === idx) sel[col] = null; else sel[col] = idx;
+    WK.match.sel = sel;
+    WK.match.flash = null;
+    if (sel.h != null && sel.e != null && sel.c != null) { wkMatchCheck(it); return; }
+    WK.match.msg = ''; WK.match.msgOk = false;
     renderWkDay();
   }
-  function wkMatchComplete(it) {
-    WK.match.solved = true; WK.match.sel = null;
-    var date = todayLogDate(), logQid = 'wc:' + WK.gkey + ':d' + WK.day + ':match', scoreKey = 'wc:' + date + ':' + WK.gkey + ':d' + WK.day + ':match';
+  function wkMatchCheck(it) {
+    var pairs = it.pairs || [], sel = WK.match.sel || {}, target = pairs[sel.c], hp = pairs[sel.h], ep = pairs[sel.e];
+    var ok = !!(target && hp && ep && hp.hun === target.hun && ep.eum === target.eum);
+    if (ok) {
+      WK.match.matched[sel.c] = { h: sel.h, e: sel.e, c: sel.c };
+      WK.match.sel = {};
+      WK.match.msg = '딱 맞았어요! ' + target.ch + ' ' + target.hun + ' ' + target.eum;
+      WK.match.msgOk = true;
+      wkMatchSpeak(target.hun, target.eum);
+      var cnt = 0, k;
+      for (k in WK.match.matched) if (Object.prototype.hasOwnProperty.call(WK.match.matched, k) && WK.match.matched[k]) cnt++;
+      if (cnt >= pairs.length) { wkMatchComplete(it); return; }
+      playRandomSound();
+      renderWkDay();
+      return;
+    }
+    WK.match.sel = {};
+    WK.match.flash = { h: sel.h, e: sel.e, c: sel.c };
+    WK.match.lock = true;
+    WK.match.msgOk = false;
     if (!WK.match.wrong) {
+      WK.match.wrong = true;
+      var wch = target ? target.ch : '';
+      if (wch) addWrongBank({ subj: 'hanja', key: wkCharInfo(wch).qid });
+      if (WK.runWrong.indexOf(it.key) < 0) WK.runWrong.push(it.key);
+      logGeneralAnswer(todayLogDate(), 'hanja', 'wc:' + WK.gkey + ':d' + WK.day + ':match', false);
+      WK.match.msg = '다시 한번 이어 볼까요? 오답노트에 저장했어요 📕';
+    } else WK.match.msg = '다시 한번 이어 볼까요?';
+    WK.itemWrong = true;
+    renderWkDay();
+    if (WK.matchTimer) window.clearTimeout(WK.matchTimer);
+    WK.matchTimer = window.setTimeout(function () {
+      WK.matchTimer = 0;
+      if (!WK.match) return;
+      WK.match.flash = null; WK.match.lock = false;
+      if (currentScreen === 'wkday') renderWkDay();
+    }, 720);
+  }
+  function wkMatchComplete(it) {
+    WK.match.solved = true; WK.match.sel = {}; WK.match.flash = null; WK.match.lock = false;
+    if (WK.matchTimer) { window.clearTimeout(WK.matchTimer); WK.matchTimer = 0; }
+    if (!WK.match.wrong) {
+      var date = todayLogDate(), logQid = 'wc:' + WK.gkey + ':d' + WK.day + ':match', scoreKey = 'wc:' + date + ':' + WK.gkey + ':d' + WK.day + ':match';
       WK.firstTry++;
       awardScore(scoreKey, 1, date, 'hanja');
       logGeneralAnswer(date, 'hanja', logQid, true);
-      WK.match.msg = '정답! 짝을 모두 맞혔어요! 🎉';
-      var myTok = ++WK.token;
-      celebrate(function () {
-        if (myTok !== WK.token) return;
-        if (currentScreen !== 'wkday') return;
-        wkAdvance();
-      });
-      renderWkDay();
+      WK.match.msg = '정답! 짝을 모두 맞혔어요! 🎉 마치기를 눌러요!';
     } else {
-      WK.match.msg = '짝을 모두 맞혔어요! 다음에는 처음부터 맞혀 봐요.';
-      ++WK.token;
-      renderWkDay();
-      wkScheduleAdvance(1300);
+      WK.match.msg = '짝을 모두 맞혔어요! 마치기를 눌러요!';
     }
+    WK.match.msgOk = true;
+    playRandomSound();
+    ++WK.token;
+    renderWkDay();
+  }
+  /* 모든 짝을 이은 뒤 '마치기 🎉'를 누르면 다음 문제로 — 첫 시도에 다 이었으면 기존 정답처럼 별 스티커가 톡! */
+  function wkMatchFinish() {
+    var it = WK.quizItems[WK.qi]; if (!it || it.kind !== 'match' || !WK.match || !WK.match.solved || WK.match.lock) return;
+    var myTok = ++WK.token;
+    var go = function () { if (myTok !== WK.token) return; if (currentScreen !== 'wkday') return; wkAdvance(); };
+    if (!WK.match.wrong) celebrate(go);
+    else go();
   }
   function wkStepNext() {
     var st = WK.steps[WK.stepIdx]; if (!st) return;
@@ -5369,6 +5667,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     if (act === 'home-tab') { wkHomeTab = (el.getAttribute('data-tab') === 'units') ? 'units' : 'daily'; wkHomeWeek = null; wkResetAsk = null; renderWkHome(); return true; }
     if (act === 'home-week') { var hwn = Number(el.getAttribute('data-week')); wkHomeWeek = (wkHomeWeek === hwn) ? null : hwn; wkResetAsk = null; renderWkHome(); return true; }
     if (act === 'pick-grade') { wkResetAsk = null; if (wkPickGrade(el.getAttribute('data-grade'))) { playRandomSound(); renderWkHome(); } return true; }
+    if (act === 'set-daily') { wkSetDaily(Number(el.getAttribute('data-n'))); return true; }
     if (act === 'set-start') {
       var sgk = el.getAttribute('data-grade') || WK_CUR_G, swk = Number(el.getAttribute('data-week')) || 1;
       if (wkSetStart(sgk, swk)) { wkResetAsk = null; playRandomSound(); renderHomeWeekCard(); renderWkHome(); }
@@ -5401,6 +5700,8 @@ html[data-theme="storybook"] { color-scheme: light; }
     }
     if (act === 'vocab-chip') { wkVocabChip(el.getAttribute('data-ch') || ''); return true; }
     if (act === 'vocab-card') { wkVocabCardTap(el); return true; }
+    if (act === 'match-tap') { wkMatchTap(el.getAttribute('data-col') || '', Number(el.getAttribute('data-idx'))); return true; }
+    if (act === 'match-done') { wkMatchFinish(); return true; }
     if (act === 'step-next') { wkStepNext(); return true; }
     if (act === 'trace-reset') { wkTraceResetChar(); return true; }
     if (act === 'wrongbank') { startWrongBank(null, 'wk'); return true; }
@@ -5566,6 +5867,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     getQuiz: function () { return quiz; }, getState: function () { return { screen: currentScreen, calYM: calYM, reportDate: reportDate }; },
     celebrate: celebrate, popClicked: popClicked, closeTicket: closeTicket, openTicketBox: openTicketBox, closeTicketBox: closeTicketBox,
     wkBuildCourse: wkBuildCourse, wkGrades: function () { return WK_G; }, wkCurGrade: wkCurGrade,
+    wkDailyCount: wkDailyCount, wkSetDaily: wkSetDaily, WK_DAILY_SIZES: WK_DAILY_SIZES, wkMatchFinish: wkMatchFinish, wkMatchCheck: wkMatchCheck,
     wkCharInfo: wkCharInfo, wkOpenDay: wkOpenDay, wkState: function () { return WK; }, wkStrokeInfo: wkStrokeInfo,
     wkValidateStroke: wkValidateStroke, wkGradeDone: wkGradeDone, wkGradeStars: wkGradeStars, wkGradeFirstUndone: wkGradeFirstUndone,
     wkGradeWeeksDone: wkGradeWeeksDone, wkDayRec: wkDayRec, wkOverallDone: wkOverallDone, wkOverallNext: wkOverallNext,
