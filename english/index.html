@@ -1,0 +1,735 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="only light">
+<meta name="theme-color" content="#fff6e5">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔤</text></svg>">
+<title>영어 놀이터</title>
+<style>
+:root{color-scheme:only light;--bg:#fff8ec;--card:#fffdf7;--ink:#4a3728;--sub:#8a6d52;--accent:#ff8a5c;--accent2:#ffb35c;--green:#58b368;--red:#ef6461;--blue:#5aa9e6;--line:#f0ddc0;--shadow:0 4px 14px rgba(160,110,50,.15)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;overflow-x:hidden}
+button{font-family:inherit;cursor:pointer;border:none}
+#wrap{max-width:980px;margin:0 auto;padding:10px 12px 90px}
+header{display:flex;align-items:center;gap:8px;padding:8px 4px;flex-wrap:wrap}
+header h1{font-size:clamp(20px,4.5vw,30px);margin:0;flex:1;white-space:nowrap}
+.pill{background:var(--card);border:2px solid var(--line);border-radius:999px;padding:6px 12px;font-weight:700;font-size:15px}
+.iconbtn{background:var(--card);border:2px solid var(--line);border-radius:999px;width:42px;height:42px;font-size:19px;display:inline-flex;align-items:center;justify-content:center}
+.iconbtn.off{opacity:.38}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:16px;box-shadow:var(--shadow);margin:12px 0}
+h2{margin:4px 0 12px;font-size:clamp(18px,4vw,24px)}
+.sub{color:var(--sub);font-size:14px}
+.seg{display:flex;gap:8px;margin:10px 0}
+.seg button{flex:1;padding:13px 6px;border-radius:16px;background:#fff;border:2px solid var(--line);font-size:clamp(15px,3.6vw,18px);font-weight:800;color:var(--ink)}
+.seg button.on{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border-color:transparent}
+.grades{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.gradebtn{padding:20px 6px;border-radius:20px;font-size:clamp(18px,4.5vw,24px);font-weight:900;color:#fff;box-shadow:var(--shadow)}
+.gradebtn small{display:block;font-size:12px;font-weight:600;opacity:.92;margin-top:4px}
+.tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:14px}
+@media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}}
+.tile{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 6px;font-size:15px;font-weight:800;color:var(--ink)}
+.tile span{display:block;font-size:26px;margin-bottom:5px}
+.bigbtn{display:block;width:100%;padding:15px;border-radius:18px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;font-size:18px;font-weight:900;margin-top:14px}
+.bigbtn:disabled{opacity:.4;cursor:default}
+.ghostbtn{display:block;width:100%;padding:13px;border-radius:18px;background:#fff;border:2px solid var(--line);color:var(--ink);font-size:16px;font-weight:800;margin-top:10px}
+.chiprow{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+.chip{padding:9px 15px;border-radius:999px;background:#fff;border:2px solid var(--line);font-weight:800;font-size:15px;color:var(--ink)}
+.chip.on{background:var(--accent);color:#fff;border-color:transparent}
+.backbtn{background:none;font-size:16px;font-weight:800;color:var(--sub);padding:6px 2px}
+.wordcards{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:700px){.wordcards{grid-template-columns:repeat(3,1fr)}}
+.wcard{background:linear-gradient(160deg,#fffdf7,#fff1d6);border:2px solid var(--line);border-radius:20px;padding:18px 8px;text-align:center;min-height:150px;color:var(--ink)}
+.wcard .emo{font-size:52px;line-height:1.15}
+.wcard .en{font-size:clamp(20px,5vw,27px);font-weight:900;margin-top:6px}
+.wcard .ko{font-size:16px;color:var(--sub);font-weight:700}
+.wcard .ex{font-size:13px;color:var(--sub);margin-top:7px;line-height:1.45}
+.fillcard{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px;margin:10px 0}
+.fillcard .emo{font-size:34px}
+.blank{display:inline-block;min-width:86px;text-align:center;border-bottom:4px dashed var(--accent2);font-weight:900;color:var(--accent);padding:0 6px;cursor:pointer;border-radius:8px}
+.blank.sel{background:#ffe9c9}
+.blank.done{border-bottom-style:solid;color:var(--green)}
+#chipbar{position:sticky;bottom:0;background:rgba(255,248,236,.96);padding:10px 2px calc(10px + env(safe-area-inset-bottom));display:grid;gap:8px;z-index:5;border-top:2px solid var(--line)}
+#chipbar button{padding:13px 4px;border-radius:14px;background:#fff;border:2px solid var(--accent2);font-size:clamp(15px,4vw,19px);font-weight:900;color:var(--ink)}
+#chipbar button.used{opacity:.3;pointer-events:none}
+.matchwrap{position:relative}
+.matchcols{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;position:relative;z-index:1}
+.matchcol{display:flex;flex-direction:column;gap:8px}
+.mitem{background:#fff;border:2px solid var(--line);border-radius:14px;padding:11px 4px;font-weight:800;font-size:clamp(14px,3.8vw,18px);color:var(--ink);text-align:center;word-break:keep-all}
+.mitem.sel{border-color:var(--accent);background:#ffe9c9}
+.mitem.done{background:#e2f4e4;border-color:var(--green);color:#2e7d3f;pointer-events:none}
+#matchsvg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.shake{animation:shake .35s}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.progressbar{height:12px;background:#f3e3c8;border-radius:99px;overflow:hidden;margin:8px 0}
+.progressbar i{display:block;height:100%;background:linear-gradient(90deg,var(--accent),var(--accent2));border-radius:99px;transition:width .3s}
+/* bomb game */
+#game{display:flex;flex-direction:column;gap:10px}
+#sky{position:relative;height:min(46vh,420px);min-height:250px;background:linear-gradient(180deg,#bfe6ff,#eaf7ff 70%,#d9f2d0);border:2px solid var(--line);border-radius:22px;overflow:hidden}
+#ground{position:absolute;left:0;right:0;bottom:0;height:34px;background:linear-gradient(180deg,#a8dd97,#7cc46a)}
+#bomb{position:absolute;left:50%;transform:translateX(-50%);text-align:center;transition:none;will-change:top}
+#bomb .bemo{font-size:56px;line-height:1;filter:drop-shadow(0 4px 4px rgba(0,0,0,.2))}
+#bomb .bword{display:inline-block;background:#fff;border:3px solid var(--ink);border-radius:14px;padding:5px 16px;font-size:clamp(20px,5.5vw,30px);font-weight:900;margin-top:2px}
+#bomb.boom .bemo{font-size:90px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.opt{padding:17px 6px;border-radius:18px;background:#fff;border:3px solid var(--line);font-size:clamp(16px,4.4vw,21px);font-weight:900;color:var(--ink);word-break:keep-all}
+.opt.correct{background:#e2f4e4;border-color:var(--green);color:#2e7d3f}
+.opt.wrong{background:#fde3e2;border-color:var(--red);color:#b03a37}
+.hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:800}
+.hud .sp{flex:1}
+@media(orientation:landscape) and (min-width:640px){
+  #game{flex-direction:row;align-items:stretch}
+  #sky{flex:1.2;height:auto;min-height:300px}
+  .opts{flex:1;align-content:center}
+  .opt{padding:22px 6px}
+  #wrap{padding-bottom:30px}
+}
+.overlay{position:fixed;inset:0;background:rgba(74,55,40,.45);display:flex;align-items:center;justify-content:center;z-index:50;padding:18px}
+.overlay .box{background:var(--card);border-radius:24px;padding:24px;max-width:420px;width:100%;text-align:center;box-shadow:var(--shadow)}
+.overlay .emo{font-size:64px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;text-align:center}
+.cal div{padding:9px 0;border-radius:12px;background:#fff;border:1.5px solid var(--line);font-weight:700;font-size:14px}
+.cal .stamp{background:#ffe9c9;border-color:var(--accent2)}
+.cal .dow{background:none;border:none;color:var(--sub)}
+.stickers{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;text-align:center}
+.sticker{background:#fff;border:2px solid var(--line);border-radius:16px;padding:14px 4px;font-size:13px;font-weight:700}
+.sticker .emo{font-size:38px;display:block}
+.sticker.locked{opacity:.35;filter:grayscale(1)}
+.flipcard{background:linear-gradient(160deg,#fffdf7,#ffe9c9);border:3px solid var(--accent2);border-radius:24px;padding:38px 16px;text-align:center;width:100%;color:var(--ink)}
+.flipcard .emo{font-size:72px}
+.flipcard .en{font-size:clamp(28px,7vw,40px);font-weight:900}
+.listrow{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;border-bottom:1.5px solid var(--line);font-weight:700}
+.center{text-align:center}
+.bigemo{font-size:76px;text-align:center}
+</style>
+</head>
+<body>
+<div id="wrap">
+<header>
+  <button class="iconbtn" id="homeBtn" title="홈">🏠</button>
+  <h1>🔤 영어 놀이터</h1>
+  <span class="pill" id="starPill">⭐ 0</span>
+  <button class="iconbtn" id="sfxBtn" title="효과음">🔊</button>
+  <button class="iconbtn" id="bgmBtn" title="배경음악">🎵</button>
+</header>
+<main id="app"></main>
+</div>
+<script>
+"use strict";
+var DATA = {"1": [{"w": "cat", "m": "고양이", "e": "🐱", "c": "동물", "x": "This is a cat.", "xk": "이것은 고양이입니다."}, {"w": "dog", "m": "개", "e": "🐶", "c": "동물", "x": "I see a dog.", "xk": "개이(가) 보여요."}, {"w": "bird", "m": "새", "e": "🐦", "c": "동물", "x": "Look at the bird.", "xk": "새을(를) 보세요."}, {"w": "fish", "m": "물고기", "e": "🐟", "c": "동물", "x": "I like this fish.", "xk": "나는 이 물고기을(를) 좋아해요."}, {"w": "pig", "m": "돼지", "e": "🐷", "c": "동물", "x": "This is a pig.", "xk": "이것은 돼지입니다."}, {"w": "cow", "m": "소", "e": "🐮", "c": "동물", "x": "I see a cow.", "xk": "소이(가) 보여요."}, {"w": "duck", "m": "오리", "e": "🦆", "c": "동물", "x": "Look at the duck.", "xk": "오리을(를) 보세요."}, {"w": "frog", "m": "개구리", "e": "🐸", "c": "동물", "x": "I like this frog.", "xk": "나는 이 개구리을(를) 좋아해요."}, {"w": "bear", "m": "곰", "e": "🐻", "c": "동물", "x": "This is a bear.", "xk": "이것은 곰입니다."}, {"w": "rabbit", "m": "토끼", "e": "🐰", "c": "동물", "x": "I see a rabbit.", "xk": "토끼이(가) 보여요."}, {"w": "apple", "m": "사과", "e": "🍎", "c": "음식", "x": "This is an apple.", "xk": "이것은 사과입니다."}, {"w": "banana", "m": "바나나", "e": "🍌", "c": "음식", "x": "I see a banana.", "xk": "바나나이(가) 보여요."}, {"w": "milk", "m": "우유", "e": "🥛", "c": "음식", "x": "Look at the milk.", "xk": "우유을(를) 보세요."}, {"w": "bread", "m": "빵", "e": "🍞", "c": "음식", "x": "We need bread.", "xk": "우리에게는 빵이(가) 필요해요."}, {"w": "egg", "m": "달걀", "e": "🥚", "c": "음식", "x": "This is an egg.", "xk": "이것은 달걀입니다."}, {"w": "cake", "m": "케이크", "e": "🍰", "c": "음식", "x": "I see a cake.", "xk": "케이크이(가) 보여요."}, {"w": "rice", "m": "밥", "e": "🍚", "c": "음식", "x": "Look at the rice.", "xk": "밥을(를) 보세요."}, {"w": "juice", "m": "주스", "e": "🧃", "c": "음식", "x": "We need juice.", "xk": "우리에게는 주스이(가) 필요해요."}, {"w": "cheese", "m": "치즈", "e": "🧀", "c": "음식", "x": "This is cheese.", "xk": "이것은 치즈입니다."}, {"w": "pizza", "m": "피자", "e": "🍕", "c": "음식", "x": "I see a pizza.", "xk": "피자이(가) 보여요."}, {"w": "eye", "m": "눈", "e": "👁️", "c": "몸", "x": "This is an eye.", "xk": "이것은 눈입니다."}, {"w": "ear", "m": "귀", "e": "👂", "c": "몸", "x": "I see an ear.", "xk": "귀이(가) 보여요."}, {"w": "nose", "m": "코", "e": "👃", "c": "몸", "x": "Look at the nose.", "xk": "코을(를) 보세요."}, {"w": "mouth", "m": "입", "e": "👄", "c": "몸", "x": "I like this mouth.", "xk": "나는 이 입을(를) 좋아해요."}, {"w": "hand", "m": "손", "e": "✋", "c": "몸", "x": "This is a hand.", "xk": "이것은 손입니다."}, {"w": "foot", "m": "발", "e": "🦶", "c": "몸", "x": "I see a foot.", "xk": "발이(가) 보여요."}, {"w": "head", "m": "머리", "e": "🙂", "c": "몸", "x": "Look at the head.", "xk": "머리을(를) 보세요."}, {"w": "hair", "m": "머리카락", "e": "💇", "c": "몸", "x": "We need hair.", "xk": "우리에게는 머리카락이(가) 필요해요."}, {"w": "leg", "m": "다리", "e": "🦵", "c": "몸", "x": "This is a leg.", "xk": "이것은 다리입니다."}, {"w": "arm", "m": "팔", "e": "💪", "c": "몸", "x": "I see an arm.", "xk": "팔이(가) 보여요."}, {"w": "mom", "m": "엄마", "e": "👩", "c": "가족·사람", "x": "This is a mom.", "xk": "이것은 엄마입니다."}, {"w": "dad", "m": "아빠", "e": "👨", "c": "가족·사람", "x": "I see a dad.", "xk": "아빠이(가) 보여요."}, {"w": "sister", "m": "자매", "e": "👧", "c": "가족·사람", "x": "Look at the sister.", "xk": "자매을(를) 보세요."}, {"w": "brother", "m": "형제", "e": "👦", "c": "가족·사람", "x": "I like this brother.", "xk": "나는 이 형제을(를) 좋아해요."}, {"w": "baby", "m": "아기", "e": "👶", "c": "가족·사람", "x": "This is a baby.", "xk": "이것은 아기입니다."}, {"w": "grandma", "m": "할머니", "e": "👵", "c": "가족·사람", "x": "I see a grandma.", "xk": "할머니이(가) 보여요."}, {"w": "grandpa", "m": "할아버지", "e": "👴", "c": "가족·사람", "x": "Look at the grandpa.", "xk": "할아버지을(를) 보세요."}, {"w": "friend", "m": "친구", "e": "🧑‍🤝‍🧑", "c": "가족·사람", "x": "I like this friend.", "xk": "나는 이 친구을(를) 좋아해요."}, {"w": "boy", "m": "소년", "e": "👦", "c": "가족·사람", "x": "This is a boy.", "xk": "이것은 소년입니다."}, {"w": "girl", "m": "소녀", "e": "👧", "c": "가족·사람", "x": "I see a girl.", "xk": "소녀이(가) 보여요."}, {"w": "red", "m": "빨갛다", "e": "🔴", "c": "색깔", "x": "It is red.", "xk": "그것은 빨개요."}, {"w": "blue", "m": "파랗다", "e": "🔵", "c": "색깔", "x": "This looks blue.", "xk": "이것은 파래 보여요."}, {"w": "green", "m": "초록이다", "e": "🟢", "c": "색깔", "x": "I feel green today.", "xk": "나는 오늘 초록이 느껴요."}, {"w": "yellow", "m": "노랗다", "e": "🟡", "c": "색깔", "x": "That is very yellow.", "xk": "저것은 아주 노래요."}, {"w": "pink", "m": "분홍이다", "e": "🩷", "c": "색깔", "x": "It is pink.", "xk": "그것은 분홍이요."}, {"w": "black", "m": "검다", "e": "⚫", "c": "색깔", "x": "This looks black.", "xk": "이것은 검어 보여요."}, {"w": "white", "m": "희다", "e": "⚪", "c": "색깔", "x": "I feel white today.", "xk": "나는 오늘 하얘 느껴요."}, {"w": "brown", "m": "갈색이다", "e": "🟤", "c": "색깔", "x": "That is very brown.", "xk": "저것은 아주 갈색이요."}, {"w": "orange", "m": "주황이다", "e": "🟠", "c": "색깔", "x": "It is orange.", "xk": "그것은 주황이요."}, {"w": "purple", "m": "보라이다", "e": "🟣", "c": "색깔", "x": "This looks purple.", "xk": "이것은 보라이 보여요."}, {"w": "book", "m": "책", "e": "📚", "c": "집·학교", "x": "This is a book.", "xk": "이것은 책입니다."}, {"w": "pen", "m": "펜", "e": "🖊️", "c": "집·학교", "x": "I see a pen.", "xk": "펜이(가) 보여요."}, {"w": "bag", "m": "가방", "e": "🎒", "c": "집·학교", "x": "Look at the bag.", "xk": "가방을(를) 보세요."}, {"w": "chair", "m": "의자", "e": "🪑", "c": "집·학교", "x": "I like this chair.", "xk": "나는 이 의자을(를) 좋아해요."}, {"w": "desk", "m": "책상", "e": "🗄️", "c": "집·학교", "x": "This is a desk.", "xk": "이것은 책상입니다."}, {"w": "door", "m": "문", "e": "🚪", "c": "집·학교", "x": "I see a door.", "xk": "문이(가) 보여요."}, {"w": "window", "m": "창문", "e": "🪟", "c": "집·학교", "x": "Look at the window.", "xk": "창문을(를) 보세요."}, {"w": "house", "m": "집", "e": "🏠", "c": "집·학교", "x": "I like this house.", "xk": "나는 이 집을(를) 좋아해요."}, {"w": "bed", "m": "침대", "e": "🛏️", "c": "집·학교", "x": "This is a bed.", "xk": "이것은 침대입니다."}, {"w": "toy", "m": "장난감", "e": "🧸", "c": "집·학교", "x": "I see a toy.", "xk": "장난감이(가) 보여요."}], "2": [{"w": "elephant", "m": "코끼리", "e": "🐘", "c": "동물", "x": "This is an elephant.", "xk": "이것은 코끼리입니다."}, {"w": "monkey", "m": "원숭이", "e": "🐵", "c": "동물", "x": "I see a monkey.", "xk": "원숭이이(가) 보여요."}, {"w": "tiger", "m": "호랑이", "e": "🐯", "c": "동물", "x": "Look at the tiger.", "xk": "호랑이을(를) 보세요."}, {"w": "lion", "m": "사자", "e": "🦁", "c": "동물", "x": "I like this lion.", "xk": "나는 이 사자을(를) 좋아해요."}, {"w": "zebra", "m": "얼룩말", "e": "🦓", "c": "동물", "x": "This is a zebra.", "xk": "이것은 얼룩말입니다."}, {"w": "giraffe", "m": "기린", "e": "🦒", "c": "동물", "x": "I see a giraffe.", "xk": "기린이(가) 보여요."}, {"w": "penguin", "m": "펭귄", "e": "🐧", "c": "동물", "x": "Look at the penguin.", "xk": "펭귄을(를) 보세요."}, {"w": "snake", "m": "뱀", "e": "🐍", "c": "동물", "x": "I like this snake.", "xk": "나는 이 뱀을(를) 좋아해요."}, {"w": "horse", "m": "말", "e": "🐴", "c": "동물", "x": "This is a horse.", "xk": "이것은 말입니다."}, {"w": "sheep", "m": "양", "e": "🐑", "c": "동물", "x": "I see a sheep.", "xk": "양이(가) 보여요."}, {"w": "sun", "m": "해", "e": "☀️", "c": "자연·날씨", "x": "This is a sun.", "xk": "이것은 해입니다."}, {"w": "moon", "m": "달", "e": "🌙", "c": "자연·날씨", "x": "I see a moon.", "xk": "달이(가) 보여요."}, {"w": "star", "m": "별", "e": "⭐", "c": "자연·날씨", "x": "Look at the star.", "xk": "별을(를) 보세요."}, {"w": "rain", "m": "비", "e": "🌧️", "c": "자연·날씨", "x": "We need rain.", "xk": "우리에게는 비이(가) 필요해요."}, {"w": "snow", "m": "눈", "e": "❄️", "c": "자연·날씨", "x": "This is snow.", "xk": "이것은 눈입니다."}, {"w": "wind", "m": "바람", "e": "💨", "c": "자연·날씨", "x": "I like wind.", "xk": "나는 바람을(를) 좋아해요."}, {"w": "cloud", "m": "구름", "e": "☁️", "c": "자연·날씨", "x": "Look at the cloud.", "xk": "구름을(를) 보세요."}, {"w": "tree", "m": "나무", "e": "🌳", "c": "자연·날씨", "x": "I like this tree.", "xk": "나는 이 나무을(를) 좋아해요."}, {"w": "flower", "m": "꽃", "e": "🌸", "c": "자연·날씨", "x": "This is a flower.", "xk": "이것은 꽃입니다."}, {"w": "river", "m": "강", "e": "🏞️", "c": "자연·날씨", "x": "I see a river.", "xk": "강이(가) 보여요."}, {"w": "pencil", "m": "연필", "e": "✏️", "c": "학교", "x": "This is a pencil.", "xk": "이것은 연필입니다."}, {"w": "ruler", "m": "자", "e": "📏", "c": "학교", "x": "I see a ruler.", "xk": "자이(가) 보여요."}, {"w": "eraser", "m": "지우개", "e": "🧽", "c": "학교", "x": "Look at the eraser.", "xk": "지우개을(를) 보세요."}, {"w": "notebook", "m": "공책", "e": "📓", "c": "학교", "x": "I like this notebook.", "xk": "나는 이 공책을(를) 좋아해요."}, {"w": "classroom", "m": "교실", "e": "🏫", "c": "학교", "x": "This is a classroom.", "xk": "이것은 교실입니다."}, {"w": "library", "m": "도서관", "e": "📖", "c": "학교", "x": "I see a library.", "xk": "도서관이(가) 보여요."}, {"w": "lunch", "m": "점심", "e": "🍱", "c": "학교", "x": "Look at the lunch.", "xk": "점심을(를) 보세요."}, {"w": "homework", "m": "숙제", "e": "📝", "c": "학교", "x": "We need homework.", "xk": "우리에게는 숙제이(가) 필요해요."}, {"w": "question", "m": "질문", "e": "❓", "c": "학교", "x": "This is a question.", "xk": "이것은 질문입니다."}, {"w": "answer", "m": "대답", "e": "💬", "c": "학교", "x": "I see an answer.", "xk": "대답이(가) 보여요."}, {"w": "run", "m": "달리다", "e": "🏃", "c": "움직임", "x": "I can run.", "xk": "나는 달리는 것을 잘해요."}, {"w": "jump", "m": "뛰다", "e": "🤾", "c": "움직임", "x": "Let's jump together.", "xk": "함께 뛰는 시간을 가져요."}, {"w": "swim", "m": "수영하다", "e": "🏊", "c": "움직임", "x": "We swim every day.", "xk": "우리는 매일 수영하는 연습을 해요."}, {"w": "sing", "m": "노래하다", "e": "🎤", "c": "움직임", "x": "Please sing now.", "xk": "지금 노래하는 모습을 보여 주세요."}, {"w": "dance", "m": "춤추다", "e": "💃", "c": "움직임", "x": "I can dance.", "xk": "나는 춤추는 것을 잘해요."}, {"w": "read", "m": "읽다", "e": "📖", "c": "움직임", "x": "Let's read together.", "xk": "함께 읽는 시간을 가져요."}, {"w": "write", "m": "쓰다", "e": "✍️", "c": "움직임", "x": "We write every day.", "xk": "우리는 매일 쓰는 연습을 해요."}, {"w": "draw", "m": "그리다", "e": "🎨", "c": "움직임", "x": "Please draw now.", "xk": "지금 그리는 모습을 보여 주세요."}, {"w": "play", "m": "놀다", "e": "🎮", "c": "움직임", "x": "I can play.", "xk": "나는 놀는 것을 잘해요."}, {"w": "sleep", "m": "자다", "e": "😴", "c": "움직임", "x": "Let's sleep together.", "xk": "함께 자는 시간을 가져요."}, {"w": "happy", "m": "행복하다", "e": "😊", "c": "기분·모습", "x": "It is happy.", "xk": "그것은 행복해요."}, {"w": "sad", "m": "슬프다", "e": "😢", "c": "기분·모습", "x": "This looks sad.", "xk": "이것은 슬퍼 보여요."}, {"w": "angry", "m": "화나다", "e": "😠", "c": "기분·모습", "x": "I feel angry today.", "xk": "나는 오늘 화나 느껴요."}, {"w": "hungry", "m": "배고프다", "e": "🍽️", "c": "기분·모습", "x": "That is very hungry.", "xk": "저것은 아주 배고파요."}, {"w": "thirsty", "m": "목마르다", "e": "🥤", "c": "기분·모습", "x": "It is thirsty.", "xk": "그것은 목말라요."}, {"w": "tired", "m": "피곤하다", "e": "🥱", "c": "기분·모습", "x": "This looks tired.", "xk": "이것은 피곤해 보여요."}, {"w": "hot", "m": "덥다", "e": "🥵", "c": "기분·모습", "x": "I feel hot today.", "xk": "나는 오늘 더워 느껴요."}, {"w": "cold", "m": "춥다", "e": "🥶", "c": "기분·모습", "x": "That is very cold.", "xk": "저것은 아주 추워요."}, {"w": "big", "m": "크다", "e": "🐘", "c": "기분·모습", "x": "It is big.", "xk": "그것은 커요."}, {"w": "small", "m": "작다", "e": "🐜", "c": "기분·모습", "x": "This looks small.", "xk": "이것은 작아 보여요."}, {"w": "park", "m": "공원", "e": "🌳", "c": "장소", "x": "This is a park.", "xk": "이것은 공원입니다."}, {"w": "zoo", "m": "동물원", "e": "🦁", "c": "장소", "x": "I see a zoo.", "xk": "동물원이(가) 보여요."}, {"w": "beach", "m": "해변", "e": "🏖️", "c": "장소", "x": "Look at the beach.", "xk": "해변을(를) 보세요."}, {"w": "farm", "m": "농장", "e": "🚜", "c": "장소", "x": "I like this farm.", "xk": "나는 이 농장을(를) 좋아해요."}, {"w": "shop", "m": "가게", "e": "🏪", "c": "장소", "x": "This is a shop.", "xk": "이것은 가게입니다."}, {"w": "hospital", "m": "병원", "e": "🏥", "c": "장소", "x": "I see a hospital.", "xk": "병원이(가) 보여요."}, {"w": "station", "m": "역", "e": "🚉", "c": "장소", "x": "Look at the station.", "xk": "역을(를) 보세요."}, {"w": "garden", "m": "정원", "e": "🌷", "c": "장소", "x": "I like this garden.", "xk": "나는 이 정원을(를) 좋아해요."}, {"w": "market", "m": "시장", "e": "🛒", "c": "장소", "x": "This is a market.", "xk": "이것은 시장입니다."}, {"w": "school", "m": "학교", "e": "🏫", "c": "장소", "x": "I see a school.", "xk": "학교이(가) 보여요."}], "3": [{"w": "mountain", "m": "산", "e": "⛰️", "c": "자연", "x": "This is a mountain.", "xk": "이것은 산입니다."}, {"w": "ocean", "m": "바다", "e": "🌊", "c": "자연", "x": "I see an ocean.", "xk": "바다이(가) 보여요."}, {"w": "island", "m": "섬", "e": "🏝️", "c": "자연", "x": "Look at the island.", "xk": "섬을(를) 보세요."}, {"w": "forest", "m": "숲", "e": "🌲", "c": "자연", "x": "I like this forest.", "xk": "나는 이 숲을(를) 좋아해요."}, {"w": "desert", "m": "사막", "e": "🏜️", "c": "자연", "x": "This is a desert.", "xk": "이것은 사막입니다."}, {"w": "lake", "m": "호수", "e": "🏞️", "c": "자연", "x": "I see a lake.", "xk": "호수이(가) 보여요."}, {"w": "winter", "m": "겨울", "e": "⛄", "c": "자연", "x": "Look at the winter.", "xk": "겨울을(를) 보세요."}, {"w": "spring", "m": "봄", "e": "🌸", "c": "자연", "x": "I like this spring.", "xk": "나는 이 봄을(를) 좋아해요."}, {"w": "summer", "m": "여름", "e": "☀️", "c": "자연", "x": "This is a summer.", "xk": "이것은 여름입니다."}, {"w": "autumn", "m": "가을", "e": "🍂", "c": "자연", "x": "I see an autumn.", "xk": "가을이(가) 보여요."}, {"w": "breakfast", "m": "아침식사", "e": "🍳", "c": "음식", "x": "This is breakfast.", "xk": "이것은 아침식사입니다."}, {"w": "dinner", "m": "저녁식사", "e": "🍽️", "c": "음식", "x": "I like dinner.", "xk": "나는 저녁식사을(를) 좋아해요."}, {"w": "chicken", "m": "닭고기", "e": "🍗", "c": "음식", "x": "Look at the chicken.", "xk": "닭고기을(를) 보세요."}, {"w": "soup", "m": "수프", "e": "🍲", "c": "음식", "x": "We need soup.", "xk": "우리에게는 수프이(가) 필요해요."}, {"w": "salad", "m": "샐러드", "e": "🥗", "c": "음식", "x": "This is salad.", "xk": "이것은 샐러드입니다."}, {"w": "sandwich", "m": "샌드위치", "e": "🥪", "c": "음식", "x": "I see a sandwich.", "xk": "샌드위치이(가) 보여요."}, {"w": "noodle", "m": "국수", "e": "🍜", "c": "음식", "x": "Look at the noodle.", "xk": "국수을(를) 보세요."}, {"w": "fruit", "m": "과일", "e": "🍓", "c": "음식", "x": "We need fruit.", "xk": "우리에게는 과일이(가) 필요해요."}, {"w": "vegetable", "m": "채소", "e": "🥦", "c": "음식", "x": "This is a vegetable.", "xk": "이것은 채소입니다."}, {"w": "chocolate", "m": "초콜릿", "e": "🍫", "c": "음식", "x": "I like chocolate.", "xk": "나는 초콜릿을(를) 좋아해요."}, {"w": "whale", "m": "고래", "e": "🐳", "c": "동물", "x": "This is a whale.", "xk": "이것은 고래입니다."}, {"w": "shark", "m": "상어", "e": "🦈", "c": "동물", "x": "I see a shark.", "xk": "상어이(가) 보여요."}, {"w": "dolphin", "m": "돌고래", "e": "🐬", "c": "동물", "x": "Look at the dolphin.", "xk": "돌고래을(를) 보세요."}, {"w": "turtle", "m": "거북이", "e": "🐢", "c": "동물", "x": "I like this turtle.", "xk": "나는 이 거북이을(를) 좋아해요."}, {"w": "butterfly", "m": "나비", "e": "🦋", "c": "동물", "x": "This is a butterfly.", "xk": "이것은 나비입니다."}, {"w": "bee", "m": "벌", "e": "🐝", "c": "동물", "x": "I see a bee.", "xk": "벌이(가) 보여요."}, {"w": "ant", "m": "개미", "e": "🐜", "c": "동물", "x": "Look at the ant.", "xk": "개미을(를) 보세요."}, {"w": "spider", "m": "거미", "e": "🕷️", "c": "동물", "x": "I like this spider.", "xk": "나는 이 거미을(를) 좋아해요."}, {"w": "mouse", "m": "쥐", "e": "🐭", "c": "동물", "x": "This is a mouse.", "xk": "이것은 쥐입니다."}, {"w": "owl", "m": "올빼미", "e": "🦉", "c": "동물", "x": "I see an owl.", "xk": "올빼미이(가) 보여요."}, {"w": "cook", "m": "요리하다", "e": "👩‍🍳", "c": "움직임", "x": "I can cook.", "xk": "나는 요리하는 것을 잘해요."}, {"w": "wash", "m": "씻다", "e": "🧼", "c": "움직임", "x": "Let's wash together.", "xk": "함께 씻는 시간을 가져요."}, {"w": "clean", "m": "청소하다", "e": "🧹", "c": "움직임", "x": "We clean every day.", "xk": "우리는 매일 청소하는 연습을 해요."}, {"w": "help", "m": "돕다", "e": "🤝", "c": "움직임", "x": "Please help now.", "xk": "지금 돕는 모습을 보여 주세요."}, {"w": "visit", "m": "방문하다", "e": "🚪", "c": "움직임", "x": "I can visit.", "xk": "나는 방문하는 것을 잘해요."}, {"w": "travel", "m": "여행하다", "e": "✈️", "c": "움직임", "x": "Let's travel together.", "xk": "함께 여행하는 시간을 가져요."}, {"w": "buy", "m": "사다", "e": "🛍️", "c": "움직임", "x": "We buy every day.", "xk": "우리는 매일 사는 연습을 해요."}, {"w": "sell", "m": "팔다", "e": "🏷️", "c": "움직임", "x": "Please sell now.", "xk": "지금 팔는 모습을 보여 주세요."}, {"w": "open", "m": "열다", "e": "🔓", "c": "움직임", "x": "I can open.", "xk": "나는 열는 것을 잘해요."}, {"w": "close", "m": "닫다", "e": "🔒", "c": "움직임", "x": "Let's close together.", "xk": "함께 닫는 시간을 가져요."}, {"w": "fast", "m": "빠르다", "e": "⚡", "c": "모습·성질", "x": "It is fast.", "xk": "그것은 빨라요."}, {"w": "slow", "m": "느리다", "e": "🐌", "c": "모습·성질", "x": "This looks slow.", "xk": "이것은 느려 보여요."}, {"w": "easy", "m": "쉽다", "e": "😌", "c": "모습·성질", "x": "I feel easy today.", "xk": "나는 오늘 쉬워 느껴요."}, {"w": "hard", "m": "어렵다", "e": "🧩", "c": "모습·성질", "x": "That is very hard.", "xk": "저것은 아주 어려워요."}, {"w": "new", "m": "새롭다", "e": "✨", "c": "모습·성질", "x": "It is new.", "xk": "그것은 새로워요."}, {"w": "old", "m": "오래되다", "e": "📜", "c": "모습·성질", "x": "This looks old.", "xk": "이것은 오래돼 보여요."}, {"w": "young", "m": "어리다", "e": "🧒", "c": "모습·성질", "x": "I feel young today.", "xk": "나는 오늘 어려 느껴요."}, {"w": "strong", "m": "강하다", "e": "💪", "c": "모습·성질", "x": "That is very strong.", "xk": "저것은 아주 강해요."}, {"w": "weak", "m": "약하다", "e": "🪶", "c": "모습·성질", "x": "It is weak.", "xk": "그것은 약해요."}, {"w": "brave", "m": "용감하다", "e": "🦁", "c": "모습·성질", "x": "This looks brave.", "xk": "이것은 용감해 보여요."}, {"w": "doctor", "m": "의사", "e": "🧑‍⚕️", "c": "직업", "x": "This is a doctor.", "xk": "이것은 의사입니다."}, {"w": "nurse", "m": "간호사", "e": "👩‍⚕️", "c": "직업", "x": "I see a nurse.", "xk": "간호사이(가) 보여요."}, {"w": "farmer", "m": "농부", "e": "🧑‍🌾", "c": "직업", "x": "Look at the farmer.", "xk": "농부을(를) 보세요."}, {"w": "driver", "m": "운전사", "e": "🧑‍✈️", "c": "직업", "x": "I like this driver.", "xk": "나는 이 운전사을(를) 좋아해요."}, {"w": "singer", "m": "가수", "e": "🎤", "c": "직업", "x": "This is a singer.", "xk": "이것은 가수입니다."}, {"w": "dancer", "m": "무용수", "e": "💃", "c": "직업", "x": "I see a dancer.", "xk": "무용수이(가) 보여요."}, {"w": "artist", "m": "예술가", "e": "🎨", "c": "직업", "x": "Look at the artist.", "xk": "예술가을(를) 보세요."}, {"w": "pilot", "m": "조종사", "e": "✈️", "c": "직업", "x": "I like this pilot.", "xk": "나는 이 조종사을(를) 좋아해요."}, {"w": "baker", "m": "제빵사", "e": "🧑‍🍳", "c": "직업", "x": "This is a baker.", "xk": "이것은 제빵사입니다."}, {"w": "writer", "m": "작가", "e": "✍️", "c": "직업", "x": "I see a writer.", "xk": "작가이(가) 보여요."}], "4": [{"w": "science", "m": "과학", "e": "🔬", "c": "학교 과목", "x": "This is science.", "xk": "이것은 과학입니다."}, {"w": "math", "m": "수학", "e": "➗", "c": "학교 과목", "x": "I like math.", "xk": "나는 수학을(를) 좋아해요."}, {"w": "history", "m": "역사", "e": "🏛️", "c": "학교 과목", "x": "Look at the history.", "xk": "역사을(를) 보세요."}, {"w": "music", "m": "음악", "e": "🎵", "c": "학교 과목", "x": "We need music.", "xk": "우리에게는 음악이(가) 필요해요."}, {"w": "art", "m": "미술", "e": "🎨", "c": "학교 과목", "x": "This is art.", "xk": "이것은 미술입니다."}, {"w": "geography", "m": "지리", "e": "🗺️", "c": "학교 과목", "x": "I like geography.", "xk": "나는 지리을(를) 좋아해요."}, {"w": "computer", "m": "컴퓨터", "e": "💻", "c": "학교 과목", "x": "Look at the computer.", "xk": "컴퓨터을(를) 보세요."}, {"w": "sports", "m": "스포츠", "e": "⚽", "c": "학교 과목", "x": "We need sports.", "xk": "우리에게는 스포츠이(가) 필요해요."}, {"w": "language", "m": "언어", "e": "🗣️", "c": "학교 과목", "x": "This is a language.", "xk": "이것은 언어입니다."}, {"w": "subject", "m": "과목", "e": "📚", "c": "학교 과목", "x": "I see a subject.", "xk": "과목이(가) 보여요."}, {"w": "earth", "m": "지구", "e": "🌍", "c": "지구·환경", "x": "This is an earth.", "xk": "이것은 지구입니다."}, {"w": "planet", "m": "행성", "e": "🪐", "c": "지구·환경", "x": "I see a planet.", "xk": "행성이(가) 보여요."}, {"w": "energy", "m": "에너지", "e": "⚡", "c": "지구·환경", "x": "Look at the energy.", "xk": "에너지을(를) 보세요."}, {"w": "climate", "m": "기후", "e": "🌡️", "c": "지구·환경", "x": "We need climate.", "xk": "우리에게는 기후이(가) 필요해요."}, {"w": "environment", "m": "환경", "e": "🌱", "c": "지구·환경", "x": "This is environment.", "xk": "이것은 환경입니다."}, {"w": "recycle", "m": "재활용하다", "e": "♻️", "c": "지구·환경", "x": "Let's recycle together.", "xk": "함께 재활용하는 시간을 가져요."}, {"w": "pollution", "m": "오염", "e": "🏭", "c": "지구·환경", "x": "Look at the pollution.", "xk": "오염을(를) 보세요."}, {"w": "volcano", "m": "화산", "e": "🌋", "c": "지구·환경", "x": "I like this volcano.", "xk": "나는 이 화산을(를) 좋아해요."}, {"w": "earthquake", "m": "지진", "e": "🌍", "c": "지구·환경", "x": "This is an earthquake.", "xk": "이것은 지진입니다."}, {"w": "weather", "m": "날씨", "e": "🌤️", "c": "지구·환경", "x": "I like weather.", "xk": "나는 날씨을(를) 좋아해요."}, {"w": "decide", "m": "결정하다", "e": "🤔", "c": "생각·행동", "x": "I can decide.", "xk": "나는 결정하는 것을 잘해요."}, {"w": "agree", "m": "동의하다", "e": "👍", "c": "생각·행동", "x": "Let's agree together.", "xk": "함께 동의하는 시간을 가져요."}, {"w": "arrive", "m": "도착하다", "e": "🛬", "c": "생각·행동", "x": "We arrive every day.", "xk": "우리는 매일 도착하는 연습을 해요."}, {"w": "leave", "m": "떠나다", "e": "🚶", "c": "생각·행동", "x": "Please leave now.", "xk": "지금 떠나는 모습을 보여 주세요."}, {"w": "return", "m": "돌아오다", "e": "↩️", "c": "생각·행동", "x": "I can return.", "xk": "나는 돌아오는 것을 잘해요."}, {"w": "remember", "m": "기억하다", "e": "🧠", "c": "생각·행동", "x": "Let's remember together.", "xk": "함께 기억하는 시간을 가져요."}, {"w": "forget", "m": "잊다", "e": "💭", "c": "생각·행동", "x": "We forget every day.", "xk": "우리는 매일 잊는 연습을 해요."}, {"w": "believe", "m": "믿다", "e": "💡", "c": "생각·행동", "x": "Please believe now.", "xk": "지금 믿는 모습을 보여 주세요."}, {"w": "hope", "m": "희망하다", "e": "🌈", "c": "생각·행동", "x": "I can hope.", "xk": "나는 희망하는 것을 잘해요."}, {"w": "wish", "m": "바라다", "e": "⭐", "c": "생각·행동", "x": "Let's wish together.", "xk": "함께 바라는 시간을 가져요."}, {"w": "important", "m": "중요하다", "e": "❗", "c": "성질", "x": "It is important.", "xk": "그것은 중요해요."}, {"w": "different", "m": "다르다", "e": "🔀", "c": "성질", "x": "This looks different.", "xk": "이것은 달라 보여요."}, {"w": "same", "m": "같다", "e": "🟰", "c": "성질", "x": "I feel same today.", "xk": "나는 오늘 같아 느껴요."}, {"w": "special", "m": "특별하다", "e": "🌟", "c": "성질", "x": "That is very special.", "xk": "저것은 아주 특별해요."}, {"w": "careful", "m": "조심하다", "e": "⚠️", "c": "성질", "x": "It is careful.", "xk": "그것은 조심해요."}, {"w": "quiet", "m": "조용하다", "e": "🤫", "c": "성질", "x": "This looks quiet.", "xk": "이것은 조용해 보여요."}, {"w": "loud", "m": "시끄럽다", "e": "📢", "c": "성질", "x": "I feel loud today.", "xk": "나는 오늘 시끄러워 느껴요."}, {"w": "bright", "m": "밝다", "e": "💡", "c": "성질", "x": "That is very bright.", "xk": "저것은 아주 밝아요."}, {"w": "dark", "m": "어둡다", "e": "🌑", "c": "성질", "x": "It is dark.", "xk": "그것은 어두워요."}, {"w": "heavy", "m": "무겁다", "e": "🏋️", "c": "성질", "x": "This looks heavy.", "xk": "이것은 무거워 보여요."}, {"w": "city", "m": "도시", "e": "🏙️", "c": "장소", "x": "This is a city.", "xk": "이것은 도시입니다."}, {"w": "village", "m": "마을", "e": "🏘️", "c": "장소", "x": "I see a village.", "xk": "마을이(가) 보여요."}, {"w": "country", "m": "나라", "e": "🌐", "c": "장소", "x": "Look at the country.", "xk": "나라을(를) 보세요."}, {"w": "capital", "m": "수도", "e": "🏛️", "c": "장소", "x": "I like this capital.", "xk": "나는 이 수도을(를) 좋아해요."}, {"w": "museum", "m": "박물관", "e": "🏺", "c": "장소", "x": "This is a museum.", "xk": "이것은 박물관입니다."}, {"w": "theater", "m": "극장", "e": "🎭", "c": "장소", "x": "I see a theater.", "xk": "극장이(가) 보여요."}, {"w": "airport", "m": "공항", "e": "✈️", "c": "장소", "x": "Look at the airport.", "xk": "공항을(를) 보세요."}, {"w": "bridge", "m": "다리", "e": "🌉", "c": "장소", "x": "I like this bridge.", "xk": "나는 이 다리을(를) 좋아해요."}, {"w": "tunnel", "m": "터널", "e": "🚇", "c": "장소", "x": "This is a tunnel.", "xk": "이것은 터널입니다."}, {"w": "castle", "m": "성", "e": "🏰", "c": "장소", "x": "I see a castle.", "xk": "성이(가) 보여요."}, {"w": "bicycle", "m": "자전거", "e": "🚲", "c": "물건", "x": "This is a bicycle.", "xk": "이것은 자전거입니다."}, {"w": "camera", "m": "카메라", "e": "📷", "c": "물건", "x": "I see a camera.", "xk": "카메라이(가) 보여요."}, {"w": "phone", "m": "전화기", "e": "📱", "c": "물건", "x": "Look at the phone.", "xk": "전화기을(를) 보세요."}, {"w": "laptop", "m": "노트북", "e": "💻", "c": "물건", "x": "I like this laptop.", "xk": "나는 이 노트북을(를) 좋아해요."}, {"w": "robot", "m": "로봇", "e": "🤖", "c": "물건", "x": "This is a robot.", "xk": "이것은 로봇입니다."}, {"w": "machine", "m": "기계", "e": "⚙️", "c": "물건", "x": "I see a machine.", "xk": "기계이(가) 보여요."}, {"w": "key", "m": "열쇠", "e": "🔑", "c": "물건", "x": "Look at the key.", "xk": "열쇠을(를) 보세요."}, {"w": "map", "m": "지도", "e": "🗺️", "c": "물건", "x": "I like this map.", "xk": "나는 이 지도을(를) 좋아해요."}, {"w": "ticket", "m": "표", "e": "🎟️", "c": "물건", "x": "This is a ticket.", "xk": "이것은 표입니다."}, {"w": "letter", "m": "편지", "e": "✉️", "c": "물건", "x": "I see a letter.", "xk": "편지이(가) 보여요."}], "5": [{"w": "idea", "m": "생각", "e": "💡", "c": "생각", "x": "This is an idea.", "xk": "이것은 생각입니다."}, {"w": "reason", "m": "이유", "e": "🤔", "c": "생각", "x": "I see a reason.", "xk": "이유이(가) 보여요."}, {"w": "result", "m": "결과", "e": "📊", "c": "생각", "x": "Look at the result.", "xk": "결과을(를) 보세요."}, {"w": "problem", "m": "문제", "e": "🧩", "c": "생각", "x": "I like this problem.", "xk": "나는 이 문제을(를) 좋아해요."}, {"w": "solution", "m": "해결책", "e": "✅", "c": "생각", "x": "This is a solution.", "xk": "이것은 해결책입니다."}, {"w": "chance", "m": "기회", "e": "🎯", "c": "생각", "x": "I see a chance.", "xk": "기회이(가) 보여요."}, {"w": "choice", "m": "선택", "e": "🔀", "c": "생각", "x": "Look at the choice.", "xk": "선택을(를) 보세요."}, {"w": "future", "m": "미래", "e": "🔮", "c": "생각", "x": "I like this future.", "xk": "나는 이 미래을(를) 좋아해요."}, {"w": "past", "m": "과거", "e": "⏳", "c": "생각", "x": "This is a past.", "xk": "이것은 과거입니다."}, {"w": "moment", "m": "순간", "e": "⏱️", "c": "생각", "x": "I see a moment.", "xk": "순간이(가) 보여요."}, {"w": "improve", "m": "향상시키다", "e": "📈", "c": "행동", "x": "I can improve.", "xk": "나는 향상시키는 것을 잘해요."}, {"w": "develop", "m": "개발하다", "e": "🛠️", "c": "행동", "x": "Let's develop together.", "xk": "함께 개발하는 시간을 가져요."}, {"w": "create", "m": "창조하다", "e": "🎨", "c": "행동", "x": "We create every day.", "xk": "우리는 매일 창조하는 연습을 해요."}, {"w": "discover", "m": "발견하다", "e": "🔍", "c": "행동", "x": "Please discover now.", "xk": "지금 발견하는 모습을 보여 주세요."}, {"w": "explain", "m": "설명하다", "e": "💬", "c": "행동", "x": "I can explain.", "xk": "나는 설명하는 것을 잘해요."}, {"w": "describe", "m": "묘사하다", "e": "📝", "c": "행동", "x": "Let's describe together.", "xk": "함께 묘사하는 시간을 가져요."}, {"w": "compare", "m": "비교하다", "e": "⚖️", "c": "행동", "x": "We compare every day.", "xk": "우리는 매일 비교하는 연습을 해요."}, {"w": "choose", "m": "고르다", "e": "👆", "c": "행동", "x": "Please choose now.", "xk": "지금 고르는 모습을 보여 주세요."}, {"w": "prepare", "m": "준비하다", "e": "🎒", "c": "행동", "x": "I can prepare.", "xk": "나는 준비하는 것을 잘해요."}, {"w": "protect", "m": "보호하다", "e": "🛡️", "c": "행동", "x": "Let's protect together.", "xk": "함께 보호하는 시간을 가져요."}, {"w": "possible", "m": "가능하다", "e": "✅", "c": "성질", "x": "It is possible.", "xk": "그것은 가능해요."}, {"w": "necessary", "m": "필요하다", "e": "📌", "c": "성질", "x": "This looks necessary.", "xk": "이것은 필요해 보여요."}, {"w": "useful", "m": "유용하다", "e": "🧰", "c": "성질", "x": "I feel useful today.", "xk": "나는 오늘 유용해 느껴요."}, {"w": "famous", "m": "유명하다", "e": "🌟", "c": "성질", "x": "That is very famous.", "xk": "저것은 아주 유명해요."}, {"w": "popular", "m": "인기있다", "e": "🔥", "c": "성질", "x": "It is popular.", "xk": "그것은 인기있어요."}, {"w": "serious", "m": "진지하다", "e": "🧐", "c": "성질", "x": "This looks serious.", "xk": "이것은 진지해 보여요."}, {"w": "simple", "m": "간단하다", "e": "🪶", "c": "성질", "x": "I feel simple today.", "xk": "나는 오늘 간단해 느껴요."}, {"w": "difficult", "m": "어렵다", "e": "🧗", "c": "성질", "x": "That is very difficult.", "xk": "저것은 아주 어려워요."}, {"w": "natural", "m": "자연스럽다", "e": "🌿", "c": "성질", "x": "It is natural.", "xk": "그것은 자연스러워요."}, {"w": "common", "m": "흔하다", "e": "👥", "c": "성질", "x": "This looks common.", "xk": "이것은 흔해 보여요."}, {"w": "culture", "m": "문화", "e": "🎎", "c": "사회·문화", "x": "This is culture.", "xk": "이것은 문화입니다."}, {"w": "tradition", "m": "전통", "e": "🏮", "c": "사회·문화", "x": "I see a tradition.", "xk": "전통이(가) 보여요."}, {"w": "festival", "m": "축제", "e": "🎉", "c": "사회·문화", "x": "Look at the festival.", "xk": "축제을(를) 보세요."}, {"w": "custom", "m": "관습", "e": "🧧", "c": "사회·문화", "x": "I like this custom.", "xk": "나는 이 관습을(를) 좋아해요."}, {"w": "community", "m": "공동체", "e": "🏘️", "c": "사회·문화", "x": "This is a community.", "xk": "이것은 공동체입니다."}, {"w": "government", "m": "정부", "e": "🏛️", "c": "사회·문화", "x": "I see a government.", "xk": "정부이(가) 보여요."}, {"w": "law", "m": "법", "e": "⚖️", "c": "사회·문화", "x": "Look at the law.", "xk": "법을(를) 보세요."}, {"w": "rule", "m": "규칙", "e": "📏", "c": "사회·문화", "x": "I like this rule.", "xk": "나는 이 규칙을(를) 좋아해요."}, {"w": "safety", "m": "안전", "e": "🦺", "c": "사회·문화", "x": "This is safety.", "xk": "이것은 안전입니다."}, {"w": "society", "m": "사회", "e": "👥", "c": "사회·문화", "x": "I see a society.", "xk": "사회이(가) 보여요."}, {"w": "species", "m": "종", "e": "🧬", "c": "자연·생명", "x": "This is a species.", "xk": "이것은 종입니다."}, {"w": "habitat", "m": "서식지", "e": "🏞️", "c": "자연·생명", "x": "I see a habitat.", "xk": "서식지이(가) 보여요."}, {"w": "resource", "m": "자원", "e": "💧", "c": "자연·생명", "x": "Look at the resource.", "xk": "자원을(를) 보세요."}, {"w": "soil", "m": "흙", "e": "🟤", "c": "자연·생명", "x": "We need soil.", "xk": "우리에게는 흙이(가) 필요해요."}, {"w": "plant", "m": "식물", "e": "🌱", "c": "자연·생명", "x": "This is a plant.", "xk": "이것은 식물입니다."}, {"w": "animal", "m": "동물", "e": "🐾", "c": "자연·생명", "x": "I see an animal.", "xk": "동물이(가) 보여요."}, {"w": "insect", "m": "곤충", "e": "🐞", "c": "자연·생명", "x": "Look at the insect.", "xk": "곤충을(를) 보세요."}, {"w": "seed", "m": "씨앗", "e": "🌰", "c": "자연·생명", "x": "I like this seed.", "xk": "나는 이 씨앗을(를) 좋아해요."}, {"w": "leaf", "m": "잎", "e": "🍃", "c": "자연·생명", "x": "This is a leaf.", "xk": "이것은 잎입니다."}, {"w": "root", "m": "뿌리", "e": "🌳", "c": "자연·생명", "x": "I see a root.", "xk": "뿌리이(가) 보여요."}, {"w": "worry", "m": "걱정하다", "e": "😟", "c": "마음·관계", "x": "I can worry.", "xk": "나는 걱정하는 것을 잘해요."}, {"w": "surprise", "m": "놀라게하다", "e": "😲", "c": "마음·관계", "x": "Let's surprise together.", "xk": "함께 놀라게하는 시간을 가져요."}, {"w": "excite", "m": "신나게하다", "e": "🤩", "c": "마음·관계", "x": "We excite every day.", "xk": "우리는 매일 신나게하는 연습을 해요."}, {"w": "respect", "m": "존중하다", "e": "🙏", "c": "마음·관계", "x": "Please respect now.", "xk": "지금 존중하는 모습을 보여 주세요."}, {"w": "trust", "m": "신뢰하다", "e": "🤝", "c": "마음·관계", "x": "I can trust.", "xk": "나는 신뢰하는 것을 잘해요."}, {"w": "promise", "m": "약속하다", "e": "🤙", "c": "마음·관계", "x": "Let's promise together.", "xk": "함께 약속하는 시간을 가져요."}, {"w": "invite", "m": "초대하다", "e": "💌", "c": "마음·관계", "x": "We invite every day.", "xk": "우리는 매일 초대하는 연습을 해요."}, {"w": "celebrate", "m": "축하하다", "e": "🎂", "c": "마음·관계", "x": "Please celebrate now.", "xk": "지금 축하하는 모습을 보여 주세요."}, {"w": "interest", "m": "관심", "e": "👀", "c": "마음·관계", "x": "This is interest.", "xk": "이것은 관심입니다."}, {"w": "feeling", "m": "감정", "e": "💗", "c": "마음·관계", "x": "I see a feeling.", "xk": "감정이(가) 보여요."}], "6": [{"w": "analyze", "m": "분석하다", "e": "🔬", "c": "공부·탐구", "x": "I can analyze.", "xk": "나는 분석하는 것을 잘해요."}, {"w": "evidence", "m": "증거", "e": "🧾", "c": "공부·탐구", "x": "I like evidence.", "xk": "나는 증거을(를) 좋아해요."}, {"w": "argument", "m": "주장", "e": "💬", "c": "공부·탐구", "x": "Look at the argument.", "xk": "주장을(를) 보세요."}, {"w": "opinion", "m": "의견", "e": "🗨️", "c": "공부·탐구", "x": "I like this opinion.", "xk": "나는 이 의견을(를) 좋아해요."}, {"w": "fact", "m": "사실", "e": "📌", "c": "공부·탐구", "x": "This is a fact.", "xk": "이것은 사실입니다."}, {"w": "theory", "m": "이론", "e": "📐", "c": "공부·탐구", "x": "I see a theory.", "xk": "이론이(가) 보여요."}, {"w": "research", "m": "연구", "e": "🔍", "c": "공부·탐구", "x": "Look at the research.", "xk": "연구을(를) 보세요."}, {"w": "data", "m": "자료", "e": "📊", "c": "공부·탐구", "x": "We need data.", "xk": "우리에게는 자료이(가) 필요해요."}, {"w": "method", "m": "방법", "e": "🧭", "c": "공부·탐구", "x": "This is a method.", "xk": "이것은 방법입니다."}, {"w": "process", "m": "과정", "e": "🔄", "c": "공부·탐구", "x": "I see a process.", "xk": "과정이(가) 보여요."}, {"w": "achieve", "m": "달성하다", "e": "🏆", "c": "행동", "x": "I can achieve.", "xk": "나는 달성하는 것을 잘해요."}, {"w": "succeed", "m": "성공하다", "e": "🎉", "c": "행동", "x": "Let's succeed together.", "xk": "함께 성공하는 시간을 가져요."}, {"w": "fail", "m": "실패하다", "e": "📉", "c": "행동", "x": "We fail every day.", "xk": "우리는 매일 실패하는 연습을 해요."}, {"w": "increase", "m": "증가하다", "e": "📈", "c": "행동", "x": "Please increase now.", "xk": "지금 증가하는 모습을 보여 주세요."}, {"w": "decrease", "m": "감소하다", "e": "📉", "c": "행동", "x": "I can decrease.", "xk": "나는 감소하는 것을 잘해요."}, {"w": "reduce", "m": "줄이다", "e": "➖", "c": "행동", "x": "Let's reduce together.", "xk": "함께 줄이는 시간을 가져요."}, {"w": "produce", "m": "생산하다", "e": "🏭", "c": "행동", "x": "We produce every day.", "xk": "우리는 매일 생산하는 연습을 해요."}, {"w": "provide", "m": "제공하다", "e": "🎁", "c": "행동", "x": "Please provide now.", "xk": "지금 제공하는 모습을 보여 주세요."}, {"w": "support", "m": "지원하다", "e": "🤝", "c": "행동", "x": "I can support.", "xk": "나는 지원하는 것을 잘해요."}, {"w": "require", "m": "요구하다", "e": "📌", "c": "행동", "x": "Let's require together.", "xk": "함께 요구하는 시간을 가져요."}, {"w": "accurate", "m": "정확하다", "e": "🎯", "c": "성질", "x": "It is accurate.", "xk": "그것은 정확해요."}, {"w": "exact", "m": "꼭맞다", "e": "📏", "c": "성질", "x": "This looks exact.", "xk": "이것은 꼭맞아 보여요."}, {"w": "general", "m": "일반적이다", "e": "🌐", "c": "성질", "x": "I feel general today.", "xk": "나는 오늘 일반적이 느껴요."}, {"w": "specific", "m": "구체적이다", "e": "🔎", "c": "성질", "x": "That is very specific.", "xk": "저것은 아주 구체적이요."}, {"w": "similar", "m": "비슷하다", "e": "👯", "c": "성질", "x": "It is similar.", "xk": "그것은 비슷해요."}, {"w": "opposite", "m": "반대이다", "e": "↔️", "c": "성질", "x": "This looks opposite.", "xk": "이것은 반대이 보여요."}, {"w": "available", "m": "이용할수있다", "e": "✅", "c": "성질", "x": "I feel available today.", "xk": "나는 오늘 이용할수있어 느껴요."}, {"w": "responsible", "m": "책임감있다", "e": "🧑‍💼", "c": "성질", "x": "That is very responsible.", "xk": "저것은 아주 책임감있어요."}, {"w": "independent", "m": "독립적이다", "e": "🦅", "c": "성질", "x": "It is independent.", "xk": "그것은 독립적이요."}, {"w": "confident", "m": "자신있다", "e": "💪", "c": "성질", "x": "This looks confident.", "xk": "이것은 자신있어 보여요."}, {"w": "economy", "m": "경제", "e": "💹", "c": "사회·경제", "x": "This is an economy.", "xk": "이것은 경제입니다."}, {"w": "trade", "m": "무역", "e": "🚢", "c": "사회·경제", "x": "I like trade.", "xk": "나는 무역을(를) 좋아해요."}, {"w": "industry", "m": "산업", "e": "🏭", "c": "사회·경제", "x": "Look at the industry.", "xk": "산업을(를) 보세요."}, {"w": "technology", "m": "기술", "e": "💻", "c": "사회·경제", "x": "We need technology.", "xk": "우리에게는 기술이(가) 필요해요."}, {"w": "invention", "m": "발명", "e": "💡", "c": "사회·경제", "x": "This is an invention.", "xk": "이것은 발명입니다."}, {"w": "communication", "m": "소통", "e": "📡", "c": "사회·경제", "x": "I like communication.", "xk": "나는 소통을(를) 좋아해요."}, {"w": "transportation", "m": "교통", "e": "🚌", "c": "사회·경제", "x": "Look at the transportation.", "xk": "교통을(를) 보세요."}, {"w": "population", "m": "인구", "e": "👥", "c": "사회·경제", "x": "I like this population.", "xk": "나는 이 인구을(를) 좋아해요."}, {"w": "agriculture", "m": "농업", "e": "🌾", "c": "사회·경제", "x": "This is agriculture.", "xk": "이것은 농업입니다."}, {"w": "education", "m": "교육", "e": "🎓", "c": "사회·경제", "x": "I like education.", "xk": "나는 교육을(를) 좋아해요."}, {"w": "carbon", "m": "탄소", "e": "⚫", "c": "환경·과학", "x": "This is carbon.", "xk": "이것은 탄소입니다."}, {"w": "emission", "m": "배출", "e": "💨", "c": "환경·과학", "x": "I see an emission.", "xk": "배출이(가) 보여요."}, {"w": "renewable", "m": "재생가능한", "e": "☀️", "c": "환경·과학", "x": "I feel renewable today.", "xk": "나는 오늘 재생가능해 느껴요."}, {"w": "waste", "m": "폐기물", "e": "🗑️", "c": "환경·과학", "x": "We need waste.", "xk": "우리에게는 폐기물이(가) 필요해요."}, {"w": "conservation", "m": "보존", "e": "🌳", "c": "환경·과학", "x": "This is conservation.", "xk": "이것은 보존입니다."}, {"w": "ecosystem", "m": "생태계", "e": "🌿", "c": "환경·과학", "x": "I see an ecosystem.", "xk": "생태계이(가) 보여요."}, {"w": "biodiversity", "m": "생물다양성", "e": "🦋", "c": "환경·과학", "x": "Look at the biodiversity.", "xk": "생물다양성을(를) 보세요."}, {"w": "temperature", "m": "온도", "e": "🌡️", "c": "환경·과학", "x": "I like this temperature.", "xk": "나는 이 온도을(를) 좋아해요."}, {"w": "pressure", "m": "압력", "e": "🎈", "c": "환경·과학", "x": "This is a pressure.", "xk": "이것은 압력입니다."}, {"w": "gravity", "m": "중력", "e": "🍎", "c": "환경·과학", "x": "I like gravity.", "xk": "나는 중력을(를) 좋아해요."}, {"w": "career", "m": "직업", "e": "💼", "c": "삶·성장", "x": "This is a career.", "xk": "이것은 직업입니다."}, {"w": "goal", "m": "목표", "e": "🎯", "c": "삶·성장", "x": "I see a goal.", "xk": "목표이(가) 보여요."}, {"w": "dream", "m": "꿈", "e": "💭", "c": "삶·성장", "x": "Look at the dream.", "xk": "꿈을(를) 보세요."}, {"w": "effort", "m": "노력", "e": "💪", "c": "삶·성장", "x": "We need effort.", "xk": "우리에게는 노력이(가) 필요해요."}, {"w": "habit", "m": "습관", "e": "🔁", "c": "삶·성장", "x": "This is a habit.", "xk": "이것은 습관입니다."}, {"w": "health", "m": "건강", "e": "❤️", "c": "삶·성장", "x": "I like health.", "xk": "나는 건강을(를) 좋아해요."}, {"w": "exercise", "m": "운동", "e": "🏃", "c": "삶·성장", "x": "Look at the exercise.", "xk": "운동을(를) 보세요."}, {"w": "diet", "m": "식단", "e": "🥗", "c": "삶·성장", "x": "I like this diet.", "xk": "나는 이 식단을(를) 좋아해요."}, {"w": "stress", "m": "스트레스", "e": "😖", "c": "삶·성장", "x": "This is stress.", "xk": "이것은 스트레스입니다."}, {"w": "balance", "m": "균형", "e": "⚖️", "c": "삶·성장", "x": "I see a balance.", "xk": "균형이(가) 보여요."}]};
+var GRADES=[1,2,3,4,5,6];
+var GRADE_COLORS=["#ff8a5c","#ffb35c","#58b368","#5aa9e6","#9b7ede","#ef6461"];
+var STICKERS=[["🌱","새싹"],["🐣","병아리"],["🌈","무지개"],["🚀","로켓"],["🦁","사자"],["🍓","딸기"],["🎈","풍선"],["🐳","고래"],["🦋","나비"],["🏆","트로피"],["👑","왕관"],["🌟","슈퍼스타"]];
+var S;
+try{ S=JSON.parse(localStorage.getItem("englishPlayground")||"null"); }catch(e){ S=null; }
+if(!S) S={stars:0,sound:true,bgm:true,wrong:[],attendance:{},stickers:[],progress:{},perDay:6,speed:8,bomb:true,mode:"word",scope:"all",cat:""};
+function save(){ try{localStorage.setItem("englishPlayground",JSON.stringify(S));}catch(e){} renderStars(); }
+function renderStars(){ document.getElementById("starPill").textContent="⭐ "+S.stars; }
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c];});}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t;}return a;}
+function todayKey(){var d=new Date();return d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();}
+
+/* ---------- sound ---------- */
+var AC=null;
+function audio(){ if(!AC){ try{AC=new (window.AudioContext||window.webkitAudioContext)();}catch(e){} } if(AC&&AC.state==="suspended")AC.resume(); return AC; }
+function tone(f,dur,type,vol,delay){
+  if(!S.sound)return; var ac=audio(); if(!ac)return;
+  var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+(delay||0);
+  o.type=type||"sine"; o.frequency.value=f;
+  g.gain.setValueAtTime(vol||0.16,t); g.gain.exponentialRampToValueAtTime(0.001,t+dur);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t+dur+0.02);
+}
+function sfx(kind){
+  if(kind==="good"){tone(880,.16,"triangle",.18);tone(1318,.22,"triangle",.16,.09);}
+  else if(kind==="bad"){tone(196,.25,"sawtooth",.07);}
+  else if(kind==="pop"){tone(660,.09,"sine",.14);}
+  else if(kind==="boom"){tone(90,.5,"sawtooth",.22);tone(55,.6,"square",.14,.03);}
+  else if(kind==="win"){ [523,659,784,1046].forEach(function(f,i){tone(f,.24,"triangle",.17,i*.12);}); }
+}
+/* xylophone bgm */
+var bgmTimer=null,bgmGain=null,bgmStep=0,bgmOn=false;
+var MELODY=[523,587,659,784,659,587,523,587,659,784,880,784,659,587,523,440,523,587,659,587,523,0,440,0];
+function bgmNote(f){
+  var ac=audio(); if(!ac||!f)return;
+  var o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.type="sine"; o.frequency.value=f;
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(1,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.001,t+0.55);
+  o.connect(g); g.connect(bgmGain); o.start(t); o.stop(t+0.6);
+}
+function startBgm(){
+  if(!S.bgm||bgmOn)return; var ac=audio(); if(!ac)return;
+  if(!bgmGain){ bgmGain=ac.createGain(); bgmGain.gain.value=0.05; bgmGain.connect(ac.destination); }
+  bgmOn=true;
+  bgmTimer=setInterval(function(){ bgmNote(MELODY[bgmStep%MELODY.length]); bgmStep++; },430);
+}
+function stopBgm(){ bgmOn=false; if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;} }
+function duck(on){ if(bgmGain&&AC){ bgmGain.gain.linearRampToValueAtTime(on?0.012:0.05,AC.currentTime+0.15); } }
+
+/* ---------- speech ---------- */
+function pickVoice(lang){
+  if(!("speechSynthesis" in window))return null;
+  var vs=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(lang)===0;});
+  if(!vs.length)return null;
+  var pref=lang==="en"?["google us english","samantha","zira","aria","jenny","natural","neural","premium","enhanced"]:["google 한국어","yuna","heami","sunhi","natural","neural","premium","enhanced"];
+  vs.sort(function(a,b){
+    function score(v){var n=v.name.toLowerCase(),s=0;pref.forEach(function(p,i){if(n.indexOf(p)>=0)s+=100-i;});if(v.localService)s+=1;return s;}
+    return score(b)-score(a);
+  });
+  return vs[0];
+}
+function speak(text,lang){
+  if(!S.sound||!("speechSynthesis" in window))return;
+  try{
+    speechSynthesis.cancel();
+    var u=new SpeechSynthesisUtterance(text);
+    u.lang=lang==="ko"?"ko-KR":"en-US"; u.rate=0.95; u.pitch=1.0;
+    var v=pickVoice(lang==="ko"?"ko":"en"); if(v)u.voice=v;
+    duck(true);
+    u.onend=function(){duck(false);}; u.onerror=function(){duck(false);};
+    speechSynthesis.speak(u);
+  }catch(e){duck(false);}
+}
+function speakWord(it){ speak(it.w+". "+it.x,"en"); }
+function stopSpeak(){ if("speechSynthesis" in window)try{speechSynthesis.cancel();}catch(e){} duck(false); }
+if("speechSynthesis" in window){ speechSynthesis.getVoices(); speechSynthesis.onvoiceschanged=function(){}; }
+
+/* ---------- header ---------- */
+function syncHeader(){
+  renderStars();
+  $("sfxBtn").classList.toggle("off",!S.sound); $("sfxBtn").textContent=S.sound?"🔊":"🔇";
+  $("bgmBtn").classList.toggle("off",!S.bgm);
+}
+$("sfxBtn").onclick=function(){ S.sound=!S.sound; if(!S.sound)stopSpeak(); save(); syncHeader(); };
+$("bgmBtn").onclick=function(){ S.bgm=!S.bgm; if(!S.bgm)stopBgm(); else if(inProblem)startBgm(); save(); syncHeader(); };
+$("homeBtn").onclick=function(){ goHome(); };
+
+var inProblem=false;
+function setProblem(on){ inProblem=on; if(on)startBgm(); else stopBgm(); }
+
+/* ---------- home ---------- */
+var homeMode="book";
+function goHome(){
+  stopGame(); setProblem(false); stopSpeak();
+  var h='<div class="seg">'
+    +'<button id="mBook" class="'+(homeMode==="book"?"on":"")+'">📖 단어 그림책</button>'
+    +'<button id="mQuiz" class="'+(homeMode==="quiz"?"on":"")+'">💣 학년별 퀴즈</button></div>'
+    +'<div class="card"><h2>'+(homeMode==="book"?"학년을 골라 그림책을 읽어요":"학년을 고르면 폭탄 게임이 바로 시작돼요")+'</h2><div class="grades">';
+  GRADES.forEach(function(g,i){
+    h+='<button class="gradebtn" data-grade="'+g+'" style="background:'+GRADE_COLORS[i]+'">초'+g+'<small>단어 '+DATA[g].length+'개</small></button>';
+  });
+  h+='</div></div>'
+    +'<div class="tiles">'
+    +'<button class="tile" id="tWrong"><span>📕</span>오답 모아 풀기'+(S.wrong.length?" ("+S.wrong.length+")":"")+'</button>'
+    +'<button class="tile" id="tAttend"><span>📅</span>출석부</button>'
+    +'<button class="tile" id="tScore"><span>⚙️</span>점수·설정</button>'
+    +'<button class="tile" id="tSticker"><span>🏷️</span>스티커 도감</button></div>';
+  $("app").innerHTML=h;
+  $("mBook").onclick=function(){homeMode="book";goHome();};
+  $("mQuiz").onclick=function(){homeMode="quiz";goHome();};
+  Array.prototype.forEach.call(document.querySelectorAll(".gradebtn"),function(b){
+    b.onclick=function(){ var g=+b.dataset.grade; sfx("pop"); if(homeMode==="book")bookSetup(g); else startQuiz(g); };
+  });
+  $("tWrong").onclick=wrongView; $("tAttend").onclick=attendView;
+  $("tScore").onclick=scoreView; $("tSticker").onclick=stickerView;
+}
+
+/* ---------- picture book ---------- */
+var book=null;
+function bookSetup(g){
+  setProblem(false);
+  var done=S.progress[g]||0, total=DATA[g].length;
+  var h='<button class="backbtn" id="bk">← 홈으로</button><div class="card">'
+    +'<h2>📖 초'+g+' 단어 그림책</h2>'
+    +'<p class="sub">지금까지 '+done+' / '+total+'개 단어를 배웠어요.</p>'
+    +'<div class="progressbar"><i style="width:'+Math.round(done/total*100)+'%"></i></div>'
+    +'<p><b>하루에 몇 개씩 배울까요?</b></p><div class="chiprow" id="cntRow">';
+  [2,4,6,8,10].forEach(function(n){ h+='<button class="chip'+(S.perDay===n?" on":"")+'" data-n="'+n+'">'+n+'개</button>'; });
+  h+='</div><p class="sub" id="dayInfo"></p>'
+    +'<button class="bigbtn" id="startDay">오늘의 단어 시작하기 ▶</button></div>';
+  $("app").innerHTML=h;
+  function info(){ var left=total-(S.progress[g]||0); $("dayInfo").textContent="하루 "+S.perDay+"개씩이면 이 학년 단어를 약 "+Math.max(1,Math.ceil(left/S.perDay))+"일이면 다 배워요."; }
+  info();
+  $("bk").onclick=goHome;
+  Array.prototype.forEach.call(document.querySelectorAll("#cntRow .chip"),function(c){
+    c.onclick=function(){ S.perDay=+c.dataset.n; save(); bookSetup(g); };
+  });
+  $("startDay").onclick=function(){
+    var start=S.progress[g]||0; if(start>=total)start=0;
+    var words=DATA[g].slice(start,start+S.perDay);
+    if(words.length<S.perDay)words=words.concat(DATA[g].slice(0,S.perDay-words.length));
+    book={grade:g,start:start,words:words,opened:{}};
+    bookStep1();
+  };
+}
+function stepHead(title,step){
+  return '<button class="backbtn" id="bk">← 그만하기</button><div class="card"><h2>'+title+'</h2>'
+    +'<div class="progressbar"><i style="width:'+(step*25)+'%"></i></div>';
+}
+function bookStep1(){
+  setProblem(false);
+  var h=stepHead("① 그림 카드 만나기 — 눌러서 열어 봐요",1)+'<div class="wordcards">';
+  book.words.forEach(function(it,i){
+    var open=book.opened[i];
+    h+='<button class="wcard" data-i="'+i+'"><div class="emo">'+it.e+'</div>'
+      +(open?'<div class="en">'+esc(it.w)+'</div><div class="ko">'+esc(it.m)+'</div><div class="ex">'+esc(it.x)+'<br>'+esc(it.xk)+'</div>'
+            :'<div class="en">?</div><div class="ko">눌러서 열어 봐요</div>')
+      +'</button>';
+  });
+  h+='</div><button class="bigbtn" id="next">다음 단계 ▶</button></div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=goHome;
+  Array.prototype.forEach.call(document.querySelectorAll(".wcard"),function(c){
+    c.onclick=function(){ var i=+c.dataset.i; book.opened[i]=true; sfx("pop"); speakWord(book.words[i]); bookStep1(); };
+  });
+  $("next").onclick=bookStep2;
+}
+var fill=null;
+function blankExample(it){
+  var re=new RegExp("\\b"+it.w+"\\b","i");
+  return it.x.replace(re,"@@");
+}
+function bookStep2(){
+  setProblem(true);
+  if(!fill||fill.book!==book){
+    fill={book:book,order:shuffle(book.words.map(function(_,i){return i;})),done:{},sel:0,chips:shuffle(book.words.map(function(_,i){return i;}))};
+    fill.sel=fill.order[0];
+  }
+  var h=stepHead("② 빈칸에 단어 쏙!",2)+'<p class="sub">빈칸을 고르고 아래에서 알맞은 영어 단어를 눌러요.</p>';
+  fill.order.forEach(function(i){
+    var it=book.words[i], done=fill.done[i];
+    var ex=esc(blankExample(it)).replace("@@",'<span class="blank'+(done?" done":(fill.sel===i?" sel":""))+'" data-blank="'+i+'">'+(done?esc(it.w):"______")+'</span>');
+    h+='<div class="fillcard" id="fc'+i+'"><span class="emo">'+it.e+'</span> <b>'+esc(it.m)+'</b>'
+      +'<div style="font-size:18px;margin-top:6px">'+ex+'</div>'
+      +'<div class="sub">'+esc(it.xk)+'</div></div>';
+  });
+  var allDone=book.words.every(function(_,i){return fill.done[i];});
+  h+='<button class="bigbtn" id="next" '+(allDone?"":"disabled")+'>다음 단계 ▶</button></div>';
+  var cols=book.words.length<=4?2:(book.words.length<=6?3:(book.words.length<=8?4:5));
+  h+='<div id="chipbar" style="grid-template-columns:repeat('+cols+',1fr)">';
+  fill.chips.forEach(function(i){
+    h+='<button data-chip="'+i+'" class="'+(fill.done[i]?"used":"")+'">'+esc(book.words[i].w)+'</button>';
+  });
+  h+='</div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=function(){fill=null;goHome();};
+  Array.prototype.forEach.call(document.querySelectorAll("[data-blank]"),function(b){
+    b.onclick=function(){ var i=+b.dataset.blank; if(fill.done[i]){speakWord(book.words[i]);return;} fill.sel=i; bookStep2(); };
+  });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-chip]"),function(c){
+    c.onclick=function(){
+      var i=+c.dataset.chip;
+      if(i===fill.sel){
+        fill.done[i]=true; sfx("good");
+        var it=book.words[i]; speak(it.w,"en"); setTimeout(function(){speak(it.m,"ko");},650);
+        var nxt=fill.order.filter(function(x){return !fill.done[x];})[0];
+        if(nxt!==undefined)fill.sel=nxt;
+        bookStep2();
+      }else{
+        sfx("bad"); addWrong(book.grade,book.words[fill.sel]);
+        var card=$("fc"+fill.sel); if(card){card.classList.add("shake");setTimeout(function(){card.classList.remove("shake");},380);}
+      }
+    };
+  });
+  if(allDone)$("next").onclick=function(){fill=null;bookStep3();};
+}
+var match=null;
+function bookStep3(){
+  setProblem(true);
+  if(!match||match.book!==book){
+    var idx=book.words.map(function(_,i){return i;});
+    match={book:book,done:{},sel:{},cols:[shuffle(idx),shuffle(idx),shuffle(idx)]};
+  }
+  var labels=["뜻","영어 단어","그림"];
+  var h=stepHead("③ 짝 잇기 — 뜻·단어·그림을 연결해요",3)
+    +'<div class="matchwrap" id="mwrap"><svg id="matchsvg"></svg><div class="matchcols">';
+  match.cols.forEach(function(col,ci){
+    h+='<div class="matchcol"><div class="sub center"><b>'+labels[ci]+'</b></div>';
+    col.forEach(function(i){
+      var it=book.words[i];
+      var txt=ci===0?it.m:(ci===1?it.w:it.e);
+      var cls="mitem"+(match.done[i]?" done":(match.sel[ci]===i?" sel":""));
+      h+='<button class="'+cls+'" data-col="'+ci+'" data-i="'+i+'" id="mi'+ci+'_'+i+'">'+esc(txt)+'</button>';
+    });
+    h+='</div>';
+  });
+  var allDone=book.words.every(function(_,i){return match.done[i];});
+  h+='</div></div><button class="bigbtn" id="next" '+(allDone?"":"disabled")+'>마치기 🎉</button></div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=function(){match=null;goHome();};
+  drawMatchLines();
+  Array.prototype.forEach.call(document.querySelectorAll(".mitem"),function(b){
+    b.onclick=function(){
+      var ci=+b.dataset.col,i=+b.dataset.i;
+      match.sel[ci]=i; sfx("pop");
+      var picked=[match.sel[0],match.sel[1],match.sel[2]];
+      if(picked.every(function(x){return x!==undefined;})){
+        if(picked[0]===picked[1]&&picked[1]===picked[2]){
+          match.done[i]=true; match.sel={}; sfx("good");
+          var it=book.words[i]; speak(it.w,"en"); setTimeout(function(){speak(it.m,"ko");},650);
+          bookStep3(); return;
+        }else{
+          sfx("bad"); addWrong(book.grade,book.words[picked[1]]);
+          match.sel={};
+          bookStep3();
+          var w=$("mwrap"); if(w){w.classList.add("shake");setTimeout(function(){w.classList.remove("shake");},380);}
+          return;
+        }
+      }
+      bookStep3();
+    };
+  });
+  if(allDone)$("next").onclick=function(){match=null;bookComplete();};
+}
+function drawMatchLines(){
+  var svg=$("matchsvg"),wrap=$("mwrap"); if(!svg||!wrap||!match)return;
+  var wr=wrap.getBoundingClientRect(),colors=["#ef6461","#5aa9e6","#58b368","#ffb35c","#9b7ede","#ff8a5c","#2bb3a3","#e65aa0","#7a9e43","#4a6fd4"];
+  var paths="";
+  book.words.forEach(function(_,i){
+    if(!match.done[i])return;
+    var pts=[];
+    for(var ci=0;ci<3;ci++){
+      var el=$("mi"+ci+"_"+i); if(!el)return;
+      var r=el.getBoundingClientRect();
+      pts.push((r.left-wr.left+r.width/2)+","+(r.top-wr.top+r.height/2));
+    }
+    paths+='<polyline points="'+pts.join(" ")+'" fill="none" stroke="'+colors[i%colors.length]+'" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" opacity="0.75"/>';
+  });
+  svg.setAttribute("viewBox","0 0 "+wr.width+" "+wr.height);
+  svg.innerHTML=paths;
+}
+window.addEventListener("resize",function(){ if(match)drawMatchLines(); });
+function bookComplete(){
+  setProblem(false); sfx("win");
+  var gain=book.words.length;
+  S.stars+=gain;
+  S.progress[book.grade]=Math.min(DATA[book.grade].length,book.start+book.words.length);
+  var firstToday=!S.attendance[todayKey()];
+  S.attendance[todayKey()]=true;
+  var newSticker=null;
+  if(S.stickers.length<STICKERS.length){ newSticker=S.stickers.length; S.stickers.push(newSticker); }
+  save();
+  $("app").innerHTML='<div class="card center"><div class="bigemo">🎉</div><h2>오늘의 단어 완료!</h2>'
+    +'<p>⭐ 별 '+gain+'개를 받았어요.'+(firstToday?" 출석 도장도 찍었어요! 📅":"")+'</p>'
+    +(newSticker!==null?'<p>새 스티커: '+STICKERS[newSticker][0]+' '+STICKERS[newSticker][1]+'</p>':"")
+    +'<button class="bigbtn" id="again">다음 단어 배우기 ▶</button>'
+    +'<button class="ghostbtn" id="home2">홈으로</button></div>';
+  var g=book.grade; book=null;
+  $("again").onclick=function(){bookSetup(g);};
+  $("home2").onclick=goHome;
+}
+
+/* ---------- wrong notes ---------- */
+function wrongKey(g,w){return g+":"+w;}
+function addWrong(g,it){
+  var k=wrongKey(g,it.w);
+  if(S.wrong.indexOf(k)<0){S.wrong.push(k);save();}
+}
+function removeWrong(g,it){
+  var k=wrongKey(g,it.w),i=S.wrong.indexOf(k);
+  if(i>=0){S.wrong.splice(i,1);save();}
+}
+function wrongItems(){
+  return S.wrong.map(function(k){
+    var p=k.split(":"),g=+p[0],w=p.slice(1).join(":");
+    var it=DATA[g].filter(function(x){return x.w===w;})[0];
+    return it?{grade:g,it:it}:null;
+  }).filter(Boolean);
+}
+function wrongView(){
+  setProblem(false); stopGame();
+  var items=wrongItems();
+  var h='<button class="backbtn" id="bk">← 홈으로</button><div class="card"><h2>📕 오답 모아 풀기</h2>';
+  if(!items.length)h+='<p class="sub">아직 틀린 단어가 없어요. 멋져요! 🎉</p>';
+  else{
+    items.forEach(function(x){ h+='<div class="listrow"><span>'+x.it.e+' <b>'+esc(x.it.w)+'</b></span><span class="sub">초'+x.grade+' · '+esc(x.it.m)+'</span></div>'; });
+    h+='<button class="bigbtn" id="playWrong">오답만 풀기 ▶</button>';
+  }
+  h+='</div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=goHome;
+  if(items.length)$("playWrong").onclick=function(){ startQuiz(items[0].grade,{pool:items.map(function(x){return {grade:x.grade,it:x.it};}),wrongOnly:true}); };
+}
+
+/* ---------- quiz / bomb game ---------- */
+var game=null,gameTimer=null;
+function stopGame(){ if(gameTimer){cancelAnimationFrame(gameTimer);gameTimer=null;} game=null; }
+function quizPool(g){
+  if(S.scope==="wrong"){
+    return wrongItems().filter(function(x){return x.grade===g;}).map(function(x){return {grade:g,it:x.it};});
+  }
+  var words=DATA[g];
+  if(S.scope==="cat"&&S.cat)words=words.filter(function(x){return x.c===S.cat;});
+  var pool=words.map(function(it){return {grade:g,it:it};});
+  if(S.scope==="ten")pool=shuffle(pool).slice(0,10);
+  return pool;
+}
+function startQuiz(g,opts){
+  opts=opts||{};
+  var pool=opts.pool||quizPool(g);
+  if(!pool.length){ quizSetup(g,"풀 문제가 없어요. 다른 범위를 골라 보세요."); return; }
+  game={grade:g,pool:shuffle(pool),idx:0,hearts:3,score:0,combo:0,stars:0,locked:false,paused:false,start:0,elapsed:0,wrongOnly:!!opts.wrongOnly};
+  setProblem(true);
+  nextQuestion();
+}
+function quizSetup(g,msg){
+  stopGame(); setProblem(false);
+  var cats=[]; DATA[g].forEach(function(x){if(cats.indexOf(x.c)<0)cats.push(x.c);});
+  if(!S.cat||cats.indexOf(S.cat)<0)S.cat=cats[0];
+  var h='<button class="backbtn" id="bk">← 홈으로</button><div class="card"><h2>💣 초'+g+' 퀴즈 설정</h2>'
+    +(msg?'<p class="sub">'+esc(msg)+'</p>':"")
+    +'<p><b>문제 범위</b></p><div class="chiprow" id="scopeRow">'
+    +'<button class="chip'+(S.scope==="cat"?" on":"")+'" data-s="cat">분야별</button>'
+    +'<button class="chip'+(S.scope==="all"?" on":"")+'" data-s="all">전체</button>'
+    +'<button class="chip'+(S.scope==="ten"?" on":"")+'" data-s="ten">10문제</button>'
+    +'<button class="chip'+(S.scope==="wrong"?" on":"")+'" data-s="wrong">틀린 것만</button></div>';
+  if(S.scope==="cat"){
+    h+='<div class="chiprow" id="catRow">';
+    cats.forEach(function(c){ h+='<button class="chip'+(S.cat===c?" on":"")+'" data-c="'+esc(c)+'">'+esc(c)+'</button>'; });
+    h+='</div>';
+  }
+  h+='<p><b>폭탄 게임</b></p><div class="chiprow" id="bombRow">'
+    +'<button class="chip'+(S.bomb?" on":"")+'" data-b="1">💣 폭탄 ON</button>'
+    +'<button class="chip'+(!S.bomb?" on":"")+'" data-b="0">폭탄 OFF</button></div>'
+    +'<p><b>속도</b></p><div class="chiprow" id="speedRow">'
+    +'<button class="chip'+(S.speed===12?" on":"")+'" data-v="12">느리게 12초</button>'
+    +'<button class="chip'+(S.speed===8?" on":"")+'" data-v="8">보통 8초</button>'
+    +'<button class="chip'+(S.speed===5?" on":"")+'" data-v="5">빠르게 5초</button></div>'
+    +'<p><b>모드</b></p><div class="chiprow" id="modeRow">'
+    +'<button class="chip'+(S.mode==="word"?" on":"")+'" data-m="word">단어 보고 맞추기</button>'
+    +'<button class="chip'+(S.mode==="meaning"?" on":"")+'" data-m="meaning">뜻 보고 찾기</button>'
+    +'<button class="chip'+(S.mode==="flip"?" on":"")+'" data-m="flip">카드 뒤집기</button></div>'
+    +'<button class="bigbtn" id="startQ">퀴즈 시작 ▶</button></div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=goHome;
+  function bind(sel,fn){Array.prototype.forEach.call(document.querySelectorAll(sel),function(b){b.onclick=function(){fn(b);save();quizSetup(g);};});}
+  bind("#scopeRow .chip",function(b){S.scope=b.dataset.s;});
+  bind("#catRow .chip",function(b){S.cat=b.dataset.c;});
+  bind("#bombRow .chip",function(b){S.bomb=b.dataset.b==="1";});
+  bind("#speedRow .chip",function(b){S.speed=+b.dataset.v;});
+  bind("#modeRow .chip",function(b){S.mode=b.dataset.m;});
+  $("startQ").onclick=function(){startQuiz(g);};
+}
+function makeOptions(q){
+  var others=shuffle(DATA[q.grade].filter(function(x){return x.w!==q.it.w;})).slice(0,3)
+    .map(function(it){return {grade:q.grade,it:it};});
+  return shuffle([q].concat(others));
+}
+function nextQuestion(){
+  if(!game)return;
+  if(game.hearts<=0||game.idx>=game.pool.length){ gameEnd(); return; }
+  game.locked=false; game.paused=false; game.elapsed=0;
+  var q=game.pool[game.idx];
+  if(S.mode==="flip"){ flipQuestion(q); return; }
+  var opts=makeOptions(q);
+  game.opts=opts;
+  var prompt=S.mode==="word"?q.it.w:q.it.m;
+  var h='<button class="backbtn" id="bk">← 돌아가기</button>'
+    +'<div class="hud"><span id="hearts">'+heartsText()+'</span><span class="sp"></span>'
+    +'<span>점수 '+game.score+'</span><span>🔥 콤보 '+game.combo+'</span>'
+    +'<span class="sub">'+(game.idx+1)+' / '+game.pool.length+'</span>'
+    +'<button class="chip" id="hintBtn">💡 힌트</button></div>'
+    +'<div id="game"><div id="sky"><div id="ground"></div>'
+    +'<div id="bomb" style="top:6px"><div class="bemo">'+(S.bomb?"💣":q.it.e)+'</div>'
+    +'<div class="bword">'+esc(prompt)+'</div></div></div>'
+    +'<div class="opts">';
+  opts.forEach(function(o,i){
+    h+='<button class="opt" data-i="'+i+'">'+esc(S.mode==="word"?o.it.m:o.it.w)+'</button>';
+  });
+  h+='</div></div><div id="banner"></div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=function(){quizSetup(game.grade);};
+  $("hintBtn").onclick=function(){showHint(q);};
+  Array.prototype.forEach.call(document.querySelectorAll(".opt"),function(b){
+    b.onclick=function(){answer(+b.dataset.i);};
+  });
+  if(S.mode==="word")speak(q.it.w,"en");
+  if(S.bomb)startFall(); else { var bomb=$("bomb"); if(bomb)bomb.style.top="38%"; }
+}
+function heartsText(){ var s=""; for(var i=0;i<3;i++)s+=i<game.hearts?"❤️":"🤍"; return s; }
+function startFall(){
+  var sky=$("sky"),bomb=$("bomb"); if(!sky||!bomb)return;
+  game.start=performance.now(); game.elapsed=0;
+  function frame(now){
+    if(!game||game.locked)return;
+    if(!game.paused){
+      game.elapsed=(now-game.start)/1000;
+      var frac=Math.min(1,game.elapsed/S.speed);
+      var maxTop=sky.clientHeight-bomb.offsetHeight-30;
+      bomb.style.top=(6+frac*Math.max(0,maxTop-6))+"px";
+      if(frac>=1){ explode(); return; }
+    }else{
+      game.start=now-game.elapsed*1000;
+    }
+    gameTimer=requestAnimationFrame(frame);
+  }
+  gameTimer=requestAnimationFrame(frame);
+}
+function markOptions(correctIdx,pickedIdx){
+  Array.prototype.forEach.call(document.querySelectorAll(".opt"),function(b,i){
+    if(i===correctIdx)b.classList.add("correct");
+    if(pickedIdx!==undefined&&i===pickedIdx&&i!==correctIdx)b.classList.add("wrong");
+    b.disabled=true;
+  });
+}
+function correctIndex(){
+  var q=game.pool[game.idx];
+  for(var i=0;i<game.opts.length;i++)if(game.opts[i].it.w===q.it.w)return i;
+  return 0;
+}
+function answer(i){
+  if(!game||game.locked||game.paused)return;
+  game.locked=true;
+  if(gameTimer)cancelAnimationFrame(gameTimer);
+  var q=game.pool[game.idx],ci=correctIndex();
+  markOptions(ci,i);
+  if(i===ci){
+    game.combo++; game.score+=10+game.combo*2; game.stars++;
+    sfx("good"); removeWrong(q.grade,q.it);
+    speak(q.it.w,"en");
+    $("banner").innerHTML='<div class="card center"><b>🎉 정답! '+esc(q.it.w)+' = '+esc(q.it.m)+'</b><div class="sub">'+esc(q.it.x)+' '+esc(q.it.xk)+'</div></div>';
+  }else{
+    game.combo=0; game.hearts--; sfx("bad"); addWrong(q.grade,q.it);
+    if(navigator.vibrate)navigator.vibrate(120);
+    $("banner").innerHTML='<div class="card center"><b>아쉬워요! 정답은 '+esc(q.it.w)+' = '+esc(q.it.m)+'</b><div class="sub">'+esc(q.it.x)+' '+esc(q.it.xk)+'</div></div>';
+    var ht=$("hearts"); if(ht)ht.textContent=heartsText();
+  }
+  game.idx++;
+  setTimeout(nextQuestion,1700);
+}
+function explode(){
+  if(!game||game.locked)return;
+  game.locked=true;
+  var q=game.pool[game.idx],ci=correctIndex();
+  var bomb=$("bomb");
+  if(bomb){bomb.classList.add("boom");bomb.querySelector(".bemo").textContent="💥";}
+  sfx("boom"); if(navigator.vibrate)navigator.vibrate([200,80,200]);
+  game.combo=0; game.hearts--; addWrong(q.grade,q.it);
+  markOptions(ci);
+  var ht=$("hearts"); if(ht)ht.textContent=heartsText();
+  $("banner").innerHTML='<div class="card center"><b>💥 펑! 정답은 '+esc(q.it.w)+' = '+esc(q.it.m)+'</b><div class="sub">'+esc(q.it.x)+' '+esc(q.it.xk)+'</div></div>';
+  speak(q.it.w,"en");
+  game.idx++;
+  setTimeout(nextQuestion,2100);
+}
+function showHint(q){
+  if(!game||game.locked)return;
+  game.paused=true;
+  var hintEx=blankExample(q.it).replace("@@","______");
+  var ov=document.createElement("div"); ov.className="overlay"; ov.id="hintOv";
+  ov.innerHTML='<div class="box"><div class="emo">'+q.it.e+'</div><h2>💡 힌트</h2>'
+    +'<p>'+esc(hintEx)+'</p><p class="sub">'+esc(q.it.xk)+'</p>'
+    +'<p class="sub">분야: '+esc(q.it.c)+'</p>'
+    +'<button class="bigbtn" id="hintClose">계속 풀기 ▶</button></div>';
+  document.body.appendChild(ov);
+  $("hintClose").onclick=function(){ ov.remove(); if(game)game.paused=false; };
+}
+function flipQuestion(q){
+  var h='<button class="backbtn" id="bk">← 돌아가기</button>'
+    +'<div class="hud"><span>'+heartsText()+'</span><span class="sp"></span><span>점수 '+game.score+'</span>'
+    +'<span class="sub">'+(game.idx+1)+' / '+game.pool.length+'</span></div>'
+    +'<button class="flipcard" id="flip"><div class="emo">'+q.it.e+'</div>'
+    +'<div class="en" id="flipMain">'+esc(q.it.w)+'</div>'
+    +'<div class="sub" id="flipSub">카드를 눌러 뜻을 확인해요</div></button>'
+    +'<div id="flipBtns"></div>';
+  $("app").innerHTML=h;
+  $("bk").onclick=function(){quizSetup(game.grade);};
+  speak(q.it.w,"en");
+  var flipped=false;
+  $("flip").onclick=function(){
+    if(flipped)return; flipped=true; sfx("pop");
+    $("flipMain").textContent=q.it.w+" = "+q.it.m;
+    $("flipSub").textContent=q.it.x+" "+q.it.xk;
+    speakWord(q.it);
+    $("flipBtns").innerHTML='<div class="seg"><button id="know">😊 알아요</button><button id="dont">🤔 몰라요</button></div>';
+    $("know").onclick=function(){
+      game.combo++; game.score+=10; game.stars++; sfx("good"); removeWrong(q.grade,q.it);
+      game.idx++; nextQuestion();
+    };
+    $("dont").onclick=function(){
+      game.combo=0; game.hearts--; sfx("bad"); addWrong(q.grade,q.it);
+      game.idx++; nextQuestion();
+    };
+  };
+}
+function gameEnd(){
+  var g=game?game.grade:1,score=game?game.score:0,stars=game?game.stars:0,hearts=game?game.hearts:0;
+  stopGame(); setProblem(false);
+  S.stars+=stars;
+  var firstToday=!S.attendance[todayKey()];
+  S.attendance[todayKey()]=true;
+  var newSticker=null;
+  if(stars>=5&&S.stickers.length<STICKERS.length){newSticker=S.stickers.length;S.stickers.push(newSticker);}
+  save(); sfx("win");
+  $("app").innerHTML='<div class="card center"><div class="bigemo">'+(hearts>0?"🏆":"💪")+'</div>'
+    +'<h2>'+(hearts>0?"퀴즈 완료!":"하트가 다 떨어졌어요")+'</h2>'
+    +'<p>점수 '+score+'점 · ⭐ 별 '+stars+'개'+(firstToday?" · 출석 도장 📅":"")+'</p>'
+    +(newSticker!==null?'<p>새 스티커: '+STICKERS[newSticker][0]+' '+STICKERS[newSticker][1]+'</p>':"")
+    +'<button class="bigbtn" id="retry">다시 하기 ▶</button>'
+    +'<button class="ghostbtn" id="setup2">퀴즈 설정 바꾸기</button>'
+    +'<button class="ghostbtn" id="home2">홈으로</button></div>';
+  $("retry").onclick=function(){startQuiz(g);};
+  $("setup2").onclick=function(){quizSetup(g);};
+  $("home2").onclick=goHome;
+}
+
+/* ---------- attendance / score / stickers ---------- */
+function attendView(){
+  setProblem(false); stopGame();
+  var now=new Date(),y=now.getFullYear(),m=now.getMonth();
+  var first=new Date(y,m,1).getDay(),days=new Date(y,m+1,0).getDate();
+  var h='<button class="backbtn" id="bk">← 홈으로</button><div class="card"><h2>📅 출석부 — '+(m+1)+'월</h2><div class="cal">';
+  ["일","월","화","수","목","금","토"].forEach(function(d){h+='<div class="dow">'+d+'</div>';});
+  for(var i=0;i<first;i++)h+='<div style="visibility:hidden">.</div>';
+  for(var d=1;d<=days;d++){
+    var k=y+"-"+(m+1)+"-"+d, stamped=S.attendance[k];
+    h+='<div class="'+(stamped?"stamp":"")+'">'+d+(stamped?" ⭐":"")+'</div>';
+  }
+  h+='</div><p class="sub">그림책이나 퀴즈를 마치면 그날 도장이 찍혀요.</p></div>';
+  $("app").innerHTML=h; $("bk").onclick=goHome;
+}
+function scoreView(){
+  setProblem(false); stopGame();
+  var totalProgress=GRADES.reduce(function(s,g){return s+(S.progress[g]||0);},0);
+  var h='<button class="backbtn" id="bk">← 홈으로</button><div class="card"><h2>⚙️ 점수·설정</h2>'
+    +'<div class="listrow"><span>⭐ 별 점수</span><span>'+S.stars+'</span></div>'
+    +'<div class="listrow"><span>📖 배운 단어</span><span>'+totalProgress+' / 360</span></div>'
+    +'<div class="listrow"><span>📕 오답</span><span>'+S.wrong.length+'개</span></div>'
+    +'<div class="listrow"><span>🏷️ 스티커</span><span>'+S.stickers.length+' / '+STICKERS.length+'</span></div>'
+    +'<p><b>하루 단어 개수</b></p><div class="chiprow" id="cntRow">';
+  [2,4,6,8,10].forEach(function(n){h+='<button class="chip'+(S.perDay===n?" on":"")+'" data-n="'+n+'">'+n+'개</button>';});
+  h+='</div><p><b>폭탄 속도</b></p><div class="chiprow" id="speedRow">'
+    +'<button class="chip'+(S.speed===12?" on":"")+'" data-v="12">느리게 12초</button>'
+    +'<button class="chip'+(S.speed===8?" on":"")+'" data-v="8">보통 8초</button>'
+    +'<button class="chip'+(S.speed===5?" on":"")+'" data-v="5">빠르게 5초</button></div>'
+    +'<button class="ghostbtn" id="resetWrong">오답 목록 비우기</button>'
+    +'<button class="ghostbtn" id="resetAll">기록 모두 초기화</button></div>';
+  $("app").innerHTML=h; $("bk").onclick=goHome;
+  Array.prototype.forEach.call(document.querySelectorAll("#cntRow .chip"),function(c){c.onclick=function(){S.perDay=+c.dataset.n;save();scoreView();};});
+  Array.prototype.forEach.call(document.querySelectorAll("#speedRow .chip"),function(c){c.onclick=function(){S.speed=+c.dataset.v;save();scoreView();};});
+  $("resetWrong").onclick=function(){S.wrong=[];save();scoreView();};
+  $("resetAll").onclick=function(){
+    S={stars:0,sound:S.sound,bgm:S.bgm,wrong:[],attendance:{},stickers:[],progress:{},perDay:6,speed:8,bomb:true,mode:"word",scope:"all",cat:""};
+    save(); syncHeader(); scoreView();
+  };
+}
+function stickerView(){
+  setProblem(false); stopGame();
+  var h='<button class="backbtn" id="bk">← 홈으로</button><div class="card"><h2>🏷️ 스티커 도감</h2><div class="stickers">';
+  STICKERS.forEach(function(st,i){
+    var has=S.stickers.indexOf(i)>=0;
+    h+='<div class="sticker'+(has?"":" locked")+'"><span class="emo">'+st[0]+'</span>'+(has?st[1]:"???")+'</div>';
+  });
+  h+='</div><p class="sub">그림책을 마치거나 퀴즈에서 별을 많이 모으면 스티커를 받아요.</p></div>';
+  $("app").innerHTML=h; $("bk").onclick=goHome;
+}
+
+syncHeader();
+goHome();
+if("serviceWorker" in navigator){ navigator.serviceWorker.register("sw.js").catch(function(){}); }
+</script>
+</body>
+</html>
