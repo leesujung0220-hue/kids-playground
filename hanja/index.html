@@ -1224,20 +1224,20 @@ html[data-theme="storybook"] { color-scheme: light; }
 .wk-m3-prog { display: flex; align-items: center; gap: 5px; width: 100%; }
 .wk-m3-seg { flex: 1 1 0; height: 8px; border-radius: 999px; background: #F1E4CE; transition: background 0.25s ease; }
 .wk-m3-seg.on { background: linear-gradient(90deg, #2F9E8F, #4FB7A8); }
-.wk-m3-heads { display: grid; grid-template-columns: 1.22fr 0.86fr 0.96fr; gap: 7px; width: 100%; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; color: #7A5236; }
-.wk-m3-grid { display: grid; grid-template-columns: 1.22fr 0.86fr 0.96fr; grid-auto-flow: column; gap: 6px 7px; width: 100%; align-items: stretch; }
+.wk-m3-heads { display: grid; grid-template-columns: 1.22fr 0.86fr 0.96fr; gap: 0 22px; width: 100%; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 14px; color: #7A5236; }
+.wk-m3-grid { display: grid; grid-template-columns: 1.22fr 0.86fr 0.96fr; grid-auto-flow: column; gap: 6px 22px; width: 100%; align-items: stretch; }
 .wk-m3-btn { display: flex; align-items: center; justify-content: center; min-width: 0; min-height: 50px; padding: 4px 3px; border-radius: 14px; border: 2px solid #EBD9BF; background: #FFFDF8; color: #4A3628; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 19px; line-height: 1.15; cursor: pointer; box-shadow: 0 3px 0 #EBD9BF; word-break: keep-all; }
 .wk-m3-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #EBD9BF; }
 .wk-m3-btn.c { font-family: 'Hahmlet', 'Batang', serif; font-size: 30px; font-weight: 700; line-height: 1; color: #4A3628; }
 .wk-m3-btn.sel { background: #FFE3BD; border-color: #F2A65A; box-shadow: 0 0 0 3px rgba(242, 166, 90, 0.35), 0 3px 0 #E39B5C; }
-.wk-m3-btn.done { background: #E2F4E8; border-color: #7CC7A1; color: #2E7D5B; box-shadow: 0 3px 0 #9ED9BA; opacity: 1; cursor: default; }
-.wk-m3-btn.done.c { color: #1E7A50; }
-.wk-m3-btn.done:active { transform: none; box-shadow: 0 3px 0 #9ED9BA; }
+.wk-m3-btn.done { background: var(--mc-bg, #E2F4E8); border-color: var(--mc, #7CC7A1); color: var(--mc-ink, #2E7D5B); box-shadow: 0 3px 0 var(--mc-sh, #9ED9BA); opacity: 1; cursor: default; }
+.wk-m3-btn.done.c { color: var(--mc-ink, #1E7A50); }
+.wk-m3-btn.done:active { transform: none; box-shadow: 0 3px 0 var(--mc-sh, #9ED9BA); }
 .wk-m3-btn.bad { animation: wkVgShake 0.4s ease; border-color: #E7A9A2; background: #FDF0EC; color: #C94A35; }
 .wk-m3-btn:disabled { opacity: 1; }
 .wk-m3-grid.n8 .wk-m3-btn { min-height: 42px; font-size: 17px; }
 .wk-m3-grid.n8 .wk-m3-btn.c { font-size: 25px; }
-.wk-m3-grid.n10 { gap: 5px 7px; }
+.wk-m3-grid.n10 { gap: 5px 22px; }
 .wk-m3-grid.n10 .wk-m3-btn { min-height: 36px; padding: 2px 3px; font-size: 16px; border-radius: 12px; }
 .wk-m3-grid.n10 .wk-m3-btn.c { font-size: 23px; }
 .wk-m3-msg { min-height: 21px; width: 100%; text-align: center; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 15.5px; color: #B4531E; line-height: 1.35; word-break: keep-all; }
@@ -1304,19 +1304,46 @@ html[data-theme="storybook"] { color-scheme: light; }
   .wk-match3-card .qc-kicker { font-size: 12px; padding: 2px 10px; }
   .wk-m3-title { font-size: 22px; }
   .wk-m3-sub { font-size: 11.5px; }
-  .wk-m3-heads { max-width: 660px; margin: 0 auto; font-size: 12.5px; gap: 5px 7px; }
-  .wk-m3-grid { max-width: 660px; margin: 0 auto; gap: 5px 7px; }
+  .wk-m3-heads { max-width: 660px; margin: 0 auto; font-size: 12.5px; gap: 0 36px; }
+  .wk-m3-grid { max-width: 660px; margin: 0 auto; gap: 5px 36px; }
   .wk-m3-btn { min-height: 40px; padding: 2px 3px; font-size: 17px; border-radius: 12px; }
   .wk-m3-btn.c { font-size: 25px; }
-  .wk-m3-grid.n8 { gap: 4px 7px; }
+  .wk-m3-grid.n8 { gap: 4px 36px; }
   .wk-m3-grid.n8 .wk-m3-btn { min-height: 33px; font-size: 15.5px; }
   .wk-m3-grid.n8 .wk-m3-btn.c { font-size: 21px; }
-  .wk-m3-grid.n10 { gap: 3px 7px; }
+  .wk-m3-grid.n10 { gap: 3px 36px; }
   .wk-m3-grid.n10 .wk-m3-btn { min-height: 27px; padding: 1px 3px; font-size: 14.5px; }
   .wk-m3-grid.n10 .wk-m3-btn.c { font-size: 19px; }
   .wk-m3-msg { min-height: 18px; font-size: 14px; }
   .wk-m3-foot .wk-cta { min-height: 42px; font-size: 17px; max-width: 660px; margin: 0 auto; display: block; }
 }
+
+/* ================= 2027-01-02 v36: 짝 잇기 색깔 연결선(SVG) + Day 상단 바 한 줄 정리 ================= */
+.wk-m3-wrap { position: relative; width: 100%; }
+.wk-m3-grid { position: relative; z-index: 2; }
+.wk-m3-lines { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.wk-m3-lines.back { z-index: 1; }
+.wk-m3-lines.front { z-index: 3; }
+.wk-m3-lines .wk-m3-halo { fill: none; stroke: #FFFDF7; stroke-width: 8.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.92; }
+.wk-m3-lines .wk-m3-line { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; opacity: 0.97; }
+.wk-m3-lines .wk-m3-in { animation: wkMlIn 0.28s ease-out both; }
+.wk-m3-lines .wk-m3-dot { stroke: #FFFDF7; stroke-width: 2; }
+.wk-m3-lines .wk-m3-prev-halo { fill: none; stroke: #FFFDF7; stroke-width: 6.5; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
+.wk-m3-lines .wk-m3-prev { fill: none; stroke: #F59E0B; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 7 7; opacity: 0.95; animation: wkM3Dash 0.9s linear infinite; }
+.wk-m3-lines .wk-m3-pdot { stroke: #FFFDF7; stroke-width: 1.8; }
+@keyframes wkM3Dash { from { stroke-dashoffset: 0; } to { stroke-dashoffset: -28; } }
+@media (prefers-reduced-motion: reduce) { .wk-m3-lines .wk-m3-in { animation: none; } .wk-m3-lines .wk-m3-prev { animation: none; } }
+
+/* 한자 그림책 Day 상단 바 — 390 폭에서도 다섯 칸이 한 줄에 들어가고 위가 잘리지 않게 */
+#screen-wkday .wk-top { flex-wrap: nowrap; gap: 3px; }
+#screen-wkday .wk-top .wk-back { flex: 0 0 auto; min-height: 38px; padding: 0 7px; font-size: clamp(12px, 3.5vw, 15px); }
+#screen-wkday .wk-top .topbar-title { flex: 1 1 auto; min-width: 0; font-size: clamp(12.5px, 3.5vw, 16px); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#screen-wkday .wk-top .wk-pill { flex: 0 0 auto; padding: 4px 8px; font-size: clamp(12px, 3.5vw, 15px); }
+#screen-wkday .wk-top .sound-btn { flex: 0 0 auto; min-width: 36px; min-height: 36px; font-size: 16px; }
+#screen-wkday .wk-top .bgm-btn { flex: 0 0 auto; min-width: 36px; min-height: 36px; width: 36px; padding: 0; font-size: 0; gap: 0; }
+#screen-wkday .wk-top .bgm-btn::before { content: '🎵'; font-size: 16px; line-height: 1; }
+#screen-wkday .wk-top .bgm-btn.off::before { content: '🔇'; }
+#screen-wkday .wk-top .bgm-btn.off { opacity: 0.55; }
 
 </style>
 </head>
@@ -5404,6 +5431,27 @@ html[data-theme="storybook"] { color-scheme: light; }
     for (k in m) if (Object.prototype.hasOwnProperty.call(m, k) && m[k] && m[k][col] === idx) return true;
     return false;
   }
+  /* 2027-01-02 v36: 짝 하나마다 다른 색 — 연결선·꼭지점 점·버튼 테두리/글자에 같은 색을 써요 */
+  var WK_M3_COLORS = [
+    { c: '#10b981', bg: '#DFF6EC', ink: '#047857', sh: '#6EE7B7' },
+    { c: '#3b82f6', bg: '#E1EDFF', ink: '#1D4ED8', sh: '#93C5FD' },
+    { c: '#f59e0b', bg: '#FEF1D6', ink: '#B45309', sh: '#FCD34D' },
+    { c: '#8b5cf6', bg: '#EDE6FF', ink: '#6D28D9', sh: '#C4B5FD' },
+    { c: '#f43f5e', bg: '#FFE4EA', ink: '#BE123C', sh: '#FDA4AF' },
+    { c: '#06b6d4', bg: '#DCF5FB', ink: '#0E7490', sh: '#67E8F9' },
+    { c: '#65a30d', bg: '#EEF6D6', ink: '#4D7C0F', sh: '#BEF264' },
+    { c: '#ea580c', bg: '#FFE8D5', ink: '#C2410C', sh: '#FDBA74' },
+    { c: '#6366f1', bg: '#E5E6FF', ink: '#4338CA', sh: '#A5B4FC' },
+    { c: '#14b8a6', bg: '#D9F5F1', ink: '#0F766E', sh: '#5EEAD4' }
+  ];
+  function wkM3Color(key) {
+    var i = Number(key); if (!isFinite(i)) i = 0; i = Math.floor(i);
+    return WK_M3_COLORS[((i % WK_M3_COLORS.length) + WK_M3_COLORS.length) % WK_M3_COLORS.length];
+  }
+  function wkM3Style(key) {
+    var col = wkM3Color(key);
+    return ' style="--mc:' + col.c + ';--mc-bg:' + col.bg + ';--mc-ink:' + col.ink + ';--mc-sh:' + col.sh + '" data-trio="' + esc(String(key)) + '"';
+  }
   function wkMatchSpeak(hun, eum) {
     try {
       if (wkVoiceTimer) { window.clearTimeout(wkVoiceTimer); wkVoiceTimer = 0; }
@@ -5420,7 +5468,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     var pairs = it.pairs || [], n = pairs.length, o = wkMatchOrder(it), i, k;
     var sel = WK.match.sel || {}, flash = WK.match.flash || null;
     var doneH = {}, doneE = {}, doneC = {}, matchedN = 0, MK = (WK.match.matched || {});
-    for (k in MK) if (Object.prototype.hasOwnProperty.call(MK, k) && MK[k]) { matchedN++; doneH[MK[k].h] = 1; doneE[MK[k].e] = 1; doneC[MK[k].c] = 1; }
+    for (k in MK) if (Object.prototype.hasOwnProperty.call(MK, k) && MK[k]) { matchedN++; doneH[MK[k].h] = k; doneE[MK[k].e] = k; doneC[MK[k].c] = k; }
     var h = '<article class="step-card wk-card wk-quiz-card wk-match3-card">';
     h += '<div class="qc-kicker">' + esc(kicker) + '</div>';
     h += '<h3 class="wk-m3-title">짝 잇기</h3>';
@@ -5429,19 +5477,23 @@ html[data-theme="storybook"] { color-scheme: light; }
     for (i = 0; i < n; i++) h += '<span class="wk-m3-seg' + (i < matchedN ? ' on' : '') + '"></span>';
     h += '</div>';
     h += '<div class="wk-m3-heads"><span>뜻</span><span>음</span><span>한자</span></div>';
+    h += '<div class="wk-m3-wrap">';
+    h += '<svg class="wk-m3-lines back" aria-hidden="true" focusable="false"></svg>';
     h += '<div class="wk-m3-grid n' + n + '" style="grid-template-rows:repeat(' + n + ',minmax(0,auto))">';
     for (i = 0; i < n; i++) {
-      var hi = o.h[i], hp = pairs[hi], hd = !!doneH[hi], hs = sel.h === hi;
-      h += '<button type="button" class="wk-m3-btn h' + (hd ? ' done' : '') + (hs ? ' sel' : '') + (flash && flash.h === hi ? ' bad' : '') + '" data-wk-act="match-tap" data-col="h" data-idx="' + hi + '" data-wk-ch="' + esc(hp.ch) + '" aria-pressed="' + (hs ? 'true' : 'false') + '"' + (hd ? ' disabled' : '') + '>' + esc(hp.hun) + '</button>';
+      var hi = o.h[i], hp = pairs[hi], hk = doneH[hi], hd = hk !== undefined, hs = sel.h === hi;
+      h += '<button type="button" class="wk-m3-btn h' + (hd ? ' done' : '') + (hs ? ' sel' : '') + (flash && flash.h === hi ? ' bad' : '') + '"' + (hd ? wkM3Style(hk) : '') + ' data-wk-act="match-tap" data-col="h" data-idx="' + hi + '" data-wk-ch="' + esc(hp.ch) + '" aria-pressed="' + (hs ? 'true' : 'false') + '"' + (hd ? ' disabled' : '') + '>' + esc(hp.hun) + '</button>';
     }
     for (i = 0; i < n; i++) {
-      var ei = o.e[i], ep = pairs[ei], ed = !!doneE[ei], es = sel.e === ei;
-      h += '<button type="button" class="wk-m3-btn e' + (ed ? ' done' : '') + (es ? ' sel' : '') + (flash && flash.e === ei ? ' bad' : '') + '" data-wk-act="match-tap" data-col="e" data-idx="' + ei + '" data-wk-ch="' + esc(ep.ch) + '" aria-pressed="' + (es ? 'true' : 'false') + '"' + (ed ? ' disabled' : '') + '>' + esc(ep.eum) + '</button>';
+      var ei = o.e[i], ep = pairs[ei], ek = doneE[ei], ed = ek !== undefined, es = sel.e === ei;
+      h += '<button type="button" class="wk-m3-btn e' + (ed ? ' done' : '') + (es ? ' sel' : '') + (flash && flash.e === ei ? ' bad' : '') + '"' + (ed ? wkM3Style(ek) : '') + ' data-wk-act="match-tap" data-col="e" data-idx="' + ei + '" data-wk-ch="' + esc(ep.ch) + '" aria-pressed="' + (es ? 'true' : 'false') + '"' + (ed ? ' disabled' : '') + '>' + esc(ep.eum) + '</button>';
     }
     for (i = 0; i < n; i++) {
-      var ci = o.c[i], cp = pairs[ci], cd = !!doneC[ci], cs = sel.c === ci;
-      h += '<button type="button" class="wk-m3-btn c' + (cd ? ' done' : '') + (cs ? ' sel' : '') + (flash && flash.c === ci ? ' bad' : '') + '" data-wk-act="match-tap" data-col="c" data-idx="' + ci + '" data-wk-ch="' + esc(cp.ch) + '" aria-pressed="' + (cs ? 'true' : 'false') + '"' + (cd ? ' disabled' : '') + '>' + esc(cp.ch) + '</button>';
+      var ci = o.c[i], cp = pairs[ci], ck = doneC[ci], cd = ck !== undefined, cs = sel.c === ci;
+      h += '<button type="button" class="wk-m3-btn c' + (cd ? ' done' : '') + (cs ? ' sel' : '') + (flash && flash.c === ci ? ' bad' : '') + '"' + (cd ? wkM3Style(ck) : '') + ' data-wk-act="match-tap" data-col="c" data-idx="' + ci + '" data-wk-ch="' + esc(cp.ch) + '" aria-pressed="' + (cs ? 'true' : 'false') + '"' + (cd ? ' disabled' : '') + '>' + esc(cp.ch) + '</button>';
     }
+    h += '</div>';
+    h += '<svg class="wk-m3-lines front" aria-hidden="true" focusable="false"></svg>';
     h += '</div>';
     var msg = WK.match.msg || (WK.match.solved ? '짝을 모두 이었어요! 마치기를 눌러요!' : '뜻·음·한자를 하나씩 톡 눌러 이어 보세요!');
     h += '<div class="wk-m3-msg' + (WK.match.msgOk ? ' ok' : '') + '" id="wkMatchMsg" role="status" aria-live="polite">' + esc(msg) + '</div>';
@@ -5454,8 +5506,101 @@ html[data-theme="storybook"] { color-scheme: light; }
     h += '</div></article>';
     return h;
   }
-  /* 예전 낙 잇기 연결선 그리기 — 3열에서는 쓰지 않지만 밖에서 부를 수 있어 빈 함수로 남겨요. */
-  function wkMatchDraw() {}
+  /* ---------- 2027-01-02 v36: 짝 잇기 색깔 연결선 — 뜻 오른쪽 → 음 왼쪽, 음 오른쪽 → 한자 왼쪽 ----------
+     · 짝 하나(= matched 키, 한자 짝 번호)마다 팔레트 색이 하나씩 붙어 선·꼭지점 점·버튼 색이 모두 같아요.
+     · 아직 짝이 안 된 고른 칩 사이에는 주황 점선 미리보기를 그려요(뜻+음, 음+한자, 뜻+한자).
+     · 크기·방향이 바뀌면(resize/orientationchange/ResizeObserver) 다시 그리고, 글꼴·배치가 앉은 다음 프레임에 한 번 더 확인해요. */
+  function wkM3N(v) { return Math.round(v * 10) / 10; }
+  function wkM3Curve(x1, y1, x2, y2, long) {
+    var dx = x2 - x1, k = Math.abs(dx) * (long ? 0.42 : 0.5);
+    if (k < 6) k = 6; if (k > 70) k = 70;
+    return 'M' + wkM3N(x1) + ' ' + wkM3N(y1) + ' C' + wkM3N(x1 + k) + ' ' + wkM3N(y1) + ' ' + wkM3N(x2 - k) + ' ' + wkM3N(y2) + ' ' + wkM3N(x2) + ' ' + wkM3N(y2);
+  }
+  function wkM3Dot(x, y, color) {
+    return '<circle class="wk-m3-dot" cx="' + wkM3N(x) + '" cy="' + wkM3N(y) + '" r="4.6" fill="' + color + '"/>';
+  }
+  function wkM3PrevDot(x, y) {
+    return '<circle class="wk-m3-pdot" cx="' + wkM3N(x) + '" cy="' + wkM3N(y) + '" r="3.6" fill="#F59E0B"/>';
+  }
+  function wkM3Paint() {
+    if (currentScreen !== 'wkday') return;
+    var it = WK.quizItems && WK.quizItems[WK.qi]; if (!it || it.kind !== 'match' || !WK.match) return;
+    var body = document.getElementById('wkDayBody'); if (!body) return;
+    var wrap = body.querySelector('.wk-m3-wrap'); if (!wrap) return;
+    var grid = wrap.querySelector('.wk-m3-grid'); if (!grid) return;
+    var front = wrap.querySelector('.wk-m3-lines.front'), back = wrap.querySelector('.wk-m3-lines.back');
+    if (!front || !back) return;
+    var wr = wrap.getBoundingClientRect(), W = Math.round(wr.width), H = Math.round(wr.height);
+    if (!(W > 0 && H > 0)) return;
+    var cache = {};
+    function bRect(col, idx) {
+      var ck = col + ':' + idx;
+      if (Object.prototype.hasOwnProperty.call(cache, ck)) return cache[ck];
+      var b = grid.querySelector('.wk-m3-btn[data-col="' + col + '"][data-idx="' + idx + '"]');
+      if (!b) { cache[ck] = null; return null; }
+      var r = b.getBoundingClientRect();
+      cache[ck] = { l: r.left - wr.left, r: r.right - wr.left, cy: r.top - wr.top + r.height / 2 };
+      return cache[ck];
+    }
+    function sigR(r) { return r ? (Math.round(r.l) + ',' + Math.round(r.r) + ',' + Math.round(r.cy)) : '-'; }
+    var MK = WK.match.matched || {}, sel = WK.match.sel || {}, k, ri, recs = [];
+    for (k in MK) {
+      if (!Object.prototype.hasOwnProperty.call(MK, k) || !MK[k]) continue;
+      var m = MK[k];
+      recs.push([k, bRect('h', m.h), bRect('e', m.e), bRect('c', m.c)]);
+    }
+    var sh = sel.h != null ? bRect('h', sel.h) : null, se = sel.e != null ? bRect('e', sel.e) : null, sc = sel.c != null ? bRect('c', sel.c) : null;
+    var sig = W + 'x' + H;
+    for (ri = 0; ri < recs.length; ri++) sig += '|' + recs[ri][0] + ':' + sigR(recs[ri][1]) + ';' + sigR(recs[ri][2]) + ';' + sigR(recs[ri][3]);
+    sig += '|s:' + (sel.h == null ? '' : sel.h) + ',' + (sel.e == null ? '' : sel.e) + ',' + (sel.c == null ? '' : sel.c) + ':' + sigR(sh) + ';' + sigR(se) + ';' + sigR(sc);
+    if (wrap.getAttribute('data-m3sig') === sig) return;   /* 같은 배치면 다시 그리지 않아요(들어오는 선 애니메이션이 끊기지 않게) */
+    wrap.setAttribute('data-m3sig', sig);
+    var vb = '0 0 ' + W + ' ' + H;
+    front.setAttribute('viewBox', vb); back.setAttribute('viewBox', vb);
+    var f = '', bk = '', drawn = {}, prevKeys = WK.match.drawn || {};
+    for (ri = 0; ri < recs.length; ri++) {
+      var rk = recs[ri][0], hr = recs[ri][1], er = recs[ri][2], cr = recs[ri][3], col = wkM3Color(rk);
+      drawn[rk] = 1;
+      if (!hr || !er || !cr) continue;
+      var cls = prevKeys[rk] ? '' : ' wk-m3-in';
+      var d1 = wkM3Curve(hr.r, hr.cy, er.l, er.cy), d2 = wkM3Curve(er.r, er.cy, cr.l, cr.cy);
+      f += '<path class="wk-m3-halo' + cls + '" d="' + d1 + '"/><path class="wk-m3-line' + cls + '" d="' + d1 + '" stroke="' + col.c + '"/>';
+      f += '<path class="wk-m3-halo' + cls + '" d="' + d2 + '"/><path class="wk-m3-line' + cls + '" d="' + d2 + '" stroke="' + col.c + '"/>';
+      f += wkM3Dot(hr.r, hr.cy, col.c) + wkM3Dot(er.l, er.cy, col.c) + wkM3Dot(er.r, er.cy, col.c) + wkM3Dot(cr.l, cr.cy, col.c);
+    }
+    WK.match.drawn = drawn;
+    if (sh && se) {
+      var p1 = wkM3Curve(sh.r, sh.cy, se.l, se.cy);
+      f += '<path class="wk-m3-prev-halo" d="' + p1 + '"/><path class="wk-m3-prev" d="' + p1 + '"/>' + wkM3PrevDot(sh.r, sh.cy) + wkM3PrevDot(se.l, se.cy);
+    }
+    if (se && sc) {
+      var p2 = wkM3Curve(se.r, se.cy, sc.l, sc.cy);
+      f += '<path class="wk-m3-prev-halo" d="' + p2 + '"/><path class="wk-m3-prev" d="' + p2 + '"/>' + wkM3PrevDot(se.r, se.cy) + wkM3PrevDot(sc.l, sc.cy);
+    }
+    if (sh && sc && !se) {
+      var p3 = wkM3Curve(sh.r, sh.cy, sc.l, sc.cy, true);   /* 뜻+한자만 고른 경우: 가운데 버튼 뒤로 지나가는 긴 점선 */
+      bk += '<path class="wk-m3-prev-halo" d="' + p3 + '"/><path class="wk-m3-prev" d="' + p3 + '"/>';
+      f += wkM3PrevDot(sh.r, sh.cy) + wkM3PrevDot(sc.l, sc.cy);
+    }
+    front.innerHTML = f;
+    back.innerHTML = bk;
+  }
+  var wkM3Defer = 0;
+  function wkMatchDraw() {
+    wkM3Paint();
+    if (!wkM3Defer) {
+      wkM3Defer = window.requestAnimationFrame(function () { wkM3Defer = 0; wkM3Paint(); });
+    }
+  }
+  function wkM3OnResize() { wkMatchDraw(); }
+  try {
+    window.addEventListener('resize', wkM3OnResize);
+    window.addEventListener('orientationchange', function () { wkM3OnResize(); window.setTimeout(wkM3OnResize, 220); });
+    if (window.ResizeObserver) {
+      var wkM3BodyEl = document.getElementById('wkDayBody');
+      if (wkM3BodyEl) new ResizeObserver(function () { wkMatchDraw(); }).observe(wkM3BodyEl);
+    }
+  } catch (eM3) {}
   function wkQuizHtml(st) {
     if (WK.qi >= WK.quizItems.length) return wkResultHtml();
     var it = WK.quizItems[WK.qi], kicker = wkKicker(st);
