@@ -495,14 +495,25 @@ function updateBgm(){var inPlay=(view==="learn"||view==="quiz");
   if(inPlay&&musicOn){audio();if(!bgmTimer){bgmTick();bgmTimer=setInterval(bgmTick,540);}}
   else if(bgmTimer){clearInterval(bgmTimer);bgmTimer=null;}}
 function duck(on){ducked=on;if(bgmGain&&AC)bgmGain.gain.linearRampToValueAtTime(on?.12:.5,AC.currentTime+.2);}
+
+function pickVoice(lang){
+  var vs=speechSynthesis.getVoices().filter(function(v){return v.lang&&v.lang.toLowerCase().indexOf(lang)===0;});
+  if(!vs.length) return null;
+  var pref=lang==="ko"?["google 한국어","yuna","heami","sunhi","injoon","natural","neural","premium","enhanced"]:["google 日本語","kyoko","otoya","nanami","natural","neural","premium","enhanced"];
+  vs.sort(function(a,b){
+    function score(v){var n=v.name.toLowerCase(),s=0;pref.forEach(function(p,i){if(n.indexOf(p.toLowerCase())>=0)s+=100-i;});if(v.localService)s+=1;return s;}
+    return score(b)-score(a);
+  });
+  return vs[0];
+}
 function speakJa(text){if(!("speechSynthesis" in window))return;speechSynthesis.cancel();duck(true);
-  var u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=.82;
+  var u=new SpeechSynthesisUtterance(text);u.lang="ja-JP";u.rate=.9;u.pitch=1.0;var pv=pickVoice("ja");if(pv)u.voice=pv;
   u.onend=function(){duck(false);};u.onerror=function(){duck(false);};speechSynthesis.speak(u);}
 function speakItem(lv,c){var it=level(lv).items.filter(function(x){return x.c===c;})[0];if(!it)return;
   if(!("speechSynthesis" in window))return;speechSynthesis.cancel();duck(true);
-  var u=new SpeechSynthesisUtterance(it.lv<=2?it.w:it.c);u.lang="ja-JP";u.rate=.8;
+  var u=new SpeechSynthesisUtterance(it.lv<=2?it.w:it.c);u.lang="ja-JP";u.rate=.9;u.pitch=1.0;var pv=pickVoice("ja");if(pv)u.voice=pv;
   var ko=new SpeechSynthesisUtterance(it.lv<=2?(it.ko+", "+it.wko+"라는 뜻의 "+it.w+"에서 만나요. "+it.story):(it.ko+"는 일본어로 "+it.c+"예요."));
-  ko.lang="ko-KR";ko.rate=.95;ko.onend=function(){duck(false);};ko.onerror=function(){duck(false);};
+  ko.lang="ko-KR";ko.rate=.98;ko.pitch=1.0;var pk=pickVoice("ko");if(pk)ko.voice=pk;ko.onend=function(){duck(false);};ko.onerror=function(){duck(false);};
   speechSynthesis.speak(u);speechSynthesis.speak(ko);}
 function toggleSfx(){sfxOn=!sfxOn;render();}
 function toggleMusic(){musicOn=!musicOn;if(musicOn)audio();updateBgm();render();}
