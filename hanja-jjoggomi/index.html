@@ -347,6 +347,75 @@
   @media(prefers-reduced-motion:reduce){
     *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important}
   }
+
+  /* ---------- 가로 화면(태블릿·폰) ---------- */
+  @media(orientation:landscape){
+    .wrap{max-width:1100px;padding:0 14px 20px}
+    .head-in{min-height:46px;padding:4px 14px}
+    .logo{font-size:20px}.logo .lantern{width:32px;height:32px;font-size:17px}
+    .icon-btn,.back-btn{width:38px;height:38px}
+    .hello{margin:10px 2px 10px}.hello b{font-size:19px}
+    .main-btn{height:72px;padding:10px 18px}.main-btn .big-ico{font-size:36px}
+    .main-btn h2{font-size:23px}.main-btn p{font-size:13px}
+    .tiles{margin-top:10px;gap:10px}.tile{padding:10px 8px 9px}.tile .t-ico{font-size:26px}
+    .home-foot{margin-top:10px}
+    h2.screen{font-size:24px;margin:12px 2px 4px}.screen-sub{margin-bottom:10px}
+    .grade-tabs{margin-top:10px}.grade-tab{padding:7px 4px;font-size:17px}
+    .slim-bar{margin-top:8px;padding:6px 10px}
+    .seg{margin:10px 0}.seg button{padding:8px}
+    .day-card{padding:14px}.day-card h3{font-size:25px}
+    .char-chip{width:44px;height:44px;font-size:24px}
+    .day-grid{grid-template-columns:repeat(auto-fill,minmax(118px,1fr))}
+    .step-head{margin-top:10px}.step-dots{margin:8px 0 10px}
+    .step-title{font-size:22px}.step-desc{margin:3px 0 10px;font-size:14px}
+    .flip-grid{grid-template-columns:repeat(3,1fr);gap:10px}
+    .flip{height:min(196px,38vh)}
+    .flip-front .pic{font-size:52px}.flip-back .big-char{font-size:46px}
+    .flip-back .pic-sm{font-size:22px}.flip-back .hun{font-size:18px}
+    .trace-chips{margin-bottom:8px}.trace-chip{width:44px;height:44px;font-size:23px}
+    .trace-board{max-width:min(440px,52vh)}
+    .trace-msg{margin:8px 0 2px;min-height:24px;font-size:16px}
+    .asm-list{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .asm-item{padding:10px 13px;gap:10px}.asm-item .a-pic{font-size:34px;width:44px}
+    .asm-item .a-def{font-size:15px}.asm-item .a-sent{font-size:15.5px}
+    .blank{width:36px;height:36px;font-size:22px;vertical-align:-10px}
+    .chip-bar{margin-top:10px;padding:8px}.chip-bar .cb-label{margin-bottom:5px}
+    .pick-chip{width:48px;height:48px;font-size:26px}
+    .match-col{gap:7px}.match-item{min-height:44px;padding:8px 6px;font-size:15.5px}
+    .match-item.char{font-size:24px;padding:5px 6px}
+    .grade-card{padding:13px 8px}.grade-card .g-num{font-size:25px}
+    .quiz-top{margin-top:10px}.quiz-q{margin-top:8px}
+    .quiz-char-card{padding:12px 10px}.quiz-char-card .q-char{font-size:72px}
+    .quiz-char-card .q-hun{font-size:30px;padding:14px 0}
+    .hint-card{padding:12px 10px}.hint-card .h-pic{font-size:42px}
+    .opts{gap:9px;margin-top:10px}.opt{padding:11px 8px;font-size:18px;min-height:50px}
+    .opt.char-opt{font-size:30px;padding:7px}
+    .feedback{min-height:26px;margin:9px 0 2px;font-size:18px}
+    .stroke-quiz-board{width:min(300px,44vh)}
+    .diary-scene{padding:14px}.diary-scene .scene-pics{font-size:40px}
+    .draw-wrap canvas{height:150px}
+    .finish{padding:18px}.finish .trophy{font-size:56px}.finish h3{font-size:26px}
+    .stamp{width:84px;height:84px;margin-top:10px}
+    .lesson-nav{margin-top:12px}.btn{min-height:44px;padding:10px 20px}
+    .card{padding:14px}
+    .cal .day{font-size:14px}
+    .sticker{padding:12px 6px 10px}.sticker .st-pic{font-size:40px}
+    .empty-box{padding:24px 16px}.empty-box .e-pic{font-size:48px}
+  }
+  @media(orientation:landscape) and (max-height:500px){
+    .hello{margin:6px 2px;font-size:15px}
+    .main-btn{height:60px}.main-btn .big-ico{font-size:30px}.main-btn h2{font-size:20px}
+    .tile{padding:7px 6px}.tile .t-ico{font-size:22px}.home-foot{display:none}
+    .flip{height:34vh}.flip-front .pic{font-size:40px}.flip-back .big-char{font-size:36px}
+    .trace-board{max-width:46vh}
+    .quiz-char-card .q-char{font-size:54px}.quiz-char-card .q-hun{font-size:24px;padding:8px 0}
+    .opt{min-height:42px;padding:8px 6px;font-size:16px}.opt.char-opt{font-size:25px}
+    .match-item{min-height:36px;padding:5px 4px;font-size:14px}
+    .match-item.char{font-size:20px}
+    .day-card{padding:10px}.char-chip{width:38px;height:38px;font-size:21px}
+    .finish .trophy{font-size:42px}.stamp{width:66px;height:66px;font-size:15px}
+    .step-desc{display:none}
+  }
 </style>
 <link rel="manifest" href="manifest.json">
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>

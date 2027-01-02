@@ -103,6 +103,58 @@ h2{margin:4px 0 12px;font-size:clamp(18px,4vw,24px)}
 .listrow{display:flex;justify-content:space-between;gap:8px;padding:10px 2px;border-bottom:1.5px solid var(--line);font-weight:700}
 .center{text-align:center}
 .bigemo{font-size:76px;text-align:center}
+
+  /* ---------- 가로 화면(태블릿·폰) ---------- */
+  @media(orientation:landscape){
+    #wrap{max-width:1100px;padding:6px 14px 24px}
+    header{padding:4px 2px;flex-wrap:nowrap}
+    header h1{font-size:24px}
+    .iconbtn{width:38px;height:38px}
+    .card{padding:12px 14px;margin:9px 0}
+    h2{margin:2px 0 8px;font-size:21px}
+    .seg{margin:7px 0}.seg button{padding:9px 6px;font-size:16px}
+    .grades{grid-template-columns:repeat(6,1fr);gap:9px}
+    .gradebtn{padding:13px 4px;font-size:20px}
+    .tiles{grid-template-columns:repeat(4,1fr);gap:9px;margin-top:10px}
+    .tile{padding:10px 4px}.tile span{font-size:22px;margin-bottom:2px}
+    .bigbtn{padding:12px;margin-top:10px}.ghostbtn{padding:10px;margin-top:8px}
+    .chiprow{margin:7px 0}.chip{padding:7px 13px}
+    .wordcards{grid-template-columns:repeat(3,1fr);gap:9px}
+    .wcard{min-height:118px;padding:11px 6px}
+    .wcard .emo{font-size:40px}.wcard .en{font-size:23px;margin-top:3px}
+    .wcard .ko{font-size:15px}.wcard .ex{font-size:12.5px;margin-top:4px}
+    .fillcard{padding:10px 12px;margin:8px 0}.fillcard .emo{font-size:28px}
+    #chipbar{padding:8px 2px calc(8px + env(safe-area-inset-bottom))}
+    #chipbar button{padding:10px 4px;font-size:17px}
+    .matchcols{gap:10px}.matchcol{gap:6px}
+    .mitem{padding:8px 4px;font-size:16px}
+    #game{flex-direction:row;align-items:stretch;gap:12px}
+    #sky{flex:1.25;height:auto;min-height:min(46vh,340px)}
+    .opts{flex:1;align-content:center;gap:9px}
+    .opt{padding:16px 6px;font-size:19px}
+    #bomb .bemo{font-size:46px}#bomb .bword{font-size:25px;padding:4px 13px}
+    #bomb.boom .bemo{font-size:72px}
+    .flipcard{padding:20px 14px}.flipcard .emo{font-size:52px}.flipcard .en{font-size:32px}
+    .bigemo{font-size:54px}
+    .overlay .box{padding:18px;max-height:92vh;overflow:auto}
+    .overlay .emo{font-size:48px}
+    .cal div{padding:6px 0}
+    .sticker{padding:10px 4px}.sticker .emo{font-size:30px}
+    .listrow{padding:7px 2px}
+  }
+  @media(orientation:landscape) and (max-height:500px){
+    header h1{font-size:20px}
+    .gradebtn{padding:9px 3px;font-size:17px}
+    .tile{padding:7px 3px;font-size:14px}.tile span{font-size:19px}
+    .wcard{min-height:96px;padding:8px 5px}.wcard .emo{font-size:32px}.wcard .en{font-size:20px}
+    .mitem{padding:6px 3px;font-size:14.5px}
+    #sky{min-height:52vh}
+    .opt{padding:12px 5px;font-size:17px}
+    #bomb .bemo{font-size:38px}#bomb .bword{font-size:21px}
+    .flipcard{padding:13px}.flipcard .emo{font-size:40px}.flipcard .en{font-size:26px}
+    .bigemo{font-size:40px}
+    .card{padding:9px 12px}
+  }
 </style>
 </head>
 <body>

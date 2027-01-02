@@ -231,6 +231,69 @@ h2.page{margin:4px 0 6px;font-size:clamp(24px,5.4vw,32px)}
   .bigbtn{min-height:150px;padding:18px 13px}
 }
 @media (max-width:380px){.logo{font-size:20px}.pill{padding:5px 9px;font-size:14px}.iconbtn{width:40px;height:40px}}
+
+  /* ---------- 가로 화면(태블릿·폰) ---------- */
+  @media(orientation:landscape){
+    .wrap{max-width:1100px;padding:8px 14px 20px}
+    header{padding:2px 2px 8px}
+    .logo{font-size:24px}.iconbtn{width:40px;height:40px}
+    .hero{padding:2px 0 10px}.hero h1{font-size:30px}.hero p{margin-top:4px;font-size:15px}
+    .mascot{font-size:40px;line-height:1}
+    .mainbtns{gap:12px}.bigbtn{min-height:96px;padding:14px 16px}
+    .bigbtn .em{font-size:32px}.bigbtn b{font-size:23px}
+    .tiles{margin-top:10px;gap:10px}.tile{padding:10px 6px 9px}.tile .em{font-size:26px;margin-bottom:3px}
+    h2.page{font-size:26px}.sub{margin-bottom:10px}
+    .backbtn{margin-bottom:8px;min-height:40px;padding:6px 14px}
+    .tabs{margin-bottom:8px}.tab{min-height:40px;padding:7px 14px}
+    .slimbar{margin-bottom:10px;padding:6px 12px}
+    .seg{margin-bottom:10px}.seg button{padding:8px}
+    .dayhero{padding:14px}.dayhero .chars{font-size:42px}.dayhero .emrow{font-size:30px;margin:4px 0}
+    .btnrow{margin-top:10px}.btn{min-height:46px;padding:10px 20px}
+    .daygrid{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+    .daycell{padding:9px 8px}
+    .steps{margin:2px 0 10px}.dot{width:32px;height:32px}
+    .steptitle{font-size:24px}.stepsub{margin-bottom:10px}
+    .flipgrid{grid-template-columns:repeat(3,1fr);gap:10px}
+    .flip,.flipin{min-height:min(196px,40vh)}
+    .face{padding:10px 8px}.face .bigem{font-size:48px}
+    .face .ch{font-size:42px}.face .sound{font-size:17px}
+    .face .word{font-size:15.5px}.face .story{font-size:13.5px}
+    .navrow{margin-top:12px}
+    .tracebox{width:min(420px,52vh)}
+    .tracebox.wide{width:min(560px,80vh)}
+    .traceinfo{margin:8px 0 2px;font-size:17px}
+    .strokestrip{margin-bottom:8px}.strokecell{width:56px}.strokecell svg{height:42px}
+    .charstrip{margin-bottom:8px}.charbtn{min-width:46px;min-height:46px;font-size:22px}
+    .tracemsg{min-height:24px;margin-top:5px}
+    .blanklist{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .blankitem{padding:10px 13px;gap:10px}.blankitem .em{font-size:34px}
+    .blankitem .sent{font-size:26px}.blankitem .mean{font-size:14px}
+    .chipbar{margin-top:10px;padding:8px}.chipbar p{margin-bottom:5px}
+    .chip{min-width:50px;height:50px;font-size:24px}
+    .matchcol{gap:8px}.matchbtn{min-height:48px;padding:9px 8px;font-size:20px}
+    .qhead{margin-bottom:8px}
+    .qmain{padding:14px 12px}.qmain .qbig{font-size:52px}.qmain .qem{font-size:48px}
+    .hintbox{flex-basis:200px;padding:12px}.hintbox .em{font-size:40px}
+    .opts{gap:9px;margin-top:10px}.opt{min-height:54px;padding:11px 8px;font-size:23px}
+    .feedback{min-height:25px;margin-top:9px;font-size:18px}
+    .bigresult{font-size:60px}
+    .card{padding:14px}
+    .sticker{padding:12px 8px}.sticker .em{font-size:40px}
+    .modal .box{padding:18px;max-height:92vh;overflow:auto}
+  }
+  @media(orientation:landscape) and (max-height:500px){
+    .hero{padding:0 0 6px}.hero h1{font-size:24px}.mascot{display:none}
+    .bigbtn{min-height:76px;padding:10px 14px}.bigbtn .em{font-size:26px}.bigbtn b{font-size:20px}
+    .tile{padding:7px 4px}.tile .em{font-size:21px}
+    .flip,.flipin{min-height:36vh}.face .bigem{font-size:36px}.face .ch{font-size:32px}
+    .tracebox{width:46vh}.tracebox.wide{width:72vh}
+    .stepsub{display:none}
+    .qmain{padding:9px}.qmain .qbig{font-size:40px}.qmain .qem{font-size:36px}
+    .opt{min-height:44px;padding:8px 6px;font-size:19px}
+    .matchbtn{min-height:38px;padding:6px;font-size:17px}
+    .dayhero{padding:9px}.dayhero .chars{font-size:32px}
+    .bigresult{font-size:44px}
+  }
 </style>
 <link rel="manifest" href="manifest.json">
 <script>if("serviceWorker" in navigator){navigator.serviceWorker.register("sw.js").catch(()=>{})}</script>
