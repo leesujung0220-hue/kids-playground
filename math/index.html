@@ -284,6 +284,8 @@ button.unit-badge:active { transform: translateY(2px); }
 .qprog-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 13px; font-weight: 700; color: var(--muted); margin-bottom: 5px; gap: 8px; }
 .qprog-row b { color: var(--ink); font-family: 'Jua', sans-serif; font-weight: 400; font-size: 16px; }
 .qcard { background: var(--paper); border: 2px solid var(--line); border-radius: 24px; padding: 14px; box-shadow: 0 4px 0 var(--shadow); display: flex; flex-direction: column; gap: 12px; }
+/* 2027-01-02: 세로(portrait)에서는 두 묶음이 투명하게 풀려 예전처럼 위→아래 배치 그대로 (가로에서만 2단으로 펼침) */
+.q-left, .q-right { display: contents; }
 .qcard.review { border-color: var(--orange-b); }
 .q-tagrow { display: flex; gap: 6px; flex-wrap: wrap; }
 .q-tag { font-family: 'Jua', 'Pretendard', sans-serif; font-size: 13px; background: var(--teal-t); color: var(--teal-d); border: 1.5px solid var(--teal-b); border-radius: 999px; padding: 2px 10px; }
@@ -612,6 +614,89 @@ button.unit-badge:active { transform: translateY(2px); }
   .q-prompt { font-size: 19px; }
   .opt.tile { min-height: 128px; }
   .screen { padding-left: 22px; padding-right: 22px; }
+}
+
+/* ============================================================
+   2027-01-02: 태블릿 가로(landscape) 문제 화면 — 2단 배치
+   왼쪽 = 문제 배지·질문·그림 / 오른쪽 = 보기·확인 버튼
+   가로 화면에서 보기가 아래로 짤리지 않도록 높이를 vh에 맞춰 콤팩트하게 줄여요.
+   ============================================================ */
+@media (orientation: landscape) and (min-width: 640px) {
+  .screen { max-width: min(1180px, 100%); padding-top: max(8px, env(safe-area-inset-top)); padding-bottom: max(10px, calc(env(safe-area-inset-bottom) + 8px)); }
+  .screen > * + * { margin-top: 8px; }
+
+  /* 퀴즈 머리(상단바·단계 탭·진행 줄) 슬림 */
+  #screen-quiz .back-btn { width: 42px; height: 42px; flex-basis: 42px; font-size: 18px; }
+  #screen-quiz .tb-title { font-size: 19px; }
+  #screen-quiz .stage-tabs { gap: 5px; }
+  #screen-quiz .stab { min-height: 36px; padding: 3px 4px; }
+  #screen-quiz .stab b { font-size: 12.5px; }
+  #screen-quiz .stab span { font-size: 10.5px; }
+  #screen-quiz .qprog-row { margin-bottom: 3px; }
+  #screen-quiz .qprog-row b { font-size: 15px; }
+  #screen-quiz .prog-bar.sm { height: 7px; }
+
+  /* 문제 카드 2단 */
+  #screen-quiz .qcard { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); align-items: start; gap: 14px; padding: 12px 14px; }
+  #screen-quiz .q-left { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  #screen-quiz .q-right { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  #screen-quiz .q-prompt { font-size: clamp(15.5px, 2.4vh, 18.5px); line-height: 1.45; }
+  #screen-quiz .q-visual { display: flex; justify-content: center; align-items: center; min-width: 0; }
+  #screen-quiz .q-visual .visual-scene { width: 100%; max-width: min(430px, 60vh); }
+  #screen-quiz .q-visual .visual-single { max-width: min(300px, 46vh); }
+  #screen-quiz .q-visual svg.art { max-height: 42vh; height: auto; }
+  #screen-quiz .q-visual .work-pair { max-width: min(440px, 62vh); margin: 0 auto; }
+  #screen-quiz .q-visual .trio-item { max-width: min(104px, 15vh); }
+  #screen-quiz .q-visual .bubble-wrap { max-width: min(460px, 64vh); }
+  #screen-quiz .q-visual .maze { max-width: min(400px, 46vh); }
+  #screen-quiz .q-visual .single-art { max-width: min(130px, 22vh); }
+  #screen-quiz .q-visual .single-art.wide { max-width: min(260px, 42vh); }
+
+  /* 보기 — 그림 보기 5·6개는 3×2, 글 보기는 2줄 격자, 그림·글씨는 vh에 맞춰 작게 */
+  #screen-quiz .opt-grid { gap: 6px; }
+  #screen-quiz .opt-grid.opt-n5, #screen-quiz .opt-grid.opt-n6 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  #screen-quiz .opt-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  #screen-quiz .opt { min-height: 46px; padding: 6px 6px; border-radius: 14px; gap: 2px; }
+  #screen-quiz .opt.tile { min-height: 0; padding: 15px 5px 6px; }
+  #screen-quiz .opt-art { max-width: clamp(40px, 10.5vh, 78px); }
+  #screen-quiz .opt-art.work { max-width: clamp(56px, 15vh, 108px); }
+  #screen-quiz .opt-sym { top: 4px; left: 4px; width: 22px; height: 22px; font-size: 12px; }
+  #screen-quiz .opt-name { font-size: clamp(12px, 1.85vh, 13.5px); line-height: 1.25; }
+  #screen-quiz .opt.text { min-height: 46px; padding: 8px 10px; gap: 8px; }
+  #screen-quiz .ox-btn { min-height: clamp(64px, 17vh, 108px); font-size: clamp(38px, 8vh, 52px); }
+  #screen-quiz .match-wrap { gap: 18px; }
+  #screen-quiz .m-item { min-height: 46px; padding: 5px 6px; }
+  #screen-quiz .mi-art { max-width: clamp(36px, 9vh, 64px); }
+  #screen-quiz .mi-art .art { max-height: clamp(40px, 10vh, 78px); }
+  #screen-quiz .q-actions { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
+  #screen-quiz .q-actions .btn { width: auto; flex: 1 1 160px; min-height: 44px; font-size: 16px; padding: 6px 14px; }
+  #screen-quiz .q-actions .match-help { flex: 1 1 100%; margin: 0; text-align: center; font-size: 11.5px; }
+  #screen-quiz .feedback.ok, #screen-quiz .feedback.no { padding: 6px 10px; }
+  #screen-quiz .feedback b { font-size: 15px; }
+  #screen-quiz .feedback span { font-size: 12.5px; }
+  #screen-quiz .note-toggle { min-height: 38px; font-size: 14px; }
+}
+/* 휴대폰 가로(높이 480 이하)는 머리줄을 더 슬림하게 */
+@media (orientation: landscape) and (min-width: 640px) and (max-height: 480px) {
+  .screen { padding-top: max(4px, env(safe-area-inset-top)); padding-bottom: max(4px, env(safe-area-inset-bottom)); }
+  .screen > * + * { margin-top: 6px; }
+  #screen-quiz .back-btn { width: 34px; height: 34px; flex-basis: 34px; font-size: 16px; }
+  #screen-quiz .tb-title { font-size: 16px; }
+  #screen-quiz .tb-sub { font-size: 11px; }
+  #screen-quiz .score-pill, #screen-quiz .bgm-btn { min-height: 34px; font-size: 12.5px; }
+  #screen-quiz .stab { min-height: 28px; padding: 1px 4px; }
+  #screen-quiz .stab span { display: none; }
+  #screen-quiz .qprog-row b { font-size: 13px; }
+  #screen-quiz .qcard { padding: 8px 10px; gap: 10px; }
+  #screen-quiz .q-left, #screen-quiz .q-right { gap: 6px; }
+  #screen-quiz .q-prompt { font-size: clamp(13px, 4vh, 15.5px); }
+  #screen-quiz .q-visual svg.art { max-height: 28vh; }
+  #screen-quiz .q-visual .visual-scene { max-width: min(430px, 42vh); }
+  #screen-quiz .opt.tile { padding: 12px 4px 4px; }
+  #screen-quiz .opt-art { max-width: clamp(28px, 9.5vh, 46px); }
+  #screen-quiz .opt { min-height: 36px; padding: 4px 5px; border-radius: 12px; }
+  #screen-quiz .opt-sym { top: 3px; left: 3px; width: 19px; height: 19px; font-size: 11px; }
+  #screen-quiz .q-actions .btn { min-height: 34px; font-size: 14px; }
 }
 </style>
 </head>

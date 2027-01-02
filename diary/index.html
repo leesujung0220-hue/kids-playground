@@ -613,13 +613,28 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
 .stroke-input-row { display: flex; gap: 6px; align-items: center; background: #FFF6E0; border: 2px solid #F0CFA0; border-radius: 14px; padding: 7px 8px; }
 .stroke-input { flex: 1; min-width: 0; min-height: 40px; border-radius: 10px; border: 1.5px solid var(--line2); background: var(--paper); padding: 4px 10px; font-family: inherit; font-size: 16px; font-weight: 700; color: #3A2F25; }
 .stroke-input-row .btn.mini { min-height: 40px; font-size: 14px; }
-.stroke-chips { display: flex; gap: 5px; overflow-x: auto; padding: 2px 1px 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; min-height: 46px; }
+.stroke-chips { display: flex; gap: 5px; overflow-x: auto; padding: 2px 1px 4px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; min-height: 56px; }
+/* 2027-01-02: 띄어쓰기(어절) 단위 낱말 묶음 — [난] [오늘] [학교에] [있다] 처럼 낱말끼리 둥근 통에 담고 사이에 ␣ 로 띄어쓰기를 보여 줘요 */
+.stroke-words { display: flex; align-items: center; gap: 3px; padding: 1px 0; }
+.stroke-word { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 3px; padding: 3px; border-radius: 16px; background: #FFF3DD; border: 1.5px solid #F0D6AC; }
+.stroke-word.is-current-word { background: #FFF1DC; border-color: #E67E1F; box-shadow: 0 0 0 2px rgba(230,126,31,.2); }
+.stroke-word.is-done-word { background: #E9F6EC; border-color: #8CC79A; }
+.stroke-space { flex: 0 0 auto; font-size: 14px; font-weight: 800; color: #B39C7C; padding: 0 1px; user-select: none; -webkit-user-select: none; }
+.stroke-wordnow { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; min-height: 26px; padding: 0 2px; font-size: 13px; font-weight: 800; color: #6B5B49; }
+.stroke-wordnow[hidden] { display: none; }
+.swn-count { background: #FFF1DC; border: 1.5px solid #F0CFA0; border-radius: 999px; padding: 1px 9px; font-size: 12px; color: #8A4B10; white-space: nowrap; }
+.swn-count b { font-family: var(--f-head); font-weight: 400; font-size: 14px; }
+.swn-word { font-family: var(--f-head); font-size: 17px; color: #33261B; white-space: nowrap; }
+.swn-syls { display: inline-flex; gap: 3px; }
+.swn-syl { min-width: 21px; text-align: center; font-family: var(--f-head); font-size: 15px; line-height: 1.25; border-radius: 7px; padding: 0 4px; background: var(--paper); border: 1.5px solid var(--line); color: #7A6A57; }
+.swn-syl.is-done { background: #E6F5EB; border-color: #8CC79A; color: #236B43; }
+.swn-syl.is-on { background: #FFE7C2; border-color: #E67E1F; color: #8A4B10; box-shadow: 0 0 0 2px rgba(230,126,31,.22); }
 .stroke-chip { flex: 0 0 auto; min-width: 42px; min-height: 40px; padding: 4px 10px; border-radius: 12px; border: 2px solid var(--line2); background: var(--paper); font-family: var(--f-head); font-size: 20px; line-height: 1; color: #4A3E35; box-shadow: 0 2px 0 var(--shadow); }
 .stroke-chip.is-current { border-color: #E67E1F; background: #FFF1DC; color: #8A4B10; box-shadow: 0 0 0 2px rgba(230,126,31,.28), 0 2px 0 #F2BE86; transform: translateY(-1px); }
 .stroke-chip.is-done { border-color: #7DBB69; background: #E6F5EB; color: #236B43; box-shadow: 0 2px 0 #BFDCC8; }
 .stroke-chip .chip-check { font-size: 13px; margin-right: 1px; }
 .stroke-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-.stroke-canvas-wrap { position: relative; width: min(100%, calc(100dvh - 240px), 430px); aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid #4A3E35; background: #FFFDF7; box-shadow: 0 5px 0 var(--shadow); overflow: hidden; }
+.stroke-canvas-wrap { position: relative; width: min(100%, calc(100dvh - 282px), 430px); aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid #4A3E35; background: #FFFDF7; box-shadow: 0 5px 0 var(--shadow); overflow: hidden; }
 #strokeCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stroke-msg { min-height: 22px; font-size: 14px; font-weight: 800; color: #6B5B49; text-align: center; word-break: keep-all; }
 .stroke-msg.is-good { color: #236B43; }
@@ -1066,7 +1081,8 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
       <input class="stroke-input" id="strokeInput" type="text" inputmode="text" enterkeyhint="done" placeholder="연습할 낱말 (예: 오후에 21층)" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="연습할 낱말">
       <button class="btn primary mini" id="btnStrokeStart" type="button">연습 시작</button>
     </div>
-    <div class="stroke-chips" id="strokeChips" role="group" aria-label="연습할 글자 목록"></div>
+    <div class="stroke-wordnow" id="strokeWordNow" hidden></div>
+    <div class="stroke-chips" id="strokeChips" role="group" aria-label="연습할 낱말 목록"></div>
     <div class="stroke-stage">
       <div class="stroke-canvas-wrap">
         <canvas id="strokeCanvas" width="1000" height="1000" aria-label="획순 따라쓰기 칸"></canvas>

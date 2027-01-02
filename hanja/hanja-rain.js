@@ -2,8 +2,11 @@
   💣 한자 폭탄 게임 — 하늘에서 한자 떨어지기 (한자 놀이터 8급~5급 공용)
   -----------------------------------------------------------------------------
   · 급수 게임 페이지(game-h8/j7/h7/h62/h6/h52/h5.js) 안에 <script src="hanja-rain.js">로 붙어요.
-  · 게임 화면 위에 '💣 폭탄 게임' 버튼을 달고, 지금 고른 범위(10문제·분야·신출·전체·틀린 것만)를
-    그대로 읽어서 그 한자들을 하늘에서 떨어뜨려요.
+  · 2027-01-02 개편: 따로 있던 '💣 폭탄 게임' 버튼을 없애고, 게임 방식의 '한자 보고 맞추기'·'뜻 보고 찾기'를
+    누르면 곧바로 폭탄 게임이 열려요 (폭탄 ON일 때 · 기본 ON). '카드 뒤집기'·'획순 따라쓰기'는 그대로 일반 모드.
+    · 한자 보고 맞추기: 떨어지는 폭탄에 한자(家), 아래 2×2 답 버튼에 뜻·소리(집 가)
+    · 뜻 보고 찾기: 떨어지는 폭탄에 뜻·소리(집 가), 아래 2×2 답 버튼에 큰 한자(家)
+    · 퀴즈 화면과 폭탄 게임 상단에 '💣 폭탄 ON/OFF' + '🐢 12초 / 🐇 8초 / 🚀 5초' 콤팩트 바 (기기가 바뀌어도 유지 · h8_rain_enabled / h8_rain_speed)
   · 첫 시도에 틀리거나, 폭탄이 바닥에 떨어져 펑 터지면 그 한자를 바로 오답(틀린 것만)으로 저장해요.
   · 외부 파일·라이브러리 없이 이 파일 하나로 동작해요(소리는 Web Audio로 직접 만들어요).
 */
@@ -14,6 +17,7 @@
 
   var doc = document;
   var SPEEDS = [12000, 8000, 5000];
+  var SPEED_SEC = { 12000: '12', 8000: '8', 5000: '5' };
   var SPEED_LABEL = { 12000: '🐢 느리게 12초', 8000: '🐇 보통 8초', 5000: '🚀 빠르게 5초' };
 
   /* ---------- 게임 페이지의 전역 값 안전하게 읽기 ---------- */
@@ -72,17 +76,21 @@
     return 'hj7_';
   }
   var PFX = detectPrefix();
-  var SPEED_KEY = PFX + 'rain_speed';
+  var SPEED_KEY = PFX + 'rain_speed';      /* '12' · '8' · '5' (초) — 예전 '12000' 꼴도 그대로 읽어요 */
+  var ENABLED_KEY = PFX + 'rain_enabled';   /* '1'(기본 ON) · '0'(OFF) — 글자 보기·뜻 보기를 누르면 바로 폭탄? */
 
   /* ---------- 스타일 ---------- */
   var CSS = [
-    /* 입장 버튼 */
-    ".hr-entry{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:8px;min-height:50px;margin:0;padding:8px 10px;border:2px solid #FFE08A;border-radius:16px;background:linear-gradient(180deg,#FF9642 0%,#F2482C 100%);color:#FFFBF0;font-family:'Jua','Pretendard',sans-serif;font-size:19px;line-height:1.15;cursor:pointer;box-shadow:0 5px 0 #A3220F,0 10px 20px rgba(0,0,0,.28);position:relative;overflow:hidden;text-align:center;}",
-    ".hr-entry:active{transform:translateY(3px);box-shadow:0 2px 0 #A3220F;}",
-    ".hr-entry .hr-entry-bomb{display:inline-block;font-size:22px;animation:hrEntryBob 1.6s ease-in-out infinite;}",
-    ".hr-entry .hr-entry-sub{font-family:'Pretendard',sans-serif;font-size:12.5px;font-weight:700;opacity:.95;letter-spacing:-.01em;}",
-    "@keyframes hrEntryBob{0%,100%{transform:translateY(0) rotate(-8deg);}50%{transform:translateY(-3px) rotate(8deg);}}",
-    "@media (max-width:359px){.hr-entry{font-size:17px;gap:6px;}.hr-entry .hr-entry-sub{display:none;}}",
+    /* 퀴즈 화면 폭탄 설정 바 — 모드 버튼 바로 아래 한 줄: 💣 폭탄 ON/OFF + 🐢 12초 · 🐇 8초 · 🚀 5초 */
+    ".hr-qbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;background:rgba(0,0,0,.16);border:1.5px solid rgba(255,251,240,.16);border-radius:14px;padding:5px 6px;min-width:0;}",
+    ".hr-qbar.hr-qbar-hide{display:none!important;}",
+    ".hr-toggle{flex:0 0 auto;min-height:34px;padding:0 11px;border-radius:999px;border:2px solid #FFD54F;background:#FFD54F;color:#2A1E00;font-family:'Jua','Pretendard',sans-serif;font-size:14px;line-height:1;cursor:pointer;white-space:nowrap;box-shadow:0 2px 0 #C58A16;}",
+    ".hr-toggle.off{background:transparent;border-color:rgba(255,251,240,.36);color:#FFFBF0;box-shadow:none;}",
+    ".hr-toggle:active{transform:translateY(2px);}",
+    ".hr-qbar .hr-qchip{flex:0 0 auto;min-height:32px;padding:0 9px;border-radius:999px;border:1.5px solid rgba(255,251,240,.3);background:transparent;color:#FFFBF0;font-family:'Jua','Pretendard',sans-serif;font-size:13px;line-height:1;cursor:pointer;white-space:nowrap;}",
+    ".hr-qbar .hr-qchip.active{background:#FFD54F;border-color:#FFF3C4;color:#2A1E00;box-shadow:0 2px 0 #C58A16;}",
+    ".hr-qbar.hr-qbar-off .hr-qchip{opacity:.5;}",
+    ".hr-toggle.hr-toggle-overlay{height:30px;min-height:30px;padding:0 9px;font-size:12.5px;border-width:1.5px;}",
     /* 전체 덮개 */
     "html.hr-lock,body.hr-lock{overflow:hidden!important;}",
     ".hr-overlay{position:fixed;inset:0;z-index:9990;display:flex;flex-direction:column;background:#0C1236;color:#FFFBF0;font-family:'Pretendard','Jua',-apple-system,BlinkMacSystemFont,sans-serif;overflow:hidden;touch-action:manipulation;-webkit-tap-highlight-color:transparent;overscroll-behavior:contain;}",
@@ -100,10 +108,10 @@
     ".hr-pill b{font-weight:400;}",
     ".hr-pill.hr-combo.on{background:linear-gradient(180deg,#FF7A45,#E23B2E);border-color:#FFD08A;color:#FFF;}",
     ".hr-sound{margin-left:auto;flex:0 0 auto;width:36px;height:36px;padding:0;border-radius:999px;border:2px solid rgba(255,251,240,.25);background:rgba(255,251,240,.1);color:#FFFBF0;font-size:16px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;}",
-    ".hr-row2{gap:5px;}",
+    ".hr-row2{gap:5px;flex-wrap:wrap;row-gap:5px;}",
     ".hr-progress{flex:0 0 auto;min-width:42px;font-family:'Jua','Pretendard',sans-serif;font-size:12.5px;line-height:1;color:#BFD0FF;white-space:nowrap;}",
     ".hr-speeds{display:flex;align-items:center;gap:4px;margin-left:auto;min-width:0;}",
-    ".hr-speed{flex:0 0 auto;height:26px;padding:0 7px;border-radius:999px;border:1.5px solid rgba(255,251,240,.22);background:rgba(255,251,240,.07);color:#D7E0FA;font-family:'Jua','Pretendard',sans-serif;font-size:11px;line-height:1;white-space:nowrap;cursor:pointer;}",
+    ".hr-speed{flex:0 0 auto;height:28px;padding:0 8px;border-radius:999px;border:1.5px solid rgba(255,251,240,.22);background:rgba(255,251,240,.07);color:#D7E0FA;font-family:'Jua','Pretendard',sans-serif;font-size:12.5px;line-height:1;white-space:nowrap;cursor:pointer;}",
     ".hr-speed.active{background:#FFD54F;border-color:#FFF3C4;color:#3A2600;box-shadow:0 2px 0 #B07E00;}",
     /* 하늘 */
     ".hr-sky{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:radial-gradient(120% 80% at 82% 0%,rgba(255,170,120,.34) 0%,rgba(255,170,120,0) 55%),linear-gradient(180deg,#070B28 0%,#151C58 34%,#34308A 58%,#6E459B 80%,#C96E86 96%,#E8947A 100%);}",
@@ -126,6 +134,7 @@
     ".hr-bomb-body{position:relative;width:116px;height:116px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 34% 28%,#8088B4 0%,#3B4068 30%,#1D2042 62%,#0A0B1A 100%);box-shadow:inset -8px -10px 16px rgba(0,0,0,.5),inset 4px 5px 8px rgba(255,255,255,.14),0 10px 22px rgba(0,0,0,.42);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:9px;overflow:hidden;}",
     ".hr-bomb-body::before{content:'';position:absolute;left:18px;top:12px;width:26px;height:14px;border-radius:50%;background:rgba(255,255,255,.22);transform:rotate(-28deg);filter:blur(1px);}",
     ".hr-glyph{position:relative;width:70px;height:70px;flex:0 0 auto;border-radius:17px;background:linear-gradient(180deg,#FFFEFA 0%,#FFF1CE 100%);color:#151A2B;font-family:'Noto Serif KR','Nanum Myeongjo','Batang',Georgia,serif;font-weight:900;font-size:48px;line-height:70px;text-align:center;box-shadow:inset 0 -3px 0 #DFD2B8,0 3px 8px rgba(0,0,0,.35);}",
+    ".hr-glyph.hr-glyph-ko{font-family:'Jua','Pretendard',sans-serif;font-weight:400;font-size:23px;line-height:1.08;padding:4px 3px;white-space:normal;word-break:keep-all;display:flex;align-items:center;justify-content:center;letter-spacing:-.02em;}",
     ".hr-face{position:relative;display:flex;align-items:center;justify-content:center;gap:15px;height:14px;margin-top:5px;}",
     ".hr-face i{display:block;width:6px;height:7px;border-radius:50%;background:#FFF4C2;box-shadow:0 0 6px rgba(255,244,194,.75);}",
     ".hr-face u{display:block;width:15px;height:7px;margin-top:-4px;border:2.5px solid #FFF4C2;border-top:none;border-radius:0 0 16px 16px;text-decoration:none;}",
@@ -171,6 +180,7 @@
     ".hr-choice:active{transform:translateY(3px);box-shadow:0 3px 0 var(--tile-edge,#DFD2B8);}",
     ".hr-choice:disabled{cursor:default;}",
     ".hr-choice.hr-dim{opacity:.42;}",
+    ".hr-choice.hr-hanja .hr-choice-txt{font-family:'Noto Serif KR','Nanum Myeongjo','Batang',serif;font-weight:900;font-size:40px;line-height:1;}",
     ".hr-choice.hr-wrong{background:#E53935;color:#FFFFFF;border-color:#FFCDD2;box-shadow:0 5px 0 #8E1B1B;animation:hrWrongShake .32s;}",
     ".hr-choice.hr-correct{background:#1FB45A;color:#FFFFFF;border-color:#EAFFEF;box-shadow:0 0 0 5px rgba(110,255,170,.55),0 6px 0 #0F7A3E;animation:hrCorrectPop .45s ease-out,hrCorrectRing .8s ease-in-out .45s infinite alternate;}",
     "@keyframes hrWrongShake{0%,100%{transform:translateX(0);}20%{transform:translateX(-7px);}40%{transform:translateX(7px);}60%{transform:translateX(-5px);}80%{transform:translateX(4px);}}",
@@ -195,7 +205,40 @@
     ".hr-btn.wrongonly{background:#FFF9E6;color:#8E1B00;border:2px solid #FFB4A8;box-shadow:0 5px 0 #E0A79D;}",
     ".hr-btn.ghost{background:rgba(255,251,240,.12);color:#FFFBF0;border:2px solid rgba(255,251,240,.4);}",
     ".hr-btn:active{transform:translateY(3px);}",
-    ".hr-btn[hidden]{display:none;}"
+    ".hr-btn[hidden]{display:none;}",
+    /* 2027-01-02: 가로(landscape) — 한 화면에 다 담기: 위 상단 바 한 줄 + 아래는 왼쪽 하늘(55% 전높이) | 오른쪽 2×2 답 버튼(45% 가운데 정렬) */
+    "@media (orientation:landscape) and (min-width:600px){",
+    "  .hr-overlay{display:grid;grid-template-columns:minmax(0,55fr) minmax(0,45fr);grid-template-rows:auto minmax(0,1fr);grid-template-areas:'top top' 'sky pad';overflow:hidden;}",
+    "  .hr-top{grid-area:top;flex-direction:row;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 8px 4px;flex-wrap:nowrap;overflow:hidden;}",
+    "  .hr-top .hr-row{display:contents;}",
+    "  .hr-speeds{margin-left:0;gap:3px;flex-wrap:nowrap;}",
+    "  .hr-back{min-height:30px;font-size:13px;padding:0 9px;}",
+    "  .hr-hearts{font-size:15px;}",
+    "  .hr-pill{height:24px;font-size:12px;padding:0 7px;}",
+    "  .hr-sound{width:30px;height:30px;font-size:14px;}",
+    "  .hr-progress{font-size:11.5px;min-width:34px;}",
+    "  .hr-speed{height:24px;font-size:11.5px;padding:0 6px;border-width:1px;}",
+    "  .hr-toggle.hr-toggle-overlay{height:24px;min-height:24px;font-size:11.5px;padding:0 7px;}",
+    "  .hr-sky{grid-area:sky;min-height:0;height:auto;}",
+    "  .hr-pad{grid-area:pad;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:center;gap:clamp(8px,1.8dvh,16px);min-height:0;padding:8px calc(12px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) 10px;border-top:none;border-left:1px solid rgba(255,255,255,.08);}",
+    "  .hr-choice{min-height:clamp(64px,20dvh,150px);font-size:clamp(21px,5.4dvh,40px);border-radius:20px;padding:6px 8px;}",
+    "  .hr-choice.hr-hanja .hr-choice-txt{font-size:clamp(30px,8.5dvh,58px);}",
+    "  .hr-bomb{width:clamp(80px,17dvh,128px);margin-left:calc(clamp(80px,17dvh,128px) / -2);}",
+    "  .hr-bomb-body{width:100%;height:auto;aspect-ratio:1/1;padding-top:9%;}",
+    "  .hr-glyph{width:60%;height:auto;aspect-ratio:1/1;font-size:clamp(30px,8.2dvh,54px);line-height:1;display:flex;align-items:center;justify-content:center;}",
+    "  .hr-glyph.hr-glyph-ko{font-size:clamp(15px,3.6dvh,25px);line-height:1.08;padding:4px 3px;}",
+    "  .hr-boomtxt{font-size:clamp(44px,11dvh,84px);}",
+    "  .hr-summary{gap:6px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));}",
+    "  .hr-sum-emoji{font-size:clamp(32px,7dvh,54px);}",
+    "  .hr-sum-title{font-size:clamp(22px,4.6dvh,30px);}",
+    "  .hr-sum-btns{flex-direction:row;flex-wrap:wrap;justify-content:center;max-width:560px;margin-top:2px;}",
+    "  .hr-sum-btns .hr-btn{flex:1 1 180px;min-height:44px;font-size:16px;}",
+    "  .hr-sum-missed{max-height:22dvh;}",
+    "}",
+    "@media (orientation:landscape) and (min-width:600px) and (max-height:480px){",
+    "  .hr-bomb-cap{transform:scale(.82);transform-origin:bottom center;margin-bottom:-6px;}",
+    "  .hr-choice{min-height:clamp(56px,21dvh,96px);}",
+    "}"
   ].join("\n");
 
   function injectStyle() {
@@ -208,7 +251,7 @@
 
   /* ---------- 화면 뼈대 만들기 ---------- */
   var overlay, skyEl, starsEl, cloudsEl, groundEl, bombEl, fuseEl, sparkEl, glyphEl, fxEl, boomEl, revealEl, calloutEl;
-  var hintBtn, hintBox, padEl, heartsEl, scoreEl, comboEl, comboPill, progEl, soundEl, speedWrapEl;
+  var hintBtn, hintBox, padEl, heartsEl, scoreEl, comboEl, comboPill, progEl, soundEl, speedWrapEl, overlayToggleEl;
   var summaryEl, sumEmojiEl, sumTitleEl, sumStatsEl, sumLabelEl, sumMissedEl, sumAgainBtn, sumWrongBtn, sumBackBtn;
 
   function buildOverlay() {
@@ -230,10 +273,11 @@
       '  </div>',
       '  <div class="hr-row hr-row2">',
       '    <span class="hr-progress" id="hrProgress">1 / 10</span>',
+      '    <button type="button" class="hr-toggle hr-toggle-overlay" id="hrOverlayToggle" aria-pressed="true">💣 폭탄 ON</button>',
       '    <div class="hr-speeds" id="hrSpeeds" role="group" aria-label="떨어지는 속도">',
-      '      <button type="button" class="hr-speed" data-ms="12000">🐢 느리게 12초</button>',
-      '      <button type="button" class="hr-speed" data-ms="8000">🐇 보통 8초</button>',
-      '      <button type="button" class="hr-speed" data-ms="5000">🚀 빠르게 5초</button>',
+      '      <button type="button" class="hr-speed" data-ms="12000" aria-label="느리게 12초">🐢 12초</button>',
+      '      <button type="button" class="hr-speed" data-ms="8000" aria-label="보통 8초">🐇 8초</button>',
+      '      <button type="button" class="hr-speed" data-ms="5000" aria-label="빠르게 5초">🚀 5초</button>',
       '    </div>',
       '  </div>',
       '</div>',
@@ -293,6 +337,7 @@
     progEl = doc.getElementById('hrProgress');
     soundEl = doc.getElementById('hrSound');
     speedWrapEl = doc.getElementById('hrSpeeds');
+    overlayToggleEl = doc.getElementById('hrOverlayToggle');
     summaryEl = doc.getElementById('hrSummary');
     sumEmojiEl = doc.getElementById('hrSumEmoji');
     sumTitleEl = doc.getElementById('hrSumTitle');
@@ -308,6 +353,7 @@
     sumAgainBtn.addEventListener('click', function () { restartRound(); });
     sumWrongBtn.addEventListener('click', function () { retryWrongOnly(); });
     soundEl.addEventListener('click', function () { toggleSound(); });
+    overlayToggleEl.addEventListener('click', function () { setRainEnabled(!rainEnabled()); });
     hintBtn.addEventListener('click', function () { toggleHint(); });
     speedWrapEl.addEventListener('click', function (e) {
       var t = e.target && e.target.closest ? e.target.closest('.hr-speed') : null;
@@ -346,18 +392,84 @@
     }
   }
 
-  function injectEntryButton() {
-    if (doc.getElementById('hrEntryBtn')) return;
-    var modes = doc.querySelector('.modes');
-    if (!modes) return;
-    var btn = doc.createElement('button');
-    btn.type = 'button';
-    btn.id = 'hrEntryBtn';
-    btn.className = 'hr-entry';
-    btn.setAttribute('aria-label', '폭탄 게임 하늘에서 한자 떨어지기');
-    btn.innerHTML = '<span class="hr-entry-bomb" aria-hidden="true">💣</span><span>폭탄 게임</span><span class="hr-entry-sub">하늘에서 한자 떨어지기</span>';
-    btn.addEventListener('click', function (e) { if (e && e.preventDefault) e.preventDefault(); openRain(); });
-    modes.appendChild(btn);
+  /* ---------- 폭탄 ON/OFF + 시간 선택 (퀴즈 화면 콤팩트 바 · 폭탄 게임 상단 바 공통) ---------- */
+  function rainEnabled() {
+    var v = safe(function () { return readLs().getItem(ENABLED_KEY); }, null);
+    return v !== '0';   /* 기본 ON */
+  }
+  function setRainEnabled(on) {
+    safe(function () { readLs().setItem(ENABLED_KEY, on ? '1' : '0'); }, 0);
+    if (!on && S.open) closeRain();   /* 폭탄을 끄면 폭탄 게임을 닫고 조용한 퀴즈로 돌아가요 */
+    syncRainUi();
+  }
+  function isFlashTraceMode() {
+    var act = doc.querySelector('.mode-btn.active');
+    var m = act ? act.getAttribute('data-mode') : '';
+    return m === 'flash' || m === 'trace';
+  }
+  function setTxtSafe(el, txt) { if (el && el.textContent !== txt) el.textContent = txt; }
+  function syncRainUi() {
+    var on = rainEnabled(), spd = readSpeed(), i;
+    if (overlayToggleEl) {
+      setTxtSafe(overlayToggleEl, on ? '💣 폭탄 ON' : '💣 폭탄 OFF');
+      overlayToggleEl.classList.toggle('off', !on);
+      overlayToggleEl.setAttribute('aria-pressed', on ? 'true' : 'false');
+    }
+    if (speedWrapEl) {
+      var bts = speedWrapEl.querySelectorAll('.hr-speed');
+      for (i = 0; i < bts.length; i++) {
+        var onS = Number(bts[i].getAttribute('data-ms')) === spd;
+        bts[i].classList.toggle('active', onS);
+        bts[i].setAttribute('aria-pressed', onS ? 'true' : 'false');
+      }
+    }
+    var bar = doc.getElementById('hrQuizBar');
+    if (bar) {
+      var tg = bar.querySelector('#hrQToggle');
+      if (tg) { setTxtSafe(tg, on ? '💣 폭탄 ON' : '💣 폭탄 OFF'); tg.classList.toggle('off', !on); tg.setAttribute('aria-pressed', on ? 'true' : 'false'); }
+      var cs = bar.querySelectorAll('.hr-qchip');
+      for (i = 0; i < cs.length; i++) {
+        var onC = Number(cs[i].getAttribute('data-ms')) === spd;
+        cs[i].classList.toggle('active', onC);
+        cs[i].setAttribute('aria-pressed', onC ? 'true' : 'false');
+      }
+      bar.classList.toggle('hr-qbar-off', !on);
+      bar.classList.toggle('hr-qbar-hide', isFlashTraceMode());
+    }
+  }
+  /* 2027-01-02: 따로 있던 주황 '💣 폭탄 게임' 버튼은 없애고, 모드 버튼 바로 아래 한 줄 콤팩트 바만 달아요 */
+  function injectQuizBar() {
+    var old = doc.getElementById('hrEntryBtn');
+    if (old && old.parentNode) old.parentNode.removeChild(old);
+    var nav = doc.querySelector('.modes');
+    if (!nav || !nav.parentNode) return;
+    var bar = doc.getElementById('hrQuizBar');
+    if (!bar) {
+      bar = doc.createElement('div');
+      bar.id = 'hrQuizBar';
+      bar.className = 'hr-qbar';
+      bar.setAttribute('role', 'group');
+      bar.setAttribute('aria-label', '폭탄 게임 켜기 끄기와 떨어지는 시간');
+      bar.innerHTML = '<button type="button" class="hr-toggle" id="hrQToggle" aria-pressed="true">💣 폭탄 ON</button>' +
+        '<button type="button" class="hr-qchip" data-ms="12000" aria-label="느리게 12초">🐢 12초</button>' +
+        '<button type="button" class="hr-qchip" data-ms="8000" aria-label="보통 8초">🐇 8초</button>' +
+        '<button type="button" class="hr-qchip" data-ms="5000" aria-label="빠르게 5초">🚀 5초</button>';
+      nav.parentNode.insertBefore(bar, nav.nextSibling);
+      bar.addEventListener('click', function (e) {
+        var t = e.target && e.target.closest ? e.target.closest('button') : null;
+        if (!t) return;
+        if (t.id === 'hrQToggle') setRainEnabled(!rainEnabled());
+        else if (t.classList.contains('hr-qchip')) setSpeed(Number(t.getAttribute('data-ms')));
+      });
+      var mbs = doc.querySelectorAll('.mode-btn');
+      for (var i = 0; i < mbs.length; i++) {
+        (function (b) {
+          if (!window.MutationObserver) return;
+          try { new MutationObserver(function () { syncRainUi(); }).observe(b, { attributes: true, attributeFilter: ['class'] }); } catch (err) {}
+        })(mbs[i]);
+      }
+    }
+    syncRainUi();
   }
 
   /* ---------- 게임 상태 ---------- */
@@ -365,6 +477,7 @@
     open: false, phase: 'idle', items: [], total: 0, q: 0,
     score: 0, combo: 0, maxCombo: 0, hearts: 3,
     missed: [], item: null, opts: [],
+    dir: 'hanjaToKo',   /* hanjaToKo = 폭탄에 한자 · 답은 뜻/소리 | koToHanja = 폭탄에 뜻/소리 · 답은 한자 */
     isWrongRound: false, roundLabel: '',
     fallMs: 12000, elapsed: 0, paused: false, hintOpen: false,
     raf: 0, lastTs: 0, nextTimer: 0,
@@ -428,16 +541,11 @@
 
   /* ---------- 속도 · 소리 ---------- */
   function readSpeed() {
-    var v = Number(safe(function () { return readLs().getItem(SPEED_KEY); }, ''));
-    return SPEEDS.indexOf(v) >= 0 ? v : 12000;
-  }
-  function syncSpeedChips() {
-    var btns = speedWrapEl.querySelectorAll('.hr-speed');
-    for (var i = 0; i < btns.length; i++) {
-      var on = Number(btns[i].getAttribute('data-ms')) === S.fallMs;
-      btns[i].classList.toggle('active', on);
-      btns[i].setAttribute('aria-pressed', on ? 'true' : 'false');
-    }
+    var raw = safe(function () { return readLs().getItem(SPEED_KEY); }, '');
+    var v = Number(raw);
+    if (SPEEDS.indexOf(v) >= 0) return v;   /* 예전 '12000' 꼴도 그대로 읽어요 */
+    if (v === 12 || v === 8 || v === 5) return v * 1000;
+    return 12000;
   }
   function setSpeed(ms) {
     if (SPEEDS.indexOf(ms) < 0) return;
@@ -445,8 +553,8 @@
     S.fallMs = ms;
     S.elapsed = frac * ms;
     S.lastTs = 0;
-    safe(function () { readLs().setItem(SPEED_KEY, String(ms)); }, 0);
-    syncSpeedChips();
+    safe(function () { readLs().setItem(SPEED_KEY, SPEED_SEC[ms] || '12'); }, 0);
+    syncRainUi();
   }
   function toggleSound() {
     var on = soundOnSafe();
@@ -599,15 +707,16 @@
   /* ---------- 문제 진행 ---------- */
   function renderChoices(item) {
     padEl.innerHTML = '';
+    var hanjaAns = (S.dir === 'koToHanja');   /* 뜻 보고 찾기: 답 버튼에 큰 한자 */
     for (var i = 0; i < S.opts.length; i++) {
       (function (opt) {
         var b = doc.createElement('button');
         b.type = 'button';
-        b.className = 'hr-choice';
+        b.className = 'hr-choice' + (hanjaAns ? ' hr-hanja' : '');
         b.setAttribute('data-h', opt.h);
         var sp = doc.createElement('span');
         sp.className = 'hr-choice-txt';
-        sp.textContent = opt.k;
+        sp.textContent = hanjaAns ? opt.h : opt.k;
         b.appendChild(sp);
         b.addEventListener('click', function () { onChoice(b, opt); });
         padEl.appendChild(b);
@@ -640,7 +749,16 @@
     overlay.classList.remove('hr-shake');
     S.opts = makeOptions(item);
     renderChoices(item);
-    glyphEl.textContent = item.h;
+    if (S.dir === 'koToHanja') {
+      /* 뜻 보고 찾기: 폭탄에 뜻·소리(집 가)를 크게 싣고, 답 버튼에는 한자 */
+      glyphEl.classList.add('hr-glyph-ko');
+      glyphEl.style.fontSize = (String(item.k || '').length <= 3 ? '23px' : '19px');
+      glyphEl.textContent = item.k;
+    } else {
+      glyphEl.classList.remove('hr-glyph-ko');
+      glyphEl.style.fontSize = '';
+      glyphEl.textContent = item.h;
+    }
     bombEl.classList.remove('hot');
     bombEl.hidden = false;
     setBurn(1);
@@ -698,7 +816,7 @@
     bombEl.hidden = true;
     burstConfetti(S.geo.x, cy);
     playChime('good');
-    callout('팡! ' + item.k + '! +1' + (S.combo >= 2 ? ' 🔥' + S.combo + '연속' : ''), S.geo.x, cy);
+    callout('팡! ' + item.h + ' ' + item.k + '! +1' + (S.combo >= 2 ? ' 🔥' + S.combo + '연속' : ''), S.geo.x, cy);
     syncTop();
     S.nextTimer = setTimeout(function () { S.nextTimer = 0; S.q++; dropNext(); }, 850);
   }
@@ -718,6 +836,7 @@
     hintBtn.hidden = true;
     markWrong(item);
     playChime('bad');
+    try { if (navigator.vibrate) navigator.vibrate(50); } catch (e) {}
     showReveal(item, 'wrong');
     syncTop();
     S.nextTimer = setTimeout(function () { S.nextTimer = 0; S.q++; dropNext(); }, 1300);
@@ -742,7 +861,7 @@
     });
     markWrong(item);   /* 바닥에 떨어져 펑 터지면 → 오답(틀린 것만) 저장 */
     playChime('boom');
-    try { if (navigator.vibrate) navigator.vibrate([80, 40, 120]); } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate([140, 50, 200, 50, 120]); } catch (e) {}
     boomAt(S.geo.x, cy);
     showReveal(item, 'boom');
     overlay.classList.remove('hr-shake');
@@ -921,7 +1040,8 @@
     hintBox.innerHTML = '';
     var g = doc.createElement('span');
     g.className = 'hr-hb-glyph';
-    g.textContent = item.h;
+    /* 뜻 보고 찾기는 정답 한자를 힌트에 미리 보여 주지 않아요 — 그림·이야기·예시 낱말만 */
+    g.textContent = (S.dir === 'koToHanja') ? '💡' : item.h;
     hintBox.appendChild(g);
     var tx = doc.createElement('span');
     tx.textContent = item.story ? item.story : (item.ex ? '예시 낱말: ' + item.ex : '이 한자를 잘 살펴보세요!');
@@ -1038,14 +1158,16 @@
     hintBox.hidden = true;
     calloutEl.style.opacity = '0';
     S.fallMs = readSpeed();
-    syncSpeedChips();
+    syncRainUi();
     syncTop();
     dropNext();
   }
 
   /* ---------- 열기 / 닫기 ---------- */
-  function openRain() {
+  function openRain(dirMode) {
     if (S.open) return;
+    var m = dirMode || readMode();
+    S.dir = (m === 'koToHanja') ? 'koToHanja' : 'hanjaToKo';
     var pool = buildRoundPool();
     if (!pool.items.length) return;
     S.open = true;
@@ -1071,25 +1193,38 @@
     doc.body.classList.remove('hr-lock');
     refreshStatsSafe();                /* 틀린 것만 (N) 등 퀴즈 화면 숫자를 바로 맞춰요 */
     if (readMode() === 'trace') safe(function () { renderCurrent(); }, 0);
+    syncRainUi();
   }
 
   /* ---------- 시작 ---------- */
   function init() {
     injectStyle();
     buildOverlay();
-    injectEntryButton();
-    if (readSpeed() !== 12000) syncSpeedChips();
+    injectQuizBar();
+    syncRainUi();
+    /* 2027-01-02: '한자 보고 맞추기'·'뜻 보고 찾기'를 누르면 곧바로 폭탄 게임이 열려요 (폭탄 ON일 때).
+       게임 페이지 자체의 클릭 핸들러가 먼저 mode 를 바꾸고 조용한 퀴즈를 그린 뒤, 이 문서 버블 핸들러가 그 위에 폭탄 게임을 엽니다.
+       '카드 뒤집기'·'획순 따라쓰기'는 그대로 일반 모드, 폭탄 OFF면 두 모드 모두 조용한 카드 퀴즈 그대로. */
+    doc.addEventListener('click', function (e) {
+      var b = e.target && e.target.closest ? e.target.closest('.mode-btn[data-mode]') : null;
+      if (!b) return;
+      var m = b.getAttribute('data-mode');
+      if (m !== 'hanjaToKo' && m !== 'koToHanja') { setTimeout(syncRainUi, 0); return; }
+      if (!rainEnabled()) { setTimeout(syncRainUi, 0); return; }
+      openRain(m);
+    }, false);
     window.addEventListener('pagehide', function () { if (S.open) { clearTimers(); } });
     window.addEventListener('resize', function () {
       if (!S.open || S.phase !== 'falling') return;
       S.geo = measureGeo();
       setBombY(curTop());
     });
-    /* 퀴즈 화면을 다시 그려도 버튼이 남아 있게 */
+    /* 퀴즈 화면이 다시 그려져도 콤팩트 바가 남아 있게 (예전 입장 버튼은 바로 치워요) */
     if (window.MutationObserver) {
       try {
         var mo = new MutationObserver(function () {
-          if (!doc.getElementById('hrEntryBtn')) injectEntryButton();
+          if (!doc.getElementById('hrQuizBar') || doc.getElementById('hrEntryBtn')) injectQuizBar();
+          else syncRainUi();
         });
         mo.observe(doc.body, { childList: true, subtree: true });
       } catch (e) {}
@@ -1099,10 +1234,14 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', init);
   else init();
 
-  /* 테스트용 손잡이 (읽기 전용 정보) */
+  /* 테스트용 손잡이 (읽기 전용 정보 + 폭탄 설정) */
   window.__HANJA_RAIN = {
     state: function () { return S; },
     open: openRain,
-    close: closeRain
+    close: closeRain,
+    enabled: rainEnabled,
+    setEnabled: setRainEnabled,
+    speed: readSpeed,
+    setSpeed: setSpeed
   };
 })();

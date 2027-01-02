@@ -253,7 +253,7 @@
       'guidePeek', 'btnPeekToggle', 'peekBody', 'peekScroll', 'guidePeekCanvas',
       'btnRead', 'readStatus', 'readUnsupported', 'readBubble', 'readTextDiv', 'btnReadClear',
       'btnStrokePractice', 'strokeModal', 'btnStrokeClose', 'btnStrokeSound', 'strokeBgm', 'strokeSub', 'strokeInputRow', 'strokeInput', 'btnStrokeStart',
-      'strokeChips', 'strokeCanvas', 'strokeMsg', 'btnStrokeDemo', 'btnStrokeRedo', 'btnStrokePrev', 'btnStrokeNext',
+      'strokeChips', 'strokeWordNow', 'strokeCanvas', 'strokeMsg', 'btnStrokeDemo', 'btnStrokeRedo', 'btnStrokePrev', 'btnStrokeNext',
       'strokeDone', 'strokeStars', 'strokeDoneTitle', 'strokeDoneSub', 'btnStrokeAgain',
       'dhRec', 'dhSearch', 'dhTopics', 'dhScenes', 'stepCards', 'guideLayer', 'btnShowSteps', 'btnTrace',
       'stepDock', 'dockEmpty', 'btnDockPick', 'drawHelper', 'dockBody', 'btnDockToggle', 'drawStage',
@@ -2655,7 +2655,8 @@
   }
 
   /* ---------------- ✍️ 내 일기 글자 획순 연습하기 (읽어보기 결과 → 일기 글자 획순 따라쓰기) ----------------
-     · 글자 뽑기: window.DiaryHangulStrokes.extractChars (한글 음절·숫자만, 공백·문장부호 제외, 중복 제거)
+     · 글자 뽑기: 2027-01-02부터 띄어쓰기(어절) 단위 — window.DiaryHangulStrokes.extractWords 로 낱말을 나누고 낱말 속 글자를 순서대로 연습해요
+       (띄어쓰기도 같이 공부하도록 [난] [오늘] [학교에] [있다] 처럼 낱말 칩 묶음으로 보여 주고, 지금 낱말(낱말 N/M · 글자 강조)을 위에 알려 줘요)
      · 획 좌표: window.DiaryHangulStrokes.strokesFor(글자) → 0~1000 정사각형 상자 안 획 배열
      · 판정: window.DiaryHangulStrokes.validateStroke (실제 경로를 따라 그어야 통과, 콕 찍기는 거부)
      · 펜+손 / 펜만 모드 동일: palmBlocks(ev) 로 펜만 모드에선 손가락·손바닥 터치를 무시해요 */
@@ -2663,7 +2664,7 @@
   const STROKE_INK = '#1E3A8A';      /* 지금 긋는 선: 진한 파랑 잉크 */
   const STROKE_GHOST_MS = 650;        /* 실패한 선이 부드럽게 사라지는 시간 */
   const strokeState = {
-    open: false, chars: [], done: [], idx: 0, strokeIdx: 0,
+    open: false, chars: [], done: [], words: [], idx: 0, strokeIdx: 0,
     ink: null, drawing: false, pointerId: null, demo: null,
     penSeen: false, ghost: null
   };
@@ -2696,10 +2697,11 @@
     strokeState.open = true;
     strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
     strokeState.penSeen = false;   /* S펜이 먼저 나타나면(호버 포함) 그때부터 손바닥 터치만 무시해요 */
-    strokeState.chars = []; strokeState.done = []; strokeState.idx = 0; strokeState.strokeIdx = 0;
+    strokeState.chars = []; strokeState.done = []; strokeState.words = []; strokeState.idx = 0; strokeState.strokeIdx = 0;
     el.strokeModal.hidden = false;
     el.strokeDone.hidden = true;
     el.strokeChips.innerHTML = '';
+    renderStrokeWordNow();
     el.strokeSub.textContent = '일기에 쓴 글자를 획순대로 따라 써 보세요!';
     refreshStrokeSoundBtn();
     strokeBgmPlay();   /* 연습하러 들어오면 실로폰 노래가 반갑게 시작해요 (닫으면 자동 정지) */
@@ -2718,22 +2720,27 @@
   function startStrokeText(text) {
     const D = window.DiaryHangulStrokes;
     if (!D) return;
-    const chars = D.extractChars(text);
-    if (!chars.length) { toast('한글이나 숫자를 넣어 주세요!'); return; }
-    const list = [];
-    for (let i = 0; i < chars.length; i++) {
-      const d = D.strokesFor(chars[i]);
-      if (d && d.strokes && d.strokes.length) list.push({ ch: chars[i], data: d });
+    /* 2027-01-02: 띄어쓰기(어절) 단위로 낱말을 나눠 [난] [오늘] [학교에] [있다] 처럼 묶어요 */
+    const words = (typeof D.extractWords === 'function') ? D.extractWords(text) : [];
+    const list = [], wordList = [];
+    for (let w = 0; w < words.length; w++) {
+      const wd = words[w], from = list.length;
+      for (let j = 0; j < wd.chars.length; j++) {
+        const d = D.strokesFor(wd.chars[j]);
+        if (d && d.strokes && d.strokes.length) list.push({ ch: wd.chars[j], data: d, wi: wordList.length, wj: j, word: wd.word });
+      }
+      if (list.length > from) wordList.push({ word: wd.word, from: from, to: list.length });
     }
-    if (!list.length) { toast('연습할 글자가 없어요.'); return; }
+    if (!list.length) { toast('한글이나 숫자를 넣어 주세요!'); return; }
     showStrokeInput(false);
     stopStrokeDemo();
     strokeState.chars = list;
     strokeState.done = list.map(function () { return false; });
+    strokeState.words = wordList;
     strokeState.idx = 0; strokeState.strokeIdx = 0;
     strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
     el.strokeDone.hidden = true;
-    el.strokeSub.textContent = '일기에서 뽑은 글자 ' + list.length + '개 · 같은 글자는 한 번만!';
+    el.strokeSub.textContent = '일기 낱말 ' + wordList.length + '개 · ' + list.length + '글자 (띄어쓰기 순서대로!)';
     renderStrokeChips();
     setStrokeMsg('노란 획을 따라 손가락으로 그어 보세요!', '');
     renderStrokeCanvas();
@@ -2750,24 +2757,71 @@
     if (el.strokeInputRow) el.strokeInputRow.hidden = true;
   }
 
+  function strokeChipHtml(i) {
+    const c = strokeState.chars[i];
+    const isCur = i === strokeState.idx;
+    const cls = 'stroke-chip' + (strokeState.done[i] ? ' is-done' : '') + (isCur ? ' is-current' : '');
+    return '<button type="button" class="' + cls + '" data-chi="' + i + '" aria-pressed="' + (isCur ? 'true' : 'false') + '" aria-label="' + esc(c.ch) + (strokeState.done[i] ? ' 완료' : '') + '">' +
+      (strokeState.done[i] ? '<span class="chip-check" aria-hidden="true">✅</span>' : '') + esc(c.ch) + '</button>';
+  }
+
+  function strokeWordDone(wd) {
+    if (!wd || wd.to <= wd.from) return false;
+    for (let i = wd.from; i < wd.to; i++) if (!strokeState.done[i]) return false;
+    return true;
+  }
+
   function renderStrokeChips() {
     const box = el.strokeChips;
     if (!box) return;
-    if (!strokeState.chars.length) { box.innerHTML = ''; return; }
+    const words = strokeState.words || [];
+    if (!strokeState.chars.length) { box.innerHTML = ''; renderStrokeWordNow(); return; }
     let h = '';
-    for (let i = 0; i < strokeState.chars.length; i++) {
-      const c = strokeState.chars[i];
-      const isCur = i === strokeState.idx;
-      const cls = 'stroke-chip' + (strokeState.done[i] ? ' is-done' : '') + (isCur ? ' is-current' : '');
-      h += '<button type="button" class="' + cls + '" data-chi="' + i + '" aria-pressed="' + (isCur ? 'true' : 'false') + '" aria-label="' + esc(c.ch) + (strokeState.done[i] ? ' 완료' : '') + '">' +
-        (strokeState.done[i] ? '<span class="chip-check" aria-hidden="true">✅</span>' : '') + esc(c.ch) + '</button>';
+    if (words.length) {
+      h += '<div class="stroke-words">';
+      for (let w = 0; w < words.length; w++) {
+        const wd = words[w];
+        const curW = strokeState.idx >= wd.from && strokeState.idx < wd.to;
+        const doneW = strokeWordDone(wd);
+        if (w) h += '<span class="stroke-space" aria-hidden="true">␣</span>';
+        h += '<span class="stroke-word' + (curW ? ' is-current-word' : '') + (doneW ? ' is-done-word' : '') + '" data-wi="' + w + '" aria-label="낱말 ' + esc(wd.word) + '">';
+        for (let i = wd.from; i < wd.to; i++) h += strokeChipHtml(i);
+        h += '</span>';
+      }
+      h += '</div>';
+    } else {
+      for (let i = 0; i < strokeState.chars.length; i++) h += strokeChipHtml(i);
     }
     box.innerHTML = h;
+    renderStrokeWordNow();
     const cur = box.querySelector('.is-current');
-    if (cur) {
-      const left = cur.offsetLeft - box.clientWidth / 2 + cur.offsetWidth / 2;
-      box.scrollLeft = Math.max(0, left);
+    if (cur && cur.getBoundingClientRect && box.getBoundingClientRect) {
+      const br = box.getBoundingClientRect(), cr = cur.getBoundingClientRect();
+      if (cr.left < br.left + 8 || cr.right > br.right - 8) {
+        box.scrollLeft += (cr.left + cr.width / 2) - (br.left + br.width / 2);
+      }
     }
+  }
+
+  /* 지금 연습하는 낱말 안내 — 예: 낱말 3/4 · ‘학교에’ · 학 교 [에] (지금 글자에 불이 켜져요) */
+  function renderStrokeWordNow() {
+    const box = el.strokeWordNow;
+    if (!box) return;
+    const words = strokeState.words || [];
+    const it = strokeState.chars[strokeState.idx];
+    if (!words.length || !it) { box.hidden = true; box.innerHTML = ''; return; }
+    const wi = (it.wi !== undefined) ? it.wi : 0;
+    const wd = words[wi] || words[0];
+    let h = '<span class="swn-count">낱말 <b>' + (wi + 1) + '</b>/' + words.length + '</span>';
+    h += '<span class="swn-word">‘' + esc(wd.word) + '’</span>';
+    h += '<span class="swn-syls" aria-hidden="true">';
+    for (let i = wd.from; i < wd.to; i++) {
+      const c = strokeState.chars[i];
+      h += '<span class="swn-syl' + (i === strokeState.idx ? ' is-on' : '') + (strokeState.done[i] ? ' is-done' : '') + '">' + esc(c.ch) + '</span>';
+    }
+    h += '</span>';
+    box.innerHTML = h;
+    box.hidden = false;
   }
 
   function nextStrokeIndex(from) {
@@ -2782,7 +2836,8 @@
     strokeState.idx = i; strokeState.strokeIdx = 0;
     strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
     const it = strokeState.chars[i];
-    setStrokeMsg('「' + it.ch + '」 ' + it.data.strokes.length + '획 · 노란 획을 따라 그어 보세요!', '');
+    const where = (strokeState.words && strokeState.words.length && it.word) ? (' · 낱말 ‘' + it.word + '’ ' + (it.wj + 1) + '번째 글자') : '';
+    setStrokeMsg('「' + it.ch + '」 ' + it.data.strokes.length + '획' + where + ' · 노란 획을 따라 그어 보세요!', '');
     renderStrokeChips();
     renderStrokeCanvas();
   }
@@ -2821,7 +2876,9 @@
       h += '<span class="stroke-star" style="left:' + left + '%;top:' + top + '%;animation-delay:' + (i * 0.12).toFixed(2) + 's">' + emo[i] + '</span>';
     }
     el.strokeStars.innerHTML = h;
-    el.strokeDoneTitle.textContent = '🎉 축하해요! 일기 글자 ' + strokeState.chars.length + '개를 모두 다 썼어요!';
+    el.strokeDoneTitle.textContent = (strokeState.words && strokeState.words.length)
+      ? ('🎉 축하해요! 낱말 ' + strokeState.words.length + '개, 글자 ' + strokeState.chars.length + '개를 모두 다 썼어요!')
+      : ('🎉 축하해요! 일기 글자 ' + strokeState.chars.length + '개를 모두 다 썼어요!');
     el.strokeDoneSub.textContent = '획순이 아주 멋져요! ⭐';
     el.strokeDone.hidden = false;
   }
@@ -3276,7 +3333,16 @@
         }
         playCharDoneSound();
         renderStrokeCanvas();
-        setStrokeMsg('🎉 ' + item.ch + ' 완성! 다음 글자로 넘어가요!', 'good');
+        var doneMsg;
+        if (strokeState.words && strokeState.words.length && item.word) {
+          var wdNow = strokeState.words[item.wi];
+          doneMsg = (wdNow && strokeWordDone(wdNow))
+            ? ('🎉 낱말 ‘' + item.word + '’ 완성! 다음 낱말로 넘어가요!')
+            : ('🎉 ‘' + item.ch + '’ 완성! 이어서 낱말 ‘' + item.word + '’의 다음 글자를 써 보세요!');
+        } else {
+          doneMsg = '🎉 ' + item.ch + ' 완성! 다음 글자로 넘어가요!';
+        }
+        setStrokeMsg(doneMsg, 'good');
         const finishedIdx = strokeState.idx;
         setTimeout(function () {
           if (!strokeState.open || strokeState.idx !== finishedIdx) return;

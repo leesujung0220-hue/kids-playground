@@ -474,6 +474,13 @@ html[data-theme="storybook"] .bgm-btn { background: #FFFCF5; border-color: #EBD5
 .viewer { position: fixed; inset: 0; background: var(--bg); z-index: 1000; display: none; flex-direction: column; }
 .viewer.open { display: flex; }
 .viewer-bar { flex: 0 0 auto; display: flex; align-items: center; gap: 8px; min-height: 50px; padding: calc(5px + env(safe-area-inset-top)) 12px 5px; box-sizing: border-box; background: var(--bg); border-bottom: 1px solid rgba(90, 58, 34, 0.14); }
+.viewer-bgm { margin-left: auto; min-height: 36px; padding: 0 11px; font-size: 13px; box-shadow: none; }
+/* 2027-01-02: 가로(landscape)에서는 게임 보기 상단 바를 36px로 슬림하게 — 폭탄 게임이 게임 화면 높이를 더 넓게 써요 */
+@media (orientation: landscape) and (min-width: 600px) {
+  .viewer-bar { min-height: 36px; padding: calc(2px + env(safe-area-inset-top)) 10px 2px; gap: 6px; }
+  .viewer-bar .back-fab { min-height: 30px; padding: 0 11px; font-size: 13.5px; box-shadow: none; }
+  .viewer-bgm { min-height: 30px; padding: 0 10px; font-size: 12.5px; }
+}
 .viewer iframe { flex: 1 1 auto; min-height: 0; width: 100%; height: auto; border: none; display: block; background: var(--bg); }
 .back-fab { flex: 0 0 auto; min-height: 40px; padding: 0 15px; border-radius: 999px; border: 2px solid rgba(255,251,240,0.85); background: rgba(28,32,30,0.82); color: #FFFBF0; font-family: 'Jua', 'Pretendard', sans-serif; font-size: 16px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
 .back-fab:active { transform: scale(0.95); }
@@ -1422,6 +1429,7 @@ html[data-theme="storybook"] { color-scheme: light; }
 <div class="viewer" id="viewer">
   <div class="viewer-bar">
     <button type="button" class="back-fab" id="backHomeBtn">← 홈</button>
+    <button type="button" class="bgm-btn viewer-bgm" id="viewerBgmBtn" data-bgm-btn aria-label="노래 켜기 또는 끄기" aria-pressed="true">🎵 노래 켜짐</button>
   </div>
   <iframe id="gameFrame" title="한자 게임"></iframe>
 </div>
@@ -2092,7 +2100,10 @@ html[data-theme="storybook"] { color-scheme: light; }
      · 홈(home)·급수 목록(grades)·주간 코스 목록(wk)·가이드(wkguide)·출석부(cal)·스티커/점수(stickers)에서는 자동 일시정지.
      · 노래 ON/OFF 토글 상태(hj_bgm_on)는 그대로 유지해요 (끄면 문제 화면에서도 안 나옴). */
   var BGM_STUDY_SCREENS = { quiz: 1, wkday: 1 };
-  function bgmStudyScreen() { return !!BGM_STUDY_SCREENS[currentScreen]; }
+  /* 2027-01-02: 급수 게임(8급~5급 · 카드·폭탄 게임)을 여는 동안에도 문제 풀듯이 같은 노래(hanja-song.mp3)가 계속 나와요.
+     · 허브의 🎵 노래 켜기/끄기(hj_bgm_on)를 그대로 따르고, 게임 보기 상단 바의 🎵 버튼으로도 켜고 끌 수 있어요. */
+  var bgmViewerOpen = false;
+  function bgmStudyScreen() { return !!BGM_STUDY_SCREENS[currentScreen] || bgmViewerOpen; }
   function bgmPause() {
     var a = document.getElementById('bgmAudio'); if (!a) return;
     try { if (!a.paused) a.pause(); } catch (e) {}
@@ -3357,11 +3368,15 @@ html[data-theme="storybook"] { color-scheme: light; }
     gameFrame.srcdoc = srcdocHtml;
     viewer.classList.add('open');
     stageEl.style.display = 'none';
+    bgmViewerOpen = true;
+    bgmApply();   /* 게임 보기(카드 퀴즈·폭탄 게임)에서도 노래가 계속 나와요 */
   }
   function closeGame() {
     viewer.classList.remove('open');
     gameFrame.srcdoc = '';
     stageEl.style.display = '';
+    bgmViewerOpen = false;
+    bgmApply();
     try { syncGameWrongsToBank(); } catch (e) {}
     refreshStars();
     updateWrongBankUi();
@@ -3423,7 +3438,8 @@ html[data-theme="storybook"] { color-scheme: light; }
     solved: false, qWrong: false, wrongPicks: {}, itemWrong: false, firstTry: 0,
     runWrong: [], token: 0, autoTimer: 0, done: false, stars: 0,
     match: { sel: null, matched: {}, wrong: false, solved: false, msg: '' },
-    trace: null
+    trace: null,
+    vocabOrder: null, vocabOrderKey: ''
   };
 
   /* ---------- 글자 정보(훈·음·낱말·문장) ---------- */
@@ -4073,6 +4089,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     WK.done = false; WK.stars = 0; WK.firstTry = 0; WK.runWrong = [];
     WK.vocabChecked = {};
     WK.vocabSolved = {}; WK.vocabActive = ''; WK.vocabMsg = ''; WK.vocabMsgOk = false;
+    WK.vocabOrder = null; WK.vocabOrderKey = '';
     wkStartStep(0);
     showScreen('wkday');
     return true;
@@ -4694,7 +4711,28 @@ html[data-theme="storybook"] { color-scheme: light; }
     }
     return null;
   }
-  /* 오늘의 낱말 카드 목록 — 글자가 번갈아 나오도록 두 글자의 낱말을 번갈아 섞어요. */
+  /* 오늘의 낱말 카드 목록 — 2027-01-02: 글자가 규칙적으로 번갈아 나오지 않도록 Fisher-Yates로 랜덤하게 섞어요.
+     · 조립 화면을 여는 순간 한 번 섞어서 WK.vocabOrder에 기억해 두고, 다 맞출 때까지 그 순서 그대로 보여 줘요 (맞힐 때마다 카드가 이리저리 뛰지 않게).
+     · 두 한자가 꼭 번갈아 나오는 순서(A-B-A-B…)가 나오면 다시 섞어요 — 그래도 번갈아 나오면 가운데 두 낱말을 맞바꿔 확실히 깨요. */
+  function wkVocabDistinct(cards) {
+    var seen = {}, n = 0, i;
+    for (i = 0; i < cards.length; i++) if (!seen[cards[i].ch]) { seen[cards[i].ch] = 1; n++; }
+    return n;
+  }
+  function wkVocabAlternating(cards) {
+    if (cards.length < 3 || wkVocabDistinct(cards) < 2) return false;
+    var i;
+    for (i = 2; i < cards.length; i++) if (cards[i].ch !== cards[i - 2].ch) return false;
+    return true;
+  }
+  function wkVocabShuffleInPlace(a) {
+    var i, j, t;
+    for (i = a.length - 1; i > 0; i--) {
+      j = Math.floor(Math.random() * (i + 1));
+      t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
   function wkVocabCards(st) {
     var out = [], chars = (st && st.chars) || [], per = [], max = 0, k, i;
     for (k = 0; k < chars.length; k++) {
@@ -4714,6 +4752,25 @@ html[data-theme="storybook"] { color-scheme: light; }
       if (list.length > max) max = list.length;
     }
     for (i = 0; i < max; i++) for (k = 0; k < chars.length; k++) if (per[k][i]) out.push(per[k][i]);
+    if (out.length > 1) {
+      var okey = WK.gkey + ':' + WK.day + ':' + WK.stepIdx + ':' + out.length;
+      if (WK.vocabOrder && WK.vocabOrderKey === okey && WK.vocabOrder.length === out.length) {
+        var byKey = {}, ordered = [], oi;
+        for (oi = 0; oi < out.length; oi++) byKey[out[oi].key] = out[oi];
+        for (oi = 0; oi < WK.vocabOrder.length; oi++) if (byKey[WK.vocabOrder[oi]]) ordered.push(byKey[WK.vocabOrder[oi]]);
+        if (ordered.length === out.length) out = ordered;
+      } else {
+        var tries = 0;
+        wkVocabShuffleInPlace(out);
+        while (wkVocabAlternating(out) && tries < 30) { wkVocabShuffleInPlace(out); tries++; }
+        if (wkVocabAlternating(out)) {
+          var mid = Math.floor(out.length / 2), tmp = out[mid]; out[mid] = out[mid - 1]; out[mid - 1] = tmp;
+        }
+        WK.vocabOrder = [];
+        for (k = 0; k < out.length; k++) WK.vocabOrder.push(out[k].key);
+        WK.vocabOrderKey = okey;
+      }
+    }
     return out;
   }
   function wkVocabWordHtml(card, solved) {
@@ -4824,7 +4881,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     if (allDone || !total) {
       h += '<button type="button" class="wk-cta' + (allDone && total ? ' wk-unlocked' : '') + '" id="wkVocabNext" data-wk-act="step-next">' + next + '</button>';
     } else {
-      h += '<button type="button" class="wk-cta wk-locked" id="wkVocabNext" disabled aria-disabled="true">🔒 ' + total + '개 모두 맞추면 열려요 (' + done + '/' + total + ')</button>';
+      h += '<button type="button" class="wk-cta wk-locked" id="wkVocabNext" disabled aria-disabled="true">🔒 남은 낱말 ' + (total - done) + '개를 다 맞춰야 넘어갈 수 있어요 (' + done + '/' + total + ')</button>';
     }
     h += '</article>';
     return h;
@@ -5359,6 +5416,7 @@ html[data-theme="storybook"] { color-scheme: light; }
   on('quizBack', function () { if (quiz.mode === 'wrongbank') showScreen(quiz.backTo || 'home'); else showScreen('home'); });
   on('homeWrongBankBtn', function () { startWrongBank(null, 'home'); });
   on('backHomeBtn', function () { closeGame(); });
+  on('viewerBgmBtn', function () { toggleBgm(); });
   on('calPrevMonth', function () { calStepMonth(-1); });
   on('calNextMonth', function () { calStepMonth(1); });
   on('spCard', function () { popClicked(); });

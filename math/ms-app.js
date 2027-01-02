@@ -996,15 +996,17 @@
       '<span>' + esc(q.label || subLabelText(info)) + '</span></div>' +
       '<span class="prog-bar sm"><i style="width:' + pct + '%"></i></span></div>';
 
+    /* 2027-01-02: 태블릿 가로(landscape)에서 왼쪽(문제 배지·질문·그림) | 오른쪽(보기·확인) 2단으로 펼쳐지도록 두 묶음으로 감싸요.
+       세로(portrait)에서는 CSS(display:contents)로 예전처럼 위→아래로 그대로 이어져요. */
     h += '<article class="qcard' + (quiz.mode === 'review' ? ' review' : '') + (autoQ ? ' auto' : '') + '" id="qCard" data-qid="' + esc(q.id) + '" data-kind="' + esc(q.kind) + '">';
-    h += '<div class="q-tagrow">';
+    h += '<div class="q-left"><div class="q-tagrow">';
     if (!autoQ && quiz.mode === 'review' && info) h += '<span class="q-tag">' + esc(info.stage.no + '단계 ' + subLabelText(info)) + '</span>';
     else if (q.label) h += '<span class="q-tag' + (autoQ ? ' auto' : '') + '">' + esc(q.label) + '</span>';
     h += '<span class="q-tag kind">' + kindName(q) + '</span></div>';
     h += '<p class="q-prompt">' + q.prompt + '</p>';
     if (q.visual) h += '<div class="q-visual">' + q.visual() + '</div>';
-    h += renderBody(q);
-    h += '<div class="feedback" id="feedback" aria-live="polite"></div>';
+    h += '</div>';
+    h += '<div class="q-right">' + renderBody(q) + '<div class="feedback" id="feedback" aria-live="polite"></div></div>';
     h += '</article>';
     $('screen-quiz').innerHTML = h;
     bindQuestion(q);
@@ -1016,7 +1018,7 @@
     if (q.kind === 'choice' || q.kind === 'multi') {
       var allArt = q.opts.every(hasArt);
       if (allArt) {
-        var cols = q.opts.length <= 3 ? ' cols-3' : '';
+        var cols = (q.opts.length <= 3 ? ' cols-3' : '') + ' opt-n' + q.opts.length;
         h += '<div class="opt-grid' + cols + '">';
         q.opts.forEach(function (o, i) { h += optButtonHtml(q, i); });
         h += '</div>';

@@ -181,6 +181,25 @@
     return out;
   }
 
+  /* 2027-01-02: 일기 글을 띄어쓰기(어절) 단위로 나눠요 — 띄어쓰기도 같이 공부할 수 있게.
+     예) "난 오늘 학교에 있다." → [{ word:'난', chars:['난'] }, { word:'오늘', chars:['오','늘'] }, { word:'학교에', chars:['학','교','에'] }, { word:'있다', chars:['있','다'] }]
+     · 띄어쓰기로 토막을 낸 뒤, 토막 안의 한글 음절·숫자만 남기고 문장부호는 버려요.
+     · 순서 그대로, 같은 글자라도 지우지 않아요(띄어쓰기 위치를 그대로 보여 주려고). */
+  function extractWords(text) {
+    var s = String(text || '');
+    var parts = s.split(/[\s\u00a0\u3000]+/), out = [], i, j;
+    for (i = 0; i < parts.length; i++) {
+      var p = parts[i], cs = [];
+      for (j = 0; j < p.length; j++) {
+        var ch = p.charAt(j);
+        if (isHangulSyllable(ch) || (ch >= '0' && ch <= '9')) cs.push(ch);
+      }
+      if (!cs.length) continue;
+      out.push({ word: cs.join(''), chars: cs });
+    }
+    return out;
+  }
+
   /* ---------- 따라쓰기 판정 (v29: 한자 놀이터의 획순 따라쓰기(wkValidateStroke)처럼 쉽고 시원하게!) ----------
      한자 놀이터 검증을 그대로 옮겨 온 기준:
        · 아주 짧은 획(길이 170 미만): 그은 점 중 하나라도 획에서 180 안쪽이면 통과 (방향·시작점 따지지 않음)
@@ -309,6 +328,7 @@
     isHangulSyllable: isHangulSyllable,
     strokesFor: strokesFor,
     extractChars: extractChars,
+    extractWords: extractWords,
     validateStroke: validateStroke,
     validateStrokeDetail: validateStrokeDetail,
     strokeLen: strokeLen
