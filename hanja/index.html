@@ -4666,6 +4666,23 @@ html[data-theme="storybook"] { color-scheme: light; }
       wkVoiceTimer = window.setTimeout(function () { wkVoiceTimer = 0; try { syn.cancel(); syn.speak(u); } catch (e) {} }, 90);
     } catch (e) {}
   }
+  /* 2027-01-02: 🧩 조립에서 낱말을 맞히면(또는 완성한 카드를 다시 누르면) '{낱말}, {뜻}'을 읽어 줘요.
+     · 소리 끔(🔇) 상태면 읽지 않고, 새로 읽을 때는 앞의 읽기를 cancel()로 끊어 겹치지 않게 해요. */
+  function wkVocabSpeakWord(w, m) {
+    try {
+      if (wkVoiceTimer) { window.clearTimeout(wkVoiceTimer); wkVoiceTimer = 0; }
+      var syn = window.speechSynthesis, Utt = window.SpeechSynthesisUtterance;
+      if (!syn) return;
+      if (!soundOn()) { try { syn.cancel(); } catch (e0) {} return; }
+      if (typeof Utt !== 'function') return;
+      try { syn.cancel(); } catch (e) {}
+      var word = String(w || ''), mean = String(m || '').replace(/[‘’']/g, '');
+      var text = mean ? (word + ', ' + mean) : word;
+      var u = new Utt(text);
+      u.lang = 'ko-KR'; u.rate = 0.86; u.pitch = 1.08;
+      wkVoiceTimer = window.setTimeout(function () { wkVoiceTimer = 0; try { syn.cancel(); syn.speak(u); } catch (e) {} }, 90);
+    } catch (e) {}
+  }
   /* ---------- 3/4 🧩 빈칸에 한자 쏙! 조립 (2027-01-01 v18 개편) ----------
      · 낱말에서 오늘 배우는 한자(음) 자리를 빈칸 [ ? ]으로 가려 두고,
        오늘의 한자 칩을 톡 눌러 빈칸을 채우는 미니게임이에요. (8급~5급 모든 급수 공통)
@@ -4816,7 +4833,7 @@ html[data-theme="storybook"] { color-scheme: light; }
       WK.vocabMsgOk = true;
       playRandomSound();
       renderWkDay();
-      wkVocabSpeak(active.w, active.ex || active.mean);
+      wkVocabSpeakWord(active.w, active.mean);
       var nx = document.querySelector('.wk-vg-card.active');
       try { if (nx && nx.scrollIntoView) nx.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } catch (e) {}
     } else {
@@ -4832,8 +4849,8 @@ html[data-theme="storybook"] { color-scheme: light; }
   }
   function wkVocabCardTap(el) {
     if (!el || !el.getAttribute) return;
-    var key = el.getAttribute('data-vkey') || '', w = el.getAttribute('data-vw') || '', ex = el.getAttribute('data-vex') || '', vm = el.getAttribute('data-vm') || '';
-    if (el.classList && el.classList.contains('solved')) { wkVocabSpeak(w, ex || vm); return; }
+    var key = el.getAttribute('data-vkey') || '', w = el.getAttribute('data-vw') || '', vm = el.getAttribute('data-vm') || '';
+    if (el.classList && el.classList.contains('solved')) { wkVocabSpeakWord(w, vm); return; }
     if (WK.vocabActive !== key) {
       WK.vocabActive = key; WK.vocabMsg = ''; WK.vocabMsgOk = false;
       renderWkDay();
@@ -5558,7 +5575,7 @@ html[data-theme="storybook"] { color-scheme: light; }
     wkBuildStory: wkBuildStory, wkBuildLearnQuiz: wkBuildLearnQuiz, wkBuildTestItems: wkBuildTestItems,
     wkDaysFor: function (gkey) { var out = [], g = WK_G_BY_KEY[gkey], i; if (!g) return out; for (i = 1; i <= g.days; i++) out.push(WK_DAY_BY_KEY[gkey + ':' + i]); return out; },
     setStoryTheme: setStoryTheme, bgmOn: bgmOn, toggleBgm: toggleBgm, bgmApply: bgmApply, bgmStudyScreen: bgmStudyScreen,
-    wkVocabSpeak: wkVocabSpeak, WK_VOCAB_FUN: WK_VOCAB_FUN, wkVocabEmoji: wkVocabEmoji, wkSpeak: wkSpeak, wkOriginFlip: wkOriginFlip,
+    wkVocabSpeak: wkVocabSpeak, wkVocabSpeakWord: wkVocabSpeakWord, WK_VOCAB_FUN: WK_VOCAB_FUN, wkVocabEmoji: wkVocabEmoji, wkSpeak: wkSpeak, wkOriginFlip: wkOriginFlip,
     WK_VOICE_MAP: WK_VOICE_MAP, W7: (window.HJ_WEEK7 || null), WJ7: (window.HJ_WEEK_J7 || null), WH62: (window.HJ_WEEK_H62 || null), wkVoiceStop: wkVoiceStop, wkVoiceTts: wkVoiceTts,
     wkVocabHtml: wkVocabHtml, wkVocabCountUpdate: wkVocabCountUpdate, wkVocabCards: wkVocabCards, wkVocabChip: wkVocabChip, wkVocabCardTap: wkVocabCardTap, wkVocabVars: wkVocabVars, wkVocabWordHtml: wkVocabWordHtml, wkStartStep: wkStartStep, renderWkDay: renderWkDay, wkOriginHtml: wkOriginHtml
   };
