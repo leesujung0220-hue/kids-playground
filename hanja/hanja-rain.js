@@ -4,6 +4,8 @@
   · 급수 게임 페이지(game-h8/j7/h7/h62/h6/h52/h5.js) 안에 <script src="hanja-rain.js">로 붙어요.
   · 2027-01-02 개편: 따로 있던 '💣 폭탄 게임' 버튼을 없애고, 게임 방식의 '한자 보고 맞추기'·'뜻 보고 찾기'를
     누르면 곧바로 폭탄 게임이 열려요 (폭탄 ON일 때 · 기본 ON). '카드 뒤집기'·'획순 따라쓰기'는 그대로 일반 모드.
+  · 2027-01-02 v33: 급수 게임(8급~5급)에 들어오자마자 폭탄 ON이고 지금 모드가 '한자 보고 맞추기' 또는 '뜻 보고 찾기'면
+    폭탄 게임을 바로 열어요(입장할 때 한 번만 · '← 돌아가기'로 닫은 뒤에는 저절로 다시 열리지 않음).
     · 한자 보고 맞추기: 떨어지는 폭탄에 한자(家), 아래 2×2 답 버튼에 뜻·소리(집 가)
     · 뜻 보고 찾기: 떨어지는 폭탄에 뜻·소리(집 가), 아래 2×2 답 버튼에 큰 한자(家)
     · 퀴즈 화면과 폭탄 게임 상단에 '💣 폭탄 ON/OFF' + '🐢 12초 / 🐇 8초 / 🚀 5초' 콤팩트 바 (기기가 바뀌어도 유지 · h8_rain_enabled / h8_rain_speed)
@@ -1196,6 +1198,23 @@
     syncRainUi();
   }
 
+  /* ---------- 입장하자마자 바로 열기 (2027-01-02) ---------- */
+  function isQuizRainMode(m) { return m === 'hanjaToKo' || m === 'koToHanja'; }
+  function activeQuizMode() {
+    var m = readMode();
+    if (isQuizRainMode(m)) return m;
+    var act = safe(function () { return doc.querySelector('.mode-btn.active'); }, null);
+    var dm = act ? (act.getAttribute('data-mode') || '') : '';
+    return isQuizRainMode(dm) ? dm : '';
+  }
+  function autoOpenOnEntry() {
+    if (S.open) return;
+    if (!rainEnabled()) return;
+    var m = activeQuizMode();
+    if (!m) return;
+    openRain(m);
+  }
+
   /* ---------- 시작 ---------- */
   function init() {
     injectStyle();
@@ -1213,6 +1232,9 @@
       if (!rainEnabled()) { setTimeout(syncRainUi, 0); return; }
       openRain(m);
     }, false);
+    /* 2027-01-02 v33: 급수 게임에 들어오자마자(폭탄 ON · 한자 보고 맞추기/뜻 보고 찾기) 폭탄 화면을 바로 열어요.
+       입장할 때 한 번만 저절로 열고, '← 돌아가기'로 닫은 뒤에는 다시 열리지 않아요. */
+    setTimeout(autoOpenOnEntry, 60);
     window.addEventListener('pagehide', function () { if (S.open) { clearTimers(); } });
     window.addEventListener('resize', function () {
       if (!S.open || S.phase !== 'falling') return;

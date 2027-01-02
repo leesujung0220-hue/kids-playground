@@ -634,13 +634,17 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
 .stroke-chip.is-done { border-color: #7DBB69; background: #E6F5EB; color: #236B43; box-shadow: 0 2px 0 #BFDCC8; }
 .stroke-chip .chip-check { font-size: 13px; margin-right: 1px; }
 .stroke-stage { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; }
-.stroke-canvas-wrap { position: relative; width: min(100%, calc(100dvh - 282px), 430px); aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid #4A3E35; background: #FFFDF7; box-shadow: 0 5px 0 var(--shadow); overflow: hidden; }
+/* 2027-01-02: 한 낱말(어절)의 모든 글자를 한 화면에 나란히 — 오늘=[오][늘], 학교에=[학][교][에]. 칸 수·줄 수에 맞춰 JS가 aspect-ratio·max-width를 바꿔요 */
+.stroke-canvas-wrap { position: relative; width: 100%; max-width: 430px; aspect-ratio: 1 / 1; border-radius: 18px; border: 2px solid #4A3E35; background: #FFFDF7; box-shadow: 0 5px 0 var(--shadow); overflow: hidden; }
 #strokeCanvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .stroke-msg { min-height: 22px; font-size: 14px; font-weight: 800; color: #6B5B49; text-align: center; word-break: keep-all; }
 .stroke-msg.is-good { color: #236B43; }
 .stroke-msg.is-bad { color: #B8432D; }
 .stroke-actions { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 5px; }
 .stroke-actions .stroke-btn { min-height: 44px; padding: 4px 4px; font-size: clamp(11.5px, 3.3vw, 14.5px); border-radius: 12px; white-space: nowrap; }
+/* 낱말을 다 쓰면 '다음 낱말 →' 버튼이 살짝 반짝여요 */
+.stroke-actions .stroke-btn.is-next-glow { animation: strokeNextGlow .85s ease-in-out infinite alternate; }
+@keyframes strokeNextGlow { from { box-shadow: 0 0 0 0 rgba(255,196,90,0), 0 4px 0 rgba(120,50,20,.45); } to { box-shadow: 0 0 0 5px rgba(255,196,90,.65), 0 4px 0 rgba(120,50,20,.45); } }
 .stroke-done { position: absolute; inset: 0; z-index: 2; background: rgba(255,250,238,.95); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; text-align: center; padding: 20px; border-radius: 20px; }
 .stroke-stars { position: relative; width: 100%; height: 110px; pointer-events: none; }
 .stroke-star { position: absolute; font-size: 32px; line-height: 1; animation: starPop 1.1s ease-in-out infinite alternate; }
@@ -1085,15 +1089,15 @@ html.ht-tools-hidden .hand-tools, html.ht-tools-hidden .tools-cover { display: n
     <div class="stroke-chips" id="strokeChips" role="group" aria-label="연습할 낱말 목록"></div>
     <div class="stroke-stage">
       <div class="stroke-canvas-wrap">
-        <canvas id="strokeCanvas" width="1000" height="1000" aria-label="획순 따라쓰기 칸"></canvas>
+        <canvas id="strokeCanvas" width="1000" height="1000" aria-label="낱말 획순 따라쓰기 칸"></canvas>
       </div>
       <div class="stroke-msg" id="strokeMsg" role="status" aria-live="polite">노란 점선을 따라 손가락으로 그어 보세요!</div>
     </div>
     <div class="stroke-actions">
       <button class="btn soft stroke-btn" id="btnStrokeDemo" type="button">👀 시범 보기</button>
       <button class="btn soft stroke-btn" id="btnStrokeRedo" type="button">↺ 다시 쓰기</button>
-      <button class="btn soft stroke-btn" id="btnStrokePrev" type="button">← 이전</button>
-      <button class="btn primary stroke-btn" id="btnStrokeNext" type="button">다음 글자 →</button>
+      <button class="btn soft stroke-btn" id="btnStrokePrev" type="button">← 이전 낱말</button>
+      <button class="btn primary stroke-btn" id="btnStrokeNext" type="button">다음 낱말 →</button>
     </div>
     <div class="stroke-done" id="strokeDone" hidden>
       <div class="stroke-stars" id="strokeStars" aria-hidden="true"></div>

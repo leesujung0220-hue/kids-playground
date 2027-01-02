@@ -2657,6 +2657,8 @@
   /* ---------------- ✍️ 내 일기 글자 획순 연습하기 (읽어보기 결과 → 일기 글자 획순 따라쓰기) ----------------
      · 글자 뽑기: 2027-01-02부터 띄어쓰기(어절) 단위 — window.DiaryHangulStrokes.extractWords 로 낱말을 나누고 낱말 속 글자를 순서대로 연습해요
        (띄어쓰기도 같이 공부하도록 [난] [오늘] [학교에] [있다] 처럼 낱말 칩 묶음으로 보여 주고, 지금 낱말(낱말 N/M · 글자 강조)을 위에 알려 줘요)
+     · 2027-01-02 v33: 한 낱말(어절)의 모든 글자를 한 연습장 화면에 나란히 보여 줘요 — 오늘=[오][늘], 학교에=[학][교][에] · 4글자는 2×2 · 5글자 이상은 3칸씩 여러 줄
+       (지금 글자 칸은 노란 획+번호 · 마친 칸은 진한 먹색+초록 체크 · 아직 칸은 연한 회색 획 · 낱말을 다 쓰면 '🎉 ‘오늘’ 완성!' 후 다음 낱말 →)
      · 획 좌표: window.DiaryHangulStrokes.strokesFor(글자) → 0~1000 정사각형 상자 안 획 배열
      · 판정: window.DiaryHangulStrokes.validateStroke (실제 경로를 따라 그어야 통과, 콕 찍기는 거부)
      · 펜+손 / 펜만 모드 동일: palmBlocks(ev) 로 펜만 모드에선 손가락·손바닥 터치를 무시해요 */
@@ -2734,6 +2736,8 @@
     if (!list.length) { toast('한글이나 숫자를 넣어 주세요!'); return; }
     showStrokeInput(false);
     stopStrokeDemo();
+    stopStrokeGhost();
+    clearNextWordGlow();
     strokeState.chars = list;
     strokeState.done = list.map(function () { return false; });
     strokeState.words = wordList;
@@ -2749,6 +2753,7 @@
   function closeStrokePractice() {
     stopStrokeDemo();
     stopStrokeGhost();
+    clearNextWordGlow();
     strokeBgmPause();   /* 모달을 닫으면 실로폰 노래도 바로 멈춰요 */
     strokeState.open = false;
     strokeState.drawing = false; strokeState.pointerId = null; strokeState.ink = null;
@@ -2769,6 +2774,38 @@
     if (!wd || wd.to <= wd.from) return false;
     for (let i = wd.from; i < wd.to; i++) if (!strokeState.done[i]) return false;
     return true;
+  }
+
+  /* 2027-01-02: 한 낱말(어절)의 모든 글자를 한 연습장 화면에 나란히 보여 줘요 — 오늘=[오][늘], 학교에=[학][교][에]
+     · 3글자까지는 한 줄, 4글자는 2×2, 5글자 이상은 한 줄 3칸씩 여러 줄로 줄바꿈해요(390px 폰에서도 넘침 없음)
+     · 지금 글자 칸은 노란 획+번호로 반짝이고, 마친 글자 칸은 진한 먹색+초록 체크, 아직 안 쓴 칸은 연한 회색 획이에요 */
+  function strokeWordIndexAt(i) {
+    const it = strokeState.chars[i];
+    return (it && it.wi !== undefined && it.wi !== null) ? it.wi : -1;
+  }
+  function strokeCurrentWord() {
+    const words = strokeState.words || [];
+    const wi = strokeWordIndexAt(strokeState.idx);
+    if (wi < 0 || !words[wi]) return null;
+    return { wi: wi, wd: words[wi] };
+  }
+  function strokeLayout() {
+    const words = strokeState.words || [];
+    const it = strokeState.chars[strokeState.idx];
+    if (!it || !words.length) return { cols: 1, rows: 1, n: 1, from: 0, to: 1, wordIdx: -1, k: 0, col: 0, row: 0 };
+    const wi = (it.wi !== undefined && it.wi !== null) ? it.wi : 0;
+    const wd = words[wi];
+    if (!wd) return { cols: 1, rows: 1, n: 1, from: 0, to: 1, wordIdx: -1, k: 0, col: 0, row: 0 };
+    const n = Math.max(1, wd.to - wd.from);
+    let cols, rows;
+    if (n <= 3) { cols = n; rows = 1; }
+    else if (n === 4) { cols = 2; rows = 2; }
+    else { cols = 3; rows = Math.ceil(n / 3); }
+    const k = Math.max(0, Math.min(n - 1, strokeState.idx - wd.from));
+    return { cols: cols, rows: rows, n: n, from: wd.from, to: wd.to, wordIdx: wi, k: k, col: k % cols, row: Math.floor(k / cols) };
+  }
+  function clearNextWordGlow() {
+    if (el.btnStrokeNext) el.btnStrokeNext.classList.remove('is-next-glow');
   }
 
   function renderStrokeChips() {
@@ -2833,6 +2870,8 @@
   function gotoStrokeChar(i) {
     if (!strokeState.chars.length || i < 0 || i >= strokeState.chars.length) return;
     stopStrokeDemo();
+    stopStrokeGhost();
+    clearNextWordGlow();
     strokeState.idx = i; strokeState.strokeIdx = 0;
     strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
     const it = strokeState.chars[i];
@@ -2842,22 +2881,53 @@
     renderStrokeCanvas();
   }
 
+  /* 낱말(어절) 단위 이동 — ← 이전 낱말 · 다음 낱말 → */
+  function gotoStrokeWord(wi) {
+    const words = strokeState.words || [];
+    if (!strokeState.chars.length || !words.length) return;
+    if (wi < 0 || wi >= words.length) return;
+    const wd = words[wi];
+    if (!wd || wd.from >= strokeState.chars.length) return;
+    stopStrokeDemo();
+    stopStrokeGhost();
+    clearNextWordGlow();
+    strokeState.idx = wd.from; strokeState.strokeIdx = 0;
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    const it = strokeState.chars[strokeState.idx];
+    setStrokeMsg('낱말 ‘' + wd.word + '’ · 「' + it.ch + '」 ' + it.data.strokes.length + '획부터 차례대로 써 보세요!', '');
+    renderStrokeChips();
+    renderStrokeCanvas();
+  }
+
+  /* ↺ 다시 쓰기 — 지금 낱말(어절)을 처음부터 다시 */
   function redoStrokeChar() {
     if (!strokeState.chars.length) return;
     stopStrokeDemo();
-    strokeState.strokeIdx = 0; strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
-    if (strokeState.done[strokeState.idx]) {
-      strokeState.done[strokeState.idx] = false;
-      renderStrokeChips();
+    stopStrokeGhost();
+    clearNextWordGlow();
+    strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
+    const cur = strokeCurrentWord();
+    if (cur) {
+      const wd = cur.wd;
+      for (let i = wd.from; i < wd.to; i++) strokeState.done[i] = false;
+      strokeState.idx = wd.from; strokeState.strokeIdx = 0;
+      el.strokeDone.hidden = true;
+      setStrokeMsg('낱말 ‘' + wd.word + '’을 처음부터 다시 써 볼까요? 노란 획을 따라 그어 보세요!', '');
+    } else {
+      strokeState.strokeIdx = 0;
+      if (strokeState.done[strokeState.idx]) strokeState.done[strokeState.idx] = false;
+      el.strokeDone.hidden = true;
+      setStrokeMsg('처음부터 다시 써 볼까요? 노란 획을 따라 그어 보세요!', '');
     }
-    el.strokeDone.hidden = true;
-    setStrokeMsg('처음부터 다시 써 볼까요? 노란 획을 따라 그어 보세요!', '');
+    renderStrokeChips();
     renderStrokeCanvas();
   }
 
   function restartStrokePractice() {
     if (!strokeState.chars.length) return;
     stopStrokeDemo();
+    stopStrokeGhost();
+    clearNextWordGlow();
     strokeState.done = strokeState.chars.map(function () { return false; });
     strokeState.idx = 0; strokeState.strokeIdx = 0;
     strokeState.ink = null; strokeState.drawing = false; strokeState.pointerId = null;
@@ -2883,9 +2953,18 @@
     el.strokeDone.hidden = false;
   }
 
-  /* ----- 연습장 캔버스 그리기 ----- */
-  function strokePaper(x) {
-    x.fillStyle = '#FFFDF7';
+  /* ----- 연습장 캔버스 그리기 (2027-01-02: 한 낱말의 모든 글자 칸을 한 화면에) ----- */
+  function strokeRoundRect(x, rx, ry, rw, rh, r) {
+    x.beginPath();
+    x.moveTo(rx + r, ry);
+    x.arcTo(rx + rw, ry, rx + rw, ry + rh, r);
+    x.arcTo(rx + rw, ry + rh, rx, ry + rh, r);
+    x.arcTo(rx, ry + rh, rx, ry, r);
+    x.arcTo(rx, ry, rx + rw, ry, r);
+    x.closePath();
+  }
+  function strokeCellPaper(x, bg) {
+    x.fillStyle = bg || '#FFFDF7';
     x.fillRect(0, 0, SC_SIZE, SC_SIZE);
     x.save();
     /* 십자 보조선 (가운데 세로·가로, 아주 연하게) */
@@ -2895,6 +2974,11 @@
     x.moveTo(0, 500); x.lineTo(SC_SIZE, 500);
     x.stroke();
     x.restore();
+  }
+  /* 칸이 작을수록 획·번호를 조금 더 굵게 그려서 폰 화면에서도 또렷하게 보여요 */
+  function strokeCellScale(L) {
+    const c = (L && L.cols) || 1;
+    return c <= 1 ? 1 : (c === 2 ? 1.5 : 2.0);
   }
 
   function drawStrokeShape(x, pts, width, color, dash) {
@@ -2915,8 +2999,10 @@
   }
 
   /* 획 번호 동그라미는 캔버스에 그려요 — 별도 DOM·터치 영역이 없어 터치를 절대 가로채지 않아요(pointer-events 없음과 같음).
-     크기는 작게(반지름 30), 획 시작점에서 진행 반대·횃 위쪽으로 살짝 비켜 놓아 획을 가리지 않아요 */
-  function strokeBadgePos(stroke) {
+     크기는 칸 수에 맞춰 키우고, 획 시작점에서 진행 반대·횃 위쪽으로 살짝 비켜 놓아 획을 가리지 않아요 */
+  function strokeBadgePos(stroke, cols) {
+    const c = cols || 1;
+    const r = 30 * c, B = r + 14;
     const p0 = stroke[0];
     let q = stroke[stroke.length - 1] || p0;
     for (let i = 1; i < stroke.length; i++) {
@@ -2925,7 +3011,7 @@
     let dx = q[0] - p0[0], dy = q[1] - p0[1];
     const L = Math.hypot(dx, dy) || 1;
     dx /= L; dy /= L;
-    const back = 44, side = 40, B = 44;
+    const back = 44 * c, side = 40 * c;
     const cands = [
       [p0[0] - dx * back + dy * side, p0[1] - dy * back - dx * side],
       [p0[0] - dx * back - dy * side, p0[1] - dy * back + dx * side],
@@ -2934,67 +3020,176 @@
     ];
     let best = null;
     for (let i = 0; i < cands.length; i++) {
-      const c = cands[i];
-      if (c[0] < B || c[0] > SC_SIZE - B || c[1] < B || c[1] > SC_SIZE - B) continue;
-      if (!best || c[1] < best[1] - 1) best = c;   /* 화면 위쪽에 놓인 후보 우선 */
+      const cand = cands[i];
+      if (cand[0] < B || cand[0] > SC_SIZE - B || cand[1] < B || cand[1] > SC_SIZE - B) continue;
+      if (!best || cand[1] < best[1] - 1) best = cand;   /* 화면 위쪽에 놓인 후보 우선 */
     }
-    return best || [p0[0], p0[1]];
+    if (best) return best;
+    return [Math.max(B, Math.min(SC_SIZE - B, p0[0])), Math.max(B, Math.min(SC_SIZE - B, p0[1]))];
   }
-  function drawStrokeBadge(x, px, py, num) {
+  function drawStrokeBadge(x, px, py, num, cols) {
+    const c = cols || 1;
+    const r = 30 * c;
     x.save();
-    x.beginPath(); x.arc(px, py, 30, 0, Math.PI * 2);
+    x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2);
     x.fillStyle = '#D9482B'; x.fill();
-    x.lineWidth = 6; x.strokeStyle = '#FFFDF7'; x.stroke();
+    x.lineWidth = 6 * (c <= 1 ? 1 : (c === 2 ? 1.3 : 1.6)); x.strokeStyle = '#FFFDF7'; x.stroke();
     x.fillStyle = '#FFFDF7';
-    x.font = '400 ' + (String(num).length > 1 ? 30 : 36) + 'px JuaDiary, "Malgun Gothic", "Noto Sans KR", sans-serif';
+    const fs = (String(num).length > 1 ? 30 : 36) * c;
+    x.font = '400 ' + fs + 'px JuaDiary, "Malgun Gothic", "Noto Sans KR", sans-serif';
     x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(String(num), px, py + 2);
+    x.fillText(String(num), px, py + 2 * c);
+    x.restore();
+  }
+  /* 마친 글자 칸의 작은 초록 체크 */
+  function drawStrokeCheck(x, cols) {
+    const c = cols || 1;
+    const r = 70 * (c <= 1 ? 1 : (c === 2 ? 1.35 : 1.7));
+    const cx = SC_SIZE - r - 34, cy = r + 34;
+    x.save();
+    x.beginPath(); x.arc(cx, cy, r, 0, Math.PI * 2);
+    x.fillStyle = '#1FB45A'; x.fill();
+    x.lineWidth = Math.max(6, r * 0.09); x.strokeStyle = '#FFFDF7'; x.stroke();
+    x.strokeStyle = '#FFFFFF'; x.lineWidth = Math.round(r * 0.2); x.lineCap = 'round'; x.lineJoin = 'round';
+    x.beginPath();
+    x.moveTo(cx - r * 0.42, cy + r * 0.02);
+    x.lineTo(cx - r * 0.1, cy + r * 0.34);
+    x.lineTo(cx + r * 0.44, cy - r * 0.3);
+    x.stroke();
+    x.restore();
+  }
+  /* 칸 테두리 — 지금 칸=주황 반짝 테두리 · 마친 칸=초록 테두리 · 아직 칸=연한 베이지 테두리 */
+  function strokeCellFrame(x, ox, oy, state, L) {
+    const c = (L && L.cols) || 1;
+    const w = c <= 1 ? 10 : (c === 2 ? 16 : 22);
+    const inset = w / 2 + 2;
+    x.save();
+    strokeRoundRect(x, ox + inset, oy + inset, SC_SIZE - inset * 2, SC_SIZE - inset * 2, 46);
+    if (state === 'active') {
+      x.strokeStyle = 'rgba(230,126,31,.28)';
+      x.lineWidth = w * 2.4;
+      x.stroke();
+      strokeRoundRect(x, ox + inset, oy + inset, SC_SIZE - inset * 2, SC_SIZE - inset * 2, 46);
+      x.strokeStyle = '#E67E1F'; x.lineWidth = w; x.stroke();
+    } else if (state === 'done') {
+      x.strokeStyle = '#7DBB69'; x.lineWidth = w * 0.9; x.stroke();
+    } else {
+      x.strokeStyle = '#E6D9C2'; x.lineWidth = Math.max(5, w * 0.6); x.stroke();
+    }
     x.restore();
   }
 
-  function renderStrokeCanvas() {
-    const c = el.strokeCanvas;
-    if (!c) return;
-    if (c.width !== SC_SIZE) c.width = SC_SIZE;
-    if (c.height !== SC_SIZE) c.height = SC_SIZE;
-    const x = c.getContext('2d');
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.globalCompositeOperation = 'source-over';
-    x.clearRect(0, 0, SC_SIZE, SC_SIZE);
-    strokePaper(x);
-    const item = strokeState.chars[strokeState.idx];
-    if (!item) return;
+  /* 칸 하나 그리기 — state: 'active' | 'done' | 'upcoming' (좌표는 칸 안 0~1000) */
+  function strokeCellRender(x, gi, item, L, state, demoFrame) {
+    const c = L.cols || 1;
+    const s = strokeCellScale(L);
     const strokes = item.data.strokes;
+    if (state === 'done') {
+      strokeCellPaper(x, '#F4FBF5');
+      for (let i = 0; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46 * s, '#3A2F25', null);
+      if (strokeState.done[gi]) drawStrokeCheck(x, c);
+      return;
+    }
+    if (state === 'upcoming') {
+      strokeCellPaper(x, '#FFFDF7');
+      for (let i = 0; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46 * s, '#E7DDCB', null);
+      return;
+    }
+    /* 지금 쓰는 칸 */
+    strokeCellPaper(x, '#FFFDF7');
+    if (demoFrame) {
+      for (let i = 0; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46 * s, '#E7DDCB', null);
+      const demo = demoFrame.demo, t = demoFrame.t;
+      let total = 0;
+      for (let i = 0; i < demo.list.length; i++) total += demo.list[i].length;
+      let remain = t * total;
+      for (let k = 0; k < demo.list.length && remain > 0; k++) {
+        const st = demo.list[k];
+        const take = Math.min(st.length, Math.ceil(remain) + 1);
+        drawStrokeShape(x, st.slice(0, take), 46 * s, '#3D9BE9', null);
+        if (remain < st.length) {
+          const tip = st[Math.max(0, take - 1)];
+          x.beginPath(); x.arc(tip[0], tip[1], 36 * Math.min(2, c), 0, Math.PI * 2);
+          x.fillStyle = '#E67E1F'; x.fill();
+          x.lineWidth = 8 * s; x.strokeStyle = '#FFFDF7'; x.stroke();
+        }
+        remain -= st.length;
+      }
+      return;
+    }
     const cur = strokeState.strokeIdx;
     /* 아직 안 쓴 획: 아주 연한 회색 (한자 획순처럼) */
-    for (let i = cur + 1; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46, '#E7DDCB', null);
+    for (let i = cur + 1; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46 * s, '#E7DDCB', null);
     /* 완료한 획: 진한 먹색 */
-    for (let i = 0; i < Math.min(cur, strokes.length); i++) drawStrokeShape(x, strokes[i], 46, '#3A2F25', null);
+    for (let i = 0; i < Math.min(cur, strokes.length); i++) drawStrokeShape(x, strokes[i], 46 * s, '#3A2F25', null);
     /* 지금 칠 획: 또렷한 노란 획 + 살짝 비켜 놓은 작은 번호 동그라미 */
-    if (!strokeState.demo && cur < strokes.length) {
-      drawStrokeShape(x, strokes[cur], 56, 'rgba(245,185,66,.38)', null);
-      drawStrokeShape(x, strokes[cur], 46, '#F2B538', null);
-      const bp = strokeBadgePos(strokes[cur]);
-      drawStrokeBadge(x, bp[0], bp[1], cur + 1);
+    if (cur < strokes.length) {
+      drawStrokeShape(x, strokes[cur], 56 * s, 'rgba(245,185,66,.38)', null);
+      drawStrokeShape(x, strokes[cur], 46 * s, '#F2B538', null);
+      const bp = strokeBadgePos(strokes[cur], c);
+      drawStrokeBadge(x, bp[0], bp[1], cur + 1, c);
     }
     /* 아직 통과 못 한 뒤라면 빨간 점선 길잡이를 획 위에 보여 줘요 */
     const gh0 = strokeState.ghost;
-    const ghostLive0 = !!(gh0 && gh0.pts && gh0.pts.length && gh0.idx === strokeState.idx && gh0.strokeIdx === strokeState.strokeIdx);
-    if (!strokeState.demo && cur < strokes.length && ghostLive0 && !strokeState.drawing) {
-      drawStrokeShape(x, strokes[cur], 18, 'rgba(217,72,43,.88)', [24, 18]);
+    const ghostLive0 = !!(gh0 && gh0.pts && gh0.pts.length && gh0.idx === gi && gh0.strokeIdx === strokeState.strokeIdx);
+    if (cur < strokes.length && ghostLive0 && !strokeState.drawing) {
+      drawStrokeShape(x, strokes[cur], 18 * s, 'rgba(217,72,43,.88)', [24 * s, 18 * s]);
     }
     /* 손가락·S펜으로 지금 긋고 있는 선: 진한 파랑 잉크가 실시간으로 따라와요 */
     const ink = strokeState.ink;
-    if (ink && ink.length) strokeInkLine(x, ink, 40, STROKE_INK, 'rgba(30,58,138,.35)');
+    if (ink && ink.length) strokeInkLine(x, ink, 40 * s, STROKE_INK, 'rgba(30,58,138,.35)');
     /* 방금 아쉬워서 통과 못 한 선: 잠깐 빨간 선으로 보였다가 부드럽게 사라져요 */
     const gh = strokeState.ghost;
-    if (gh && gh.pts && gh.pts.length && gh.idx === strokeState.idx && gh.strokeIdx === strokeState.strokeIdx) {
+    if (gh && gh.pts && gh.pts.length && gh.idx === gi && gh.strokeIdx === strokeState.strokeIdx) {
       const now = (window.performance && performance.now) ? performance.now() : Date.now();
       const t = Math.max(0, Math.min(1, (now - gh.t0) / STROKE_GHOST_MS));
       const a = Math.sqrt(Math.max(0, 1 - t)) * 0.9;
-      if (a > 0.01) strokeInkLine(x, gh.pts, 38, 'rgba(194,74,58,' + a.toFixed(3) + ')', 0);
+      if (a > 0.01) strokeInkLine(x, gh.pts, 38 * s, 'rgba(194,74,58,' + a.toFixed(3) + ')', 0);
     }
   }
+
+  /* 연습장 판 전체(지금 낱말의 모든 글자 칸) 그리기. demoFrame 이 있으면 지금 칸에 시범 애니메이션 */
+  function paintStrokeBoard(demoFrame) {
+    const c = el.strokeCanvas;
+    if (!c) return;
+    const L = strokeLayout();
+    const W = L.cols * SC_SIZE, H = L.rows * SC_SIZE;
+    if (c.width !== W) c.width = W;
+    if (c.height !== H) c.height = H;
+    const wrap = c.parentElement;
+    if (wrap) {
+      wrap.style.aspectRatio = L.cols + ' / ' + L.rows;
+      const maxByCols = L.cols <= 1 ? 430 : (L.cols === 2 ? 640 : 700);
+      const vhCap = Math.max(220, ((typeof window !== 'undefined' && window.innerHeight) ? window.innerHeight : 844) - 282);
+      const maxByHeight = vhCap * L.cols / L.rows;
+      wrap.style.maxWidth = Math.round(Math.max(240, Math.min(maxByCols, maxByHeight))) + 'px';
+    }
+    const x = c.getContext('2d');
+    x.setTransform(1, 0, 0, 1, 0, 0);
+    x.globalCompositeOperation = 'source-over';
+    x.clearRect(0, 0, W, H);
+    x.fillStyle = '#FFFDF7'; x.fillRect(0, 0, W, H);
+    if (!strokeState.chars.length || L.wordIdx < 0) return;
+    for (let k = 0; k < L.n; k++) {
+      const gi = L.from + k;
+      const item = strokeState.chars[gi];
+      if (!item) continue;
+      const ox = (k % L.cols) * SC_SIZE, oy = Math.floor(k / L.cols) * SC_SIZE;
+      const isActive = gi === strokeState.idx;
+      const strokesLen = (item.data && item.data.strokes ? item.data.strokes.length : 0);
+      /* 마지막 획까지 다 쓴 칸(낱말 완성 포함)은 초록 테두리+체크로 마무리 */
+      const finished = isActive && strokeState.done[gi] && strokeState.strokeIdx >= strokesLen;
+      const state = (isActive && !finished) ? 'active' : (strokeState.done[gi] ? 'done' : 'upcoming');
+      x.save();
+      x.beginPath(); x.rect(ox, oy, SC_SIZE, SC_SIZE); x.clip();
+      x.translate(ox, oy);
+      strokeCellRender(x, gi, item, L, state, (isActive && state === 'active') ? demoFrame : null);
+      x.restore();
+      strokeCellFrame(x, ox, oy, state, L);
+    }
+  }
+
+  function renderStrokeCanvas() { paintStrokeBoard(null); }
 
   /* 부드러운 곡선 잉크 선 (점이 1개면 동그란 점) */
   function strokeInkLine(x, pts, width, color, glow) {
@@ -3026,33 +3221,7 @@
     if (d.raf) cancelAnimationFrame(d.raf);
   }
 
-  function drawStrokeDemoFrame(demo, t) {
-    const c = el.strokeCanvas;
-    if (!c) return;
-    const x = c.getContext('2d');
-    x.setTransform(1, 0, 0, 1, 0, 0);
-    x.clearRect(0, 0, SC_SIZE, SC_SIZE);
-    strokePaper(x);
-    const item = strokeState.chars[strokeState.idx];
-    if (!item) return;
-    const strokes = item.data.strokes;
-    for (let i = 0; i < strokes.length; i++) drawStrokeShape(x, strokes[i], 46, '#E7DDCB', null);
-    let total = 0;
-    for (let i = 0; i < demo.list.length; i++) total += demo.list[i].length;
-    let remain = t * total;
-    for (let k = 0; k < demo.list.length && remain > 0; k++) {
-      const st = demo.list[k];
-      const take = Math.min(st.length, Math.ceil(remain) + 1);
-      drawStrokeShape(x, st.slice(0, take), 46, '#3D9BE9', null);
-      if (remain < st.length) {
-        const tip = st[Math.max(0, take - 1)];
-        x.beginPath(); x.arc(tip[0], tip[1], 36, 0, Math.PI * 2);
-        x.fillStyle = '#E67E1F'; x.fill();
-        x.lineWidth = 8; x.strokeStyle = '#FFFDF7'; x.stroke();
-      }
-      remain -= st.length;
-    }
-  }
+  function drawStrokeDemoFrame(demo, t) { paintStrokeBoard({ demo: demo, t: t }); }
 
   function playStrokeDemo() {
     if (!strokeState.open) return;
@@ -3211,12 +3380,36 @@
     return false;   /* 모달 안에서는 펜·손가락·마우스 모두 허용 (한자 획순과 동일) */
   }
 
-  function strokeCanvasPos(ev) {
+  /* 2027-01-02: 캔버스에는 지금 낱말의 글자 칸이 여러 개 나란히 있어요. 좌표는 지금 칸(col·row) 안의 0~1000으로 바꿔요 */
+  function strokePointerGlobal(ev) {
     const c = el.strokeCanvas;
     const r = c.getBoundingClientRect();
-    const px = (ev.clientX - r.left) / (r.width || 1) * SC_SIZE;
-    const py = (ev.clientY - r.top) / (r.height || 1) * SC_SIZE;
-    return { x: Math.max(0, Math.min(SC_SIZE, px)), y: Math.max(0, Math.min(SC_SIZE, py)) };
+    const L = strokeLayout();
+    const gx = (ev.clientX - r.left) / (r.width || 1) * (L.cols * SC_SIZE);
+    const gy = (ev.clientY - r.top) / (r.height || 1) * (L.rows * SC_SIZE);
+    return { gx: gx, gy: gy, L: L };
+  }
+  function strokeCanvasPos(ev) {
+    const pg = strokePointerGlobal(ev);
+    const L = pg.L;
+    const lx = pg.gx - L.col * SC_SIZE, ly = pg.gy - L.row * SC_SIZE;
+    return { x: Math.max(0, Math.min(SC_SIZE, lx)), y: Math.max(0, Math.min(SC_SIZE, ly)) };
+  }
+  /* 지금 차례인 글자 칸(노란 획) 위에 손가락을 냐았는지 — 다른 칸을 눌렀으면 짧게 알려 줘요 */
+  function strokePointerInActiveCell(ev) {
+    const pg = strokePointerGlobal(ev);
+    const L = pg.L;
+    const lx = pg.gx - L.col * SC_SIZE, ly = pg.gy - L.row * SC_SIZE;
+    const M = 140;
+    if (lx >= -M && lx <= SC_SIZE + M && ly >= -M && ly <= SC_SIZE + M) return true;
+    if (!strokeState.chars.length || L.wordIdx < 0) return false;
+    const hitCol = Math.floor(pg.gx / SC_SIZE), hitRow = Math.floor(pg.gy / SC_SIZE);
+    const hitK = hitRow * L.cols + hitCol;
+    if (hitCol >= 0 && hitCol < L.cols && hitK >= 0 && hitK < L.n && hitK !== L.k) {
+      const curIt = strokeState.chars[strokeState.idx];
+      if (curIt) setStrokeMsg('지금은 「' + curIt.ch + '」 차례예요! 노란 획을 따라 그어 보세요.', '');
+    }
+    return false;
   }
 
   function onStrokePointerDown(ev) {
@@ -3227,6 +3420,7 @@
     const item = strokeState.chars[strokeState.idx];
     if (!item || strokeState.strokeIdx >= item.data.strokes.length) return;
     if (strokeState.drawing) return;   /* 이미 긋고 있는 선이 있으면 다른 손가락은 무시 */
+    if (!strokePointerInActiveCell(ev)) return;
     ev.preventDefault();
     if (strokeState.demo) { stopStrokeDemo(); renderStrokeCanvas(); }
     strokeBgmPlay();   /* 노래가 자동 재생으로 막혔을 때는 첫 터치에 다시 시작 */
@@ -3326,27 +3520,31 @@
         const allDone = strokeState.done.length > 0 && strokeState.done.every(Boolean);
         if (allDone) {
           playStrokeFanfareSound();
+          clearNextWordGlow();
           renderStrokeCanvas();
           setStrokeMsg('🎉 마지막 글자까지 다 썼어요!', 'good');
           showStrokeCelebration();
           return;
         }
         playCharDoneSound();
-        renderStrokeCanvas();
-        var doneMsg;
-        if (strokeState.words && strokeState.words.length && item.word) {
-          var wdNow = strokeState.words[item.wi];
-          doneMsg = (wdNow && strokeWordDone(wdNow))
-            ? ('🎉 낱말 ‘' + item.word + '’ 완성! 다음 낱말로 넘어가요!')
-            : ('🎉 ‘' + item.ch + '’ 완성! 이어서 낱말 ‘' + item.word + '’의 다음 글자를 써 보세요!');
-        } else {
-          doneMsg = '🎉 ' + item.ch + ' 완성! 다음 글자로 넘어가요!';
-        }
-        setStrokeMsg(doneMsg, 'good');
+        var wdNow = (strokeState.words && strokeState.words.length && item.wi !== undefined) ? strokeState.words[item.wi] : null;
         const finishedIdx = strokeState.idx;
+        if (wdNow && strokeWordDone(wdNow)) {
+          /* 2027-01-02: 낱말(어절) 완성 — 같은 화면에 낱말 전체가 완성된 채로 남고, '다음 낱말 →'을 누르면 이어서 써요 */
+          renderStrokeCanvas();
+          setStrokeMsg('🎉 ‘' + wdNow.word + '’ 완성! ‘다음 낱말 →’을 눌러 이어서 써 보세요!', 'good');
+          if (el.btnStrokeNext) el.btnStrokeNext.classList.add('is-next-glow');
+          return;
+        }
+        renderStrokeCanvas();
+        setStrokeMsg('🎉 ‘' + item.ch + '’ 완성! 이어서 ‘' + (item.word || '') + '’의 다음 글자를 써 보세요!', 'good');
+        /* 같은 낱말 안의 다음 글자 칸으로 바로 넘어가요(오 → 늘). 낱말이 바뀌면 넘어가지 않고 위에서 멈춰요 */
         setTimeout(function () {
           if (!strokeState.open || strokeState.idx !== finishedIdx) return;
-          const nxt = nextStrokeIndex(finishedIdx + 1);
+          if (!wdNow) return;
+          let nxt = -1;
+          for (let i = finishedIdx + 1; i < wdNow.to; i++) if (!strokeState.done[i]) { nxt = i; break; }
+          if (nxt < 0) for (let i = wdNow.from; i < finishedIdx; i++) if (!strokeState.done[i]) { nxt = i; break; }
           if (nxt >= 0) gotoStrokeChar(nxt);
         }, 900);
       } else {
@@ -5055,12 +5253,16 @@
       el.btnStrokeDemo.addEventListener('click', playStrokeDemo);
       el.btnStrokeRedo.addEventListener('click', redoStrokeChar);
       el.btnStrokePrev.addEventListener('click', function () {
-        if (strokeState.idx > 0) gotoStrokeChar(strokeState.idx - 1);
-        else toast('첫 글자예요!');
+        const wi = strokeWordIndexAt(strokeState.idx);
+        if (wi > 0) gotoStrokeWord(wi - 1);
+        else toast('첫 낱말이에요!');
       });
       el.btnStrokeNext.addEventListener('click', function () {
-        if (strokeState.idx < strokeState.chars.length - 1) gotoStrokeChar(strokeState.idx + 1);
-        else toast('마지막 글자예요!');
+        const words = strokeState.words || [];
+        const wi = strokeWordIndexAt(strokeState.idx);
+        if (words.length && wi >= 0 && wi < words.length - 1) gotoStrokeWord(wi + 1);
+        else if (!words.length && strokeState.idx < strokeState.chars.length - 1) gotoStrokeChar(strokeState.idx + 1);
+        else toast('마지막 낱말이에요!');
       });
       el.btnStrokeAgain.addEventListener('click', restartStrokePractice);
       el.strokeCanvas.addEventListener('pointerdown', onStrokePointerDown);
@@ -5069,6 +5271,7 @@
       el.strokeCanvas.addEventListener('pointercancel', function (ev) { finishStrokeAttempt(ev, true); });
       el.strokeCanvas.addEventListener('contextmenu', function (ev) { ev.preventDefault(); });
       if (el.btnStrokeSound) el.btnStrokeSound.addEventListener('click', toggleStrokeSound);
+      window.addEventListener('resize', function () { if (strokeState.open) renderStrokeCanvas(); });
     }
 
     // 🪄 자동 그림 그려주기 ON/OFF · 다른 느낌으로
